@@ -12,4 +12,8 @@ __pycache__/
 *.db-shm
 *.db-wal
 backend/storage/
+backend/supabase-ca.crt
 .vyapaar-logins.json
+.sf/
+admin/out/
+prod-ca-2021.crt
