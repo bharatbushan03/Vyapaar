@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set_DATABASE_URL_in_.env_to_your_Supabase_Session_Pooler_URL}
+      REQUIRE_POSTGRES: "true"
+      STOREFRONT_SHOP_IDS: ${STOREFRONT_SHOP_IDS:-}
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-http://localhost:3000,http://localhost:8081}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      UPLOAD_DIR: /app/storage
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-12}
+    volumes:
+      - ${UPLOAD_HOST_DIR:-./backend/storage}:/app/storage
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  admin:
+    build:
+      context: ./admin
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy

@@ -1,0 +1,152 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import Session
+
+from ..access import ADMIN, SELLER, require_admin, require_shop_access, require_staff
+from ..config import settings
+from ..database import get_db
+from ..models.entities import Customer, PickupOrder, Product, Shop, Transaction
+from ..models.identity import Account, ShopMembership, ShopSettings
+from .auth import Login, Name, Register, create_account
+
+DEMO_STORE = "Vyapaar Demo Market"
+DEMO_CITY = "Jammu"
+
+router = APIRouter(prefix="/api/v1")
+Staff = Annotated[Account, Depends(require_staff)]
+Admin = Annotated[Account, Depends(require_admin)]
+DB = Annotated[Session, Depends(get_db)]
+
+
+class ShopInput(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    is_public: bool = False
+
+
+class MemberInput(BaseModel):
+    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254)]
+    full_name: Name | None = None
+    password: str | None = Field(default=None, min_length=12, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str):
+        return Login.valid_email(value)
+
+
+def visibility():
+    ids = [int(part) for value in settings.storefront_shop_ids.split(",")
+           if (part := value.strip()).isascii() and part.isdecimal() and len(part) <= 10 and int(part) <= 2_147_483_647]
+    default = or_(Shop.id.in_(ids), (Shop.name == DEMO_STORE) & (Shop.city == DEMO_CITY))
+    return func.coalesce(ShopSettings.is_public, default)
+
+
+def shop_data(shop: Shop, public: bool):
+    return {"id": shop.id, "name": shop.name, "city": shop.city, "is_public": public}
+
+
+@router.get("/shops")
+def list_shops(account: Staff, db: DB):
+    query = select(Shop, visibility()).outerjoin(ShopSettings, ShopSettings.shop_id == Shop.id)
+    if account.role != ADMIN:
+        query = query.join(ShopMembership, ShopMembership.shop_id == Shop.id).where(
+            ShopMembership.account_id == account.id,
+        )
+    return [shop_data(shop, public) for shop, public in db.execute(
+        query.order_by((Shop.name == DEMO_STORE).desc(), Shop.name, Shop.id)
+    )]
+
+
+@router.get("/platform/overview")
+def platform_overview(_account: Admin, db: DB):
+    product_count = select(func.count(Product.id)).where(
+        Product.shop_id == Shop.id, Product.status == "active",
+    ).scalar_subquery()
+    customer_count = select(func.count(Customer.id)).where(Customer.shop_id == Shop.id).scalar_subquery()
+    active_orders = select(func.count(PickupOrder.id)).where(
+        PickupOrder.shop_id == Shop.id, PickupOrder.status.in_(("placed", "ready")),
+    ).scalar_subquery()
+    sales_count = select(func.count(Transaction.id)).where(
+        Transaction.shop_id == Shop.id, Transaction.status == "completed",
+    ).scalar_subquery()
+    revenue = select(func.coalesce(func.sum(Transaction.total_amount), 0)).where(
+        Transaction.shop_id == Shop.id, Transaction.status == "completed",
+    ).scalar_subquery()
+    results = db.execute(select(
+        Shop, visibility(), product_count, customer_count, active_orders, sales_count, revenue,
+    ).outerjoin(ShopSettings, ShopSettings.shop_id == Shop.id).order_by(Shop.name, Shop.id))
+    return [{
+        **shop_data(shop, public), "product_count": products, "customer_count": customers,
+        "active_orders": orders, "sales_count": sales, "sales_revenue": float(revenue),
+    } for shop, public, products, customers, orders, sales, revenue in results]
+
+
+@router.post("/platform/shops", status_code=201)
+def create_shop(payload: ShopInput, _account: Admin, db: DB):
+    shop = Shop(name=payload.name, city=payload.city)
+    db.add(shop)
+    db.flush()
+    db.add(ShopSettings(shop_id=shop.id, is_public=payload.is_public))
+    response = shop_data(shop, payload.is_public)
+    db.commit()
+    return response
+
+
+@router.put("/shops/{shop_id}")
+def update_shop(shop_id: int, payload: ShopInput, account: Staff, db: DB):
+    require_shop_access(db, account, shop_id)
+    shop = db.scalar(select(Shop).where(Shop.id == shop_id).with_for_update())
+    shop.name = payload.name
+    shop.city = payload.city
+    config = db.get(ShopSettings, shop_id)
+    if config is None:
+        db.add(ShopSettings(shop_id=shop_id, is_public=payload.is_public))
+    else:
+        config.is_public = payload.is_public
+    response = shop_data(shop, payload.is_public)
+    db.commit()
+    return response
+
+
+@router.get("/platform/shops/{shop_id}/members")
+def list_members(shop_id: int, account: Admin, db: DB):
+    require_shop_access(db, account, shop_id)
+    members = db.scalars(select(Account).join(ShopMembership, ShopMembership.account_id == Account.id)
+                        .where(ShopMembership.shop_id == shop_id).order_by(Account.full_name))
+    return [member_data(member) for member in members]
+
+
+def member_data(member: Account):
+    return {"id": member.id, "email": member.email, "full_name": member.full_name}
+
+
+@router.post("/platform/shops/{shop_id}/members", status_code=201)
+def add_member(shop_id: int, payload: MemberInput, account: Admin, db: DB):
+    require_shop_access(db, account, shop_id)
+    member = db.scalar(select(Account).where(Account.email == payload.email).with_for_update())
+    if member is None:
+        if not payload.full_name or not payload.password:
+            raise HTTPException(422, "Supply a name and a password of at least 12 characters for a new shopkeeper.")
+        member = create_account(db, Register(
+            full_name=payload.full_name, email=payload.email, password=payload.password,
+        ), SELLER)
+    elif member.role != SELLER or not member.is_active:
+        raise HTTPException(409, "This email cannot be assigned as a shopkeeper.")
+    if db.get(ShopMembership, (member.id, shop_id)) is None:
+        db.add(ShopMembership(account_id=member.id, shop_id=shop_id))
+    response = member_data(member)
+    db.commit()
+    return response
+
+
+@router.delete("/platform/shops/{shop_id}/members/{member_id}", status_code=204)
+def remove_member(shop_id: int, member_id: int, account: Admin, db: DB):
+    require_shop_access(db, account, shop_id)
+    db.execute(delete(ShopMembership).where(
+        ShopMembership.shop_id == shop_id, ShopMembership.account_id == member_id,
+    ))
+    db.commit()

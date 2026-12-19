@@ -1,0 +1,58 @@
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, DDL, ForeignKey, String, event
+from sqlalchemy.orm import Mapped, mapped_column
+
+from ..database import Base
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+    __table_args__ = (CheckConstraint("role IN ('platform_admin', 'shopkeeper', 'customer')"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(160))
+    role: Mapped[str] = mapped_column(String(24))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AccountSession(Base):
+    __tablename__ = "account_sessions"
+    token_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(), index=True)
+    channel: Mapped[str] = mapped_column(String(16))
+
+
+class ShopMembership(Base):
+    __tablename__ = "shop_memberships"
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True, index=True)
+
+
+class ShopSettings(Base):
+    __tablename__ = "shop_settings"
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ShopCustomer(Base):
+    __tablename__ = "shop_customers"
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), unique=True)
+
+
+class CustomerOrder(Base):
+    __tablename__ = "customer_orders"
+    order_id: Mapped[str] = mapped_column(ForeignKey("pickup_orders.id"), primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
+
+
+for model in (Account, AccountSession, ShopMembership, ShopSettings, ShopCustomer, CustomerOrder):
+    event.listen(
+        model.__table__, "after_create",
+        DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),
+    )
