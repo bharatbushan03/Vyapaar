@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from './api';
+import { api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
 import PlatformOverview from './platform';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, message, rupees, ShopRollup } from './api';
+import { api, message, rupees, ShopRollup } from '../lib/api';
 
 const periods = [7, 30, 90] as const;
 type Period = typeof periods[number];

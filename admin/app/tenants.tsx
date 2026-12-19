@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { api, message, rupees, Shop, ShopRollup } from './api';
+import { api, message, rupees, Shop, ShopRollup } from '../lib/api';
 
 type Member = { id: number; full_name: string; email: string };
 const empty = { name: '', city: '', is_public: false };
