@@ -48,6 +48,7 @@ def run():
     management = login(seller_email, "management")["access_token"]
     assert [shop["id"] for shop in call("GET", "/shops", token=seller)] == [shop_a]
     call("GET", "/platform/overview", 403, seller)
+    call("GET", "/platform/activity?days=7", 403, seller)
     call("POST", "/platform/shops", 403, seller, {"name": "Invalid", "city": "Invalid"})
     assert {row["id"] for row in call("GET", "/platform/overview", token=admin)} >= {shop_a, shop_b}
     for endpoint in ("/products", "/dashboard/summary", "/customers", "/transactions", "/orders", "/ai/analyses"):
@@ -110,6 +111,10 @@ def run():
     transactions = call("GET", f"/transactions?shop_id={shop_a}", token=management)
     assert len(transactions) == 1 and transactions[0]["total_amount"] == 39 and transactions[0]["payment_method"] == "upi"
     assert call("GET", f"/transactions?shop_id={shop_b}", token=admin) == []
+    report = call("GET", "/platform/activity?days=7", token=admin)
+    assert len(report["sales"]) == 7 and sum(day["revenue"] for day in report["sales"]) == 39
+    assert sum(day["sales_count"] for day in report["sales"]) == 1
+    assert report["transactions"][0]["shop_id"] == shop_a and report["transactions"][0]["amount"] == 39
     assert call("GET", "/storefront/me/orders", token=c1)[0]["status"] == "completed"
 
     another = call("POST", checkout, 201, c2, basket(product_a, 1))

@@ -66,6 +66,9 @@ def platform_overview(_account: Admin, db: DB):
     product_count = select(func.count(Product.id)).where(
         Product.shop_id == Shop.id, Product.status == "active",
     ).scalar_subquery()
+    low_stock_count = select(func.count(Product.id)).where(
+        Product.shop_id == Shop.id, Product.status == "active", Product.quantity <= 5,
+    ).scalar_subquery()
     customer_count = select(func.count(Customer.id)).where(Customer.shop_id == Shop.id).scalar_subquery()
     active_orders = select(func.count(PickupOrder.id)).where(
         PickupOrder.shop_id == Shop.id, PickupOrder.status.in_(("placed", "ready")),
@@ -77,12 +80,12 @@ def platform_overview(_account: Admin, db: DB):
         Transaction.shop_id == Shop.id, Transaction.status == "completed",
     ).scalar_subquery()
     results = db.execute(select(
-        Shop, visibility(), product_count, customer_count, active_orders, sales_count, revenue,
+        Shop, visibility(), product_count, low_stock_count, customer_count, active_orders, sales_count, revenue,
     ).outerjoin(ShopSettings, ShopSettings.shop_id == Shop.id).order_by(Shop.name, Shop.id))
     return [{
-        **shop_data(shop, public), "product_count": products, "customer_count": customers,
+        **shop_data(shop, public), "product_count": products, "low_stock_count": low_stock, "customer_count": customers,
         "active_orders": orders, "sales_count": sales, "sales_revenue": float(revenue),
-    } for shop, public, products, customers, orders, sales, revenue in results]
+    } for shop, public, products, low_stock, customers, orders, sales, revenue in results]
 
 
 @router.post("/platform/shops", status_code=201)

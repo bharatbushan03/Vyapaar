@@ -1,4 +1,8 @@
 export type Shop = { id: number; name: string; city: string; is_public: boolean };
+export type ShopRollup = Shop & {
+  product_count: number; low_stock_count: number; customer_count: number;
+  active_orders: number; sales_count: number; sales_revenue: number;
+};
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'platform_admin' | 'shopkeeper' } };
 export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number | null; quantity: number | null; expiry_date: string | null; verified: boolean };
 export type Order = {

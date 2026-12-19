@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from './api';
 import { PlatformShops, ShopSettings } from './tenants';
+import PlatformOverview from './platform';
 
 type Summary = { pickup_waiting: number; pickup_ready: number; total_products: number; total_units: number; unverified_products: number; expiring_soon: number; total_customers: number; total_sales: number; sales_revenue: number };
 type Customer = { id: number; full_name: string; email: string; phone: string | null };
@@ -13,7 +14,7 @@ const navigation = [
   ['Overview', '◫'], ['Inventory', '▤'], ['Pickup orders', '▢'], ['AI drafts', '✧'],
   ['Transactions', '↗'], ['Customers', '♙'], ['Shop settings', '⚙'],
 ] as const;
-type Section = typeof navigation[number][0] | 'Shops';
+type Section = typeof navigation[number][0] | 'Shops' | 'Platform overview';
 const PAGE_SIZE = 25;
 
 function editorFor(product: Partial<Product> = {}, productId?: number, analysisId?: number): Editor {
@@ -74,7 +75,7 @@ export default function Workspace() {
       setShops(available);
       const admin = signedIn.account.role === 'platform_admin';
       setShopId(admin ? undefined : available[0]?.id);
-      setSection(admin ? 'Shops' : 'Overview');
+      setSection(admin ? 'Platform overview' : 'Overview');
       setSession(signedIn);
       setPassword('');
     } catch (failure) {
@@ -154,10 +155,16 @@ export default function Workspace() {
     }
   }
 
-  function openShop(id: number) {
+  function openPlatform(view: 'Platform overview' | 'Shops') {
+    resetData();
+    setShopId(undefined);
+    setSection(view);
+  }
+
+  function openShop(id: number, view: Section = 'Overview') {
     resetData();
     setShopId(id);
-    setSection('Overview');
+    setSection(view);
     setQuery('');
     setOrderFilter('');
     setPageIndex(0);
@@ -196,13 +203,16 @@ export default function Workspace() {
     { label: 'AI drafts to review', value: summary?.unverified_products ?? '—', note: `${summary?.expiring_soon ?? 0} items expiring soon`, icon: '✧', target: 'AI drafts' },
   ] as const;
 
-  return <main className="wrap workspace">
+  return <main className={platformAdmin ? "wrap workspace platform-workspace" : "wrap workspace"}>
     <aside className="workspace-sidebar" aria-label="Store management">
-      <div className="operator-label"><strong>{session.account.full_name}</strong><small>{platformAdmin ? 'Platform admin' : 'Shopkeeper'}</small></div>
+      <div className="operator-label">
+        {platformAdmin && <span className="operator-avatar" aria-hidden="true">{session.account.full_name.split(/\s+/).slice(0, 2).map(name => name[0]).join('')}</span>}
+        <div><strong>{session.account.full_name}</strong><small>{platformAdmin ? 'Platform admin' : 'Shopkeeper'}</small></div>
+      </div>
       <label className="store-label">SHOP SCOPE
         <select aria-label="Manage store" value={shopId ?? ''} disabled={busy} onChange={event => {
           if (event.target.value) openShop(Number(event.target.value));
-          else { resetData(); setShopId(undefined); setSection('Shops'); }
+          else openPlatform('Platform overview');
         }}>
           {platformAdmin && <option value="">All shops</option>}
           {!platformAdmin && !shops.length && <option value="">No assigned shops</option>}
@@ -210,24 +220,29 @@ export default function Workspace() {
         </select>
       </label>
       <nav className="workspace-nav" aria-label="Workspace sections">
-        {platformAdmin && <button className={section === 'Shops' ? 'current' : ''}
-          aria-current={section === 'Shops' ? 'page' : undefined}
-          onClick={() => { resetData(); setShopId(undefined); setSection('Shops'); }}><span aria-hidden="true">▦</span>Shops</button>}
+        {platformAdmin && <>
+          <button className={section === 'Platform overview' ? 'current' : ''} aria-current={section === 'Platform overview' ? 'page' : undefined}
+            onClick={() => openPlatform('Platform overview')}><span aria-hidden="true">◫</span>Platform overview</button>
+          <button className={section === 'Shops' ? 'current' : ''} aria-current={section === 'Shops' ? 'page' : undefined}
+            onClick={() => openPlatform('Shops')}><span aria-hidden="true">▦</span>Shops</button>
+        </>}
         {shopId && navigation.map(([label, icon]) => <button className={section === label ? 'current' : ''} key={label}
           aria-current={section === label ? 'page' : undefined}
-          onClick={() => { setSection(label); setQuery(''); setPageIndex(0); }}><span aria-hidden="true">{icon}</span>{label}</button>)}
+          onClick={() => { setSection(label); setQuery(''); setPageIndex(0); }}><span aria-hidden="true">{icon}</span>{platformAdmin && label === 'Overview' ? 'Shop overview' : label}</button>)}
       </nav>
       <button className="text-button logout" disabled={busy} onClick={signOut}>Sign out</button>
     </aside>
     <section className="workspace-main">
-      <header className="workspace-head">
+      {section !== 'Platform overview' && section !== 'Shops' && <header className="workspace-head">
         <div><p>{shop ? `${shop.city} · ${shop.name}` : 'Platform management'}</p><h1>{section === 'Overview' ? 'Store overview' : section}</h1></div>
         {shopId && section !== 'Shop settings' && <div className="header-actions">
           <button className="button outline" disabled={loading || busy} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Refreshing…' : 'Refresh'}</button>
           <button className="button primary" disabled={busy} onClick={() => openEditor(editorFor())}>+ Add inventory item</button>
         </div>}
-      </header>
+      </header>}
       {error && <p className="notice error" role="alert">{error}</p>}
+      {section === 'Platform overview' && platformAdmin && <PlatformOverview token={key} revision={directoryRevision}
+        openDirectory={() => openPlatform('Shops')} openShop={openShop} />}
       {section === 'Shops' && platformAdmin && <PlatformShops token={key} revision={directoryRevision} openShop={openShop} onChanged={refreshDirectory} />}
       {section === 'Shop settings' && shop && <ShopSettings key={shop.id} shop={shop} token={key} platformAdmin={platformAdmin} onChanged={refreshDirectory} />}
       {!shopId && !platformAdmin && <p className="notice">Ask a platform admin to assign you to a shop.</p>}

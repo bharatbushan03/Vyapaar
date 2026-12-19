@@ -14,6 +14,7 @@ from .database import Base, engine, check_database_connection
 from .models.entities import Shop
 from .routers.core import router
 from .routers.auth import router as auth_router
+from .routers.activity import router as activity_router
 from .routers.tenants import router as tenants_router
 from .routers.storefront import storefront, fulfillment
 
@@ -39,6 +40,7 @@ origins = [origin.strip() for origin in settings.api_cors_origins.split(",") if 
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
 app.include_router(router)
 app.include_router(auth_router)
+app.include_router(activity_router)
 app.include_router(tenants_router)
 app.include_router(storefront)
 app.include_router(fulfillment)
