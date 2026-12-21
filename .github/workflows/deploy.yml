@@ -1,0 +1,115 @@
+name: Deploy Vyapaar
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: vyapaar-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  AWS_REGION: ap-southeast-2
+  AWS_ACCOUNT_ID: '604006981821'
+  API_URL: https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com
+  AMPLIFY_APP: d215e6lauoo35n
+  AMPLIFY_BRANCH: main
+  DASHBOARD_URL: https://main.d215e6lauoo35n.amplifyapp.com
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Build the dashboard
+        working-directory: admin
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
+          AMPLIFY_STATIC_EXPORT: '1'
+        run: |
+          npm ci
+          npm run build
+          test -s out/index.html
+
+      - name: Build the backend
+        env:
+          SUPABASE_CA_PEM: ${{ vars.SUPABASE_CA_PEM }}
+        run: |
+          if [ -z "$SUPABASE_CA_PEM" ]; then
+            echo "Set the SUPABASE_CA_PEM GitHub Actions repository variable first." >&2
+            exit 1
+          fi
+          printf '%s\n' "$SUPABASE_CA_PEM" | tr -d '\r' > backend/supabase-ca.crt
+          openssl x509 -in backend/supabase-ca.crt -noout -checkend 0
+          cp backend/Dockerfile "$RUNNER_TEMP/vyapaar.Dockerfile"
+          printf '\nCOPY supabase-ca.crt /app/certs/supabase-ca.crt\n' >> "$RUNNER_TEMP/vyapaar.Dockerfile"
+          docker build --platform linux/amd64 -f "$RUNNER_TEMP/vyapaar.Dockerfile" -t vyapaar-api:ci backend
+          docker run --rm --entrypoint test vyapaar-api:ci -s /app/certs/supabase-ca.crt
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::604006981821:role/vyapaar-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+
+      - name: Push to ECR and update ECS
+        run: |
+          registry="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+          repository="$registry/vyapaar-api"
+          tag="$GITHUB_SHA"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker tag vyapaar-api:ci "$repository:$tag"
+          docker push "$repository:$tag"
+          digest=$(aws ecr describe-images --repository-name vyapaar-api --image-ids "imageTag=$tag" \
+            --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$digest" == sha256:* ]]
+
+          service_args=(--cluster vyapaar --services vyapaar-api)
+          current=$(aws ecs describe-services "${service_args[@]}" --query 'services[0].taskDefinition' --output text)
+          aws ecs describe-task-definition --task-definition "$current" --query taskDefinition --output json \
+            | jq --arg image "$repository@$digest" '
+                if ([.containerDefinitions[] | select(.name == "api")] | length) != 1 then
+                  error("Expected exactly one api container")
+                else
+                  del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                      .registeredAt, .registeredBy, .deregisteredAt)
+                  | (.containerDefinitions[] | select(.name == "api") | .image) = $image
+                end
+              ' > "$RUNNER_TEMP/task.json"
+          revision=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/task.json" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          aws ecs update-service --cluster vyapaar --service vyapaar-api --task-definition "$revision" \
+            --deployment-configuration 'deploymentCircuitBreaker={enable=true,rollback=true},minimumHealthyPercent=100,maximumPercent=200' \
+            --query 'service.taskDefinition' --output text
+          aws ecs wait services-stable "${service_args[@]}"
+          active=$(aws ecs describe-services "${service_args[@]}" --query 'services[0].taskDefinition' --output text)
+          if [ "$active" != "$revision" ]; then
+            echo "The new ECS revision did not stay active." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "$API_URL/health" \
+            | jq -e '.status == "ok" and .database == "connected"'
+
+      - name: Publish the dashboard to Amplify
+        run: python .github/deploy-amplify.py
