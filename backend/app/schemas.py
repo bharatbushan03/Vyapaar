@@ -19,6 +19,7 @@ class ProductDraft(BaseModel):
 class VerifyProductRequest(ProductDraft):
     shop_id: int = 1
     analysis_id: int | None = None
+    expected_quantity: float | None = None
 
 class ProductOut(BaseModel):
     id: int

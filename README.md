@@ -2,7 +2,7 @@
 
 Vyapaar is a modular MVP with four components:
 
-1. **Mobile app** (Expo / React Native) for customer shopping and seller fulfillment. Customers order for pickup. Shopkeepers capture inventory, fulfill orders, and record payment at the store.
+1. **Mobile app** (Expo / React Native) for customer shopping and seller fulfillment. Customers order for pickup and can pay in the app through Cashfree checkout when their shop is enabled. Shopkeepers manage inventory, prepare orders, and record payments collected at pickup.
 2. **Web app** (Next.js) for management. Platform admins monitor and manage all shops. Shopkeepers manage their assigned shops.
 3. **Backend** (FastAPI) with individual accounts, enforced shop memberships, a mobile catalog, and transactional pickup orders.
 4. **Database and storage** (PostgreSQL and file storage) for shops, products, AI drafts, customers, counter sales, and pickup orders.
@@ -138,10 +138,10 @@ This repository is a development MVP, not a production-certified commerce system
 - Add tenant isolation tests; never trust a `shop_id` supplied by a client without checking membership.
 - Use private object storage with signed URLs, malware scanning, upload size/type limits and retention policies.
 - Add migrations (Alembic), backups, observability, rate limits, audit logs and secrets management.
-- Add GST/tax, invoice, payment, returns and consent/compliance workflows only after requirements are confirmed.
+- Confirm tax, invoicing, refunds, returns, consent, and payment provider requirements before taking live payments.
 - Validate AI output with deterministic rules; keep human approval mandatory for uncertain fields.
 - Do not infer product safety, freshness, authenticity or exact quantity solely from images.
 
 ## Development status
 
-Included: runnable API scaffold, database models, AI analysis flow, local image storage, mobile capture/review flow, admin inventory dashboard, Docker Compose and setup docs. Authentication, multi-tenant authorization, production cloud storage and payment integrations are intentionally marked as production hardening tasks rather than represented as complete.
+The mobile app and API include individual accounts, shop membership checks, inventory capture and review, pickup fulfillment, and optional online payments. See the [backend payment setup](backend/README.md#online-payments-with-cashfree) before enabling it.

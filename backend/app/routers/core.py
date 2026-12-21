@@ -134,8 +134,10 @@ def update_product(product_id: int, payload: VerifyProductRequest, db: Session =
     changes = payload.model_dump(include=set(PRODUCT_FIELDS), exclude_unset=True)
     if "name" in changes and not changes["name"]:
         raise HTTPException(422, "Product name is required.")
-    product = db.query(Product).filter(Product.id == product_id, Product.shop_id == payload.shop_id).first()
+    product = db.query(Product).filter(Product.id == product_id, Product.shop_id == payload.shop_id).with_for_update().first()
     if not product: raise HTTPException(404, "Product not found")
+    if "expected_quantity" in payload.model_fields_set and product.quantity != payload.expected_quantity:
+        raise HTTPException(409, "Stock changed while you were editing. Refresh inventory and try again.")
     for field, value in changes.items():
         setattr(product, field, value.strip() if isinstance(value, str) else value)
     db.commit(); db.refresh(product); return product

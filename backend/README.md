@@ -31,4 +31,16 @@ curl -X POST http://localhost:8000/api/v1/ai/analyze-product \
 ## Important
 The mobile catalog lists shops published in management settings. The demo shop and `STOREFRONT_SHOP_IDS` are publishing defaults for shops without settings. Shop management requires an individual staff session and shop membership. Platform admins can manage every shop. Customer checkout and order history require a customer mobile session. Seller fulfillment requires a shopkeeper mobile session in the same shop.
 
-Pickup checkout uses catalog prices and atomically reserves stock. Repeating a request ID with the same basket returns the original order. Cancelling a pickup releases its reservation. Payment is collected at pickup and completion records the sale in the shop's transaction ledger.
+Pickup checkout uses catalog prices and atomically reserves stock. Repeating a request ID with the same basket and payment mode returns the original order. Cancelling an unpaid pickup releases its reservation. Completing a pickup records the sale in the shop's transaction ledger.
+
+## Online payments with Cashfree
+
+1. Enable [Cashfree Easy Split](https://www.cashfree.com/docs/api-reference/payments/latest/split/easy-split-overview) in your sandbox. Create or activate a vendor for each shop that will accept online payment. The shopkeeper supplies bank or KYC details through Cashfree.
+2. Set `CASHFREE_MODE=sandbox`, `CASHFREE_CLIENT_ID`, and `CASHFREE_CLIENT_SECRET` on the backend. For ECS, store the client secret in Secrets Manager and add it to the container's secret references. Set the mode and client ID on the ECS task, or also reference them from Secrets Manager. Register and deploy the updated task definition once. The GitHub workflow copies the ECS service's current task settings when it changes the image.
+3. Configure the Payment Link webhook in Cashfree at your API's HTTPS URL followed by `/api/v1/payments/cashfree/webhook`. You can set `CASHFREE_WEBHOOK_URL` to that URL to include it on each new payment link. The backend verifies webhook signatures and checks the link with Cashfree. It also checks pending links periodically so a missed webhook can recover.
+4. Sign in as a platform admin on the management channel. Use that bearer token to send `PUT /api/v1/platform/shops/{shop_id}/payment-account` with `{"vendor_id":"YOUR_ACTIVATED_VENDOR_ID"}`. The endpoint checks that the vendor is active. A vendor can be assigned to one shop, and new orders use the vendor assigned to their shop.
+5. Open the mobile storefront for that shop and use **Pay online**. Test a paid order, an expired or cancelled link, and a failed attempt before switching the backend to `CASHFREE_MODE=production` with approved live credentials and live vendors. Use a separate database for sandbox and production payment records.
+
+Online checkout reserves stock for 30 minutes. Unpaid orders become available for fulfillment after an exact INR payment is confirmed. Stock is released when the provider confirms an unpaid link is closed and no payment attempt remains unresolved. Cashfree settles the shop's share according to its vendor schedule and fees. Confirm actual settlement in the Cashfree dashboard. Paid online orders require support for refunds. The app prevents a normal pickup cancellation from treating a paid order as unpaid.
+
+The isolated payment smoke test uses a temporary SQLite database and a simulated provider. Run `python tests/payment_smoke.py` from this directory with `httpx` installed.

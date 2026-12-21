@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,8 +18,20 @@ from .routers.auth import router as auth_router
 from .routers.activity import router as activity_router
 from .routers.tenants import router as tenants_router
 from .routers.storefront import storefront, fulfillment
+from .routers.payments import router as payments_router
+from .services import cashfree
+from .services.pickup_payments import reconcile_pending
 
 logger = logging.getLogger(__name__)
+
+
+async def reconcile_pickup_payments():
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await asyncio.to_thread(reconcile_pending)
+        except SQLAlchemyError:
+            logger.warning("Payment reconciliation could not access the database. Will retry.")
 
 
 @asynccontextmanager
@@ -32,7 +45,14 @@ async def lifespan(app: FastAPI):
             if db.scalar(select(Shop.id).limit(1)) is None:
                 db.add(Shop(name="My Vyapaar Store", city="Jammu"))
                 db.flush()
-    yield
+    worker = asyncio.create_task(reconcile_pickup_payments()) if cashfree.configured() else None
+    try:
+        yield
+    finally:
+        if worker:
+            worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker
 
 
 app = FastAPI(title="Vyapaar API", version="0.1.0", description="Backend and AI orchestration for Vyapaar MSME platform", lifespan=lifespan)
@@ -44,6 +64,7 @@ app.include_router(activity_router)
 app.include_router(tenants_router)
 app.include_router(storefront)
 app.include_router(fulfillment)
+app.include_router(payments_router)
 
 
 @app.exception_handler(RequestValidationError)

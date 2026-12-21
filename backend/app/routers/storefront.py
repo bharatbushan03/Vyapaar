@@ -14,6 +14,9 @@ from ..access import require_customer, require_seller, require_shop_access, requ
 from ..database import get_db
 from ..models.entities import Customer, PickupItem, PickupOrder, Product, Shop, Transaction
 from ..models.identity import Account, CustomerOrder, ShopCustomer, ShopSettings
+from ..models.payments import PickupPayment, ShopPaymentAccount
+from ..services import cashfree
+from ..services.pickup_payments import PAYMENT_WINDOW, order_items, release_stock
 from .tenants import visibility
 
 PENNY = Decimal("0.01")
@@ -30,11 +33,15 @@ class CartLine(BaseModel):
 class PlaceOrder(BaseModel):
     request_id: UUID
     items: list[CartLine] = Field(min_length=1, max_length=25)
+    payment_mode: Literal["pickup", "online"] = "pickup"
+    payment_phone: str | None = Field(default=None, pattern=r"^[6-9][0-9]{9}$")
 
     @model_validator(mode="after")
     def unique_products(self):
         if len({line.product_id for line in self.items}) != len(self.items):
             raise ValueError("Send one cart line per product.")
+        if self.payment_mode == "online" and not self.payment_phone:
+            raise ValueError("Enter a 10-digit Indian mobile number for online payment.")
         return self
 
 
@@ -62,13 +69,15 @@ def catalog_products(shop_id: int):
     )
 
 
-def order_dict(order: PickupOrder, items: list[PickupItem]):
+def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayment | None = None):
     return {
         "id": order.id,
         "code": order.id[:12].upper(),
         "shop_id": order.shop_id,
         "customer_name": order.customer_name,
         "status": order.status,
+        "payment_mode": "online" if payment else "pickup",
+        "payment_status": payment.status if payment else "at_pickup",
         "total": float(order.total),
         "created_at": order.created_at.isoformat(),
         "items": [{"product_id": item.product_id, "name": item.name, "quantity": item.quantity,
@@ -76,14 +85,12 @@ def order_dict(order: PickupOrder, items: list[PickupItem]):
     }
 
 
-def order_items(db: Session, order: PickupOrder):
-    return db.scalars(select(PickupItem).where(PickupItem.order_id == order.id).order_by(PickupItem.id)).all()
-
-
 @storefront.get("/shops")
 def list_storefronts(db: Session = Depends(get_db)):
     shops = db.scalars(public_shops().order_by(Shop.name, Shop.id)).all()
-    return [{"id": shop.id, "name": shop.name, "city": shop.city} for shop in shops]
+    online_ids = set(db.scalars(select(ShopPaymentAccount.shop_id)).all()) if cashfree.configured() else set()
+    return [{"id": shop.id, "name": shop.name, "city": shop.city, "online_payments": shop.id in online_ids}
+            for shop in shops]
 
 
 @storefront.get("/shops/{shop_id}/products")
@@ -125,7 +132,10 @@ def place_order(
             item.product_id: item.quantity for item in items
         } != {line.product_id: line.quantity for line in payload.items}:
             raise HTTPException(409, "This checkout was already submitted with different details.")
-        return order_dict(order, items)
+        payment = db.get(PickupPayment, order.id)
+        if bool(payment) != (payload.payment_mode == "online"):
+            raise HTTPException(409, "This checkout was already submitted with a different payment method.")
+        return order_dict(order, items, payment)
 
     items = []
     for line in sorted(payload.items, key=lambda line: line.product_id):
@@ -146,6 +156,17 @@ def place_order(
                                 quantity=line.quantity, unit_price=price))
     if order.total >= Decimal("10000000000"):
         raise HTTPException(422, "The order exceeds the supported total.")
+    payment = None
+    if payload.payment_mode == "online":
+        vendor = db.get(ShopPaymentAccount, shop_id) if cashfree.configured() else None
+        if vendor is None:
+            raise HTTPException(409, "Online payments are unavailable for this shop.")
+        if order.total < Decimal("1.00"):
+            raise HTTPException(422, "Online payment requires a total of at least ₹1.")
+        order.status = "awaiting_payment"
+        payment = PickupPayment(order_id=order.id, vendor_id=vendor.vendor_id, phone=payload.payment_phone,
+                                status="pending", expires_at=datetime.now(timezone.utc) + PAYMENT_WINDOW)
+        db.add(payment)
     membership = db.get(ShopCustomer, (account_id, shop_id))
     if membership is None:
         customer = new_customer(db, shop_id, account.full_name, account.email)
@@ -153,7 +174,7 @@ def place_order(
         db.add(membership)
     db.add(CustomerOrder(order_id=order.id, customer_id=membership.customer_id))
     db.add_all(items)
-    response = order_dict(order, items)
+    response = order_dict(order, items, payment)
     db.commit()
     return response
 
@@ -172,25 +193,26 @@ def new_customer(db: Session, shop_id: int, name: str, email: str):
 
 
 @storefront.get("/me/orders")
-def my_orders(db: Session = Depends(get_db), account: Account = Depends(require_customer)):
+def my_orders(limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
+              db: Session = Depends(get_db), account: Account = Depends(require_customer)):
     query = (select(PickupOrder)
              .join(CustomerOrder, CustomerOrder.order_id == PickupOrder.id)
              .join(ShopCustomer, (ShopCustomer.customer_id == CustomerOrder.customer_id)
                    & (ShopCustomer.shop_id == PickupOrder.shop_id))
              .where(ShopCustomer.account_id == account.id))
-    return serialize_orders(db, query)
+    return serialize_orders(db, query, limit, offset)
 
 
 @fulfillment.get("/orders")
 def list_orders(
     shop_id: int = 1, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
-    status: Literal["active", "placed", "ready", "completed", "cancelled"] | None = None,
+    status: Literal["active", "awaiting_payment", "placed", "ready", "completed", "cancelled"] | None = None,
     db: Session = Depends(get_db), account: Account = Depends(require_staff),
 ):
     require_shop_access(db, account, shop_id)
     query = select(PickupOrder).where(PickupOrder.shop_id == shop_id)
     if status == "active":
-        query = query.where(PickupOrder.status.in_(("placed", "ready")))
+        query = query.where(PickupOrder.status.in_(("awaiting_payment", "placed", "ready")))
     elif status:
         query = query.where(PickupOrder.status == status)
     return serialize_orders(db, query, limit, offset)
@@ -201,10 +223,12 @@ def serialize_orders(db: Session, query, limit: int = 100, offset: int = 0):
                         .offset(offset).limit(limit)).all()
     items = db.scalars(select(PickupItem).where(PickupItem.order_id.in_([order.id for order in orders]))
                        .order_by(PickupItem.id)).all()
+    payments = {payment.order_id: payment for payment in db.scalars(select(PickupPayment)
+                .where(PickupPayment.order_id.in_([order.id for order in orders])))}
     grouped = {}
     for item in items:
         grouped.setdefault(item.order_id, []).append(item)
-    return [order_dict(order, grouped.get(order.id, [])) for order in orders]
+    return [order_dict(order, grouped.get(order.id, []), payments.get(order.id)) for order in orders]
 
 
 @fulfillment.patch("/orders/{order_id}/status")
@@ -217,12 +241,18 @@ def update_order(order_id: UUID, payload: StatusChange, shop_id: int = 1, db: Se
     if order is None:
         raise HTTPException(404, "Order not found.")
     items = order_items(db, order)
+    payment = db.get(PickupPayment, order.id)
     if order.status == payload.status:
-        return order_dict(order, items)
+        return order_dict(order, items, payment)
+    if payment and payment.status != "paid":
+        raise HTTPException(409, "Check the online payment before fulfilling this order.")
+    if payment and payload.status == "cancelled":
+        raise HTTPException(409, "This order is paid online. Contact platform support about a refund.")
     transitions = {"placed": {"ready", "cancelled"}, "ready": {"completed", "cancelled"}}
     if payload.status not in transitions.get(order.status, set()):
         raise HTTPException(409, "This order can no longer move to that status.")
-    if payload.status == "completed" and payload.payment_method is None:
+    payment_method = "cashfree" if payment else payload.payment_method
+    if payload.status == "completed" and payment_method is None:
         raise HTTPException(422, "Select the payment method used at pickup.")
     result = db.execute(update(PickupOrder).where(
         PickupOrder.id == order.id, PickupOrder.status == order.status,
@@ -230,10 +260,7 @@ def update_order(order_id: UUID, payload: StatusChange, shop_id: int = 1, db: Se
     if result.rowcount != 1:
         raise HTTPException(409, "The order changed. Refresh and try again.")
     if payload.status == "cancelled":
-        for item in sorted(items, key=lambda item: item.product_id):
-            db.execute(update(Product).where(Product.id == item.product_id, Product.shop_id == shop_id).values(
-                quantity=Product.quantity + item.quantity,
-            ))
+        release_stock(db, order, items)
     elif payload.status == "completed":
         owner = db.get(CustomerOrder, order.id)
         customer_id = owner.customer_id if owner else new_customer(
@@ -244,9 +271,9 @@ def update_order(order_id: UUID, payload: StatusChange, shop_id: int = 1, db: Se
             db.add(Transaction(
                 id=allocated_id(), shop_id=shop_id, customer_id=customer_id, product_id=item.product_id,
                 transaction_ref=f"PU-{order.id}-{item.id}", quantity=item.quantity, unit_price=item.unit_price,
-                total_amount=item.unit_price * item.quantity, payment_method=payload.payment_method,
+                total_amount=item.unit_price * item.quantity, payment_method=payment_method,
                 status="completed", purchased_at=purchased_at,
             ))
-    response = order_dict(order, items)
+    response = order_dict(order, items, payment)
     db.commit()
     return response
