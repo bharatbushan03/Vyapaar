@@ -72,7 +72,7 @@ $permissions = @{
         @{
             Effect = 'Allow'
             Action = @('amplify:CreateDeployment', 'amplify:StartDeployment')
-            Resource = $amplifyBranch
+            Resource = @($amplifyBranch, "$amplifyBranch/deployments/*", "$amplifyBranch/jobs/*")
         }
         @{ Effect = 'Allow'; Action = 'amplify:GetJob'; Resource = "$amplifyBranch/jobs/*" }
     )

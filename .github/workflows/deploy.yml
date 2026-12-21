@@ -78,17 +78,29 @@ jobs:
           registry="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
           repository="$registry/vyapaar-api"
           tag="$GITHUB_SHA"
-          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
-          docker tag vyapaar-api:ci "$repository:$tag"
-          docker push "$repository:$tag"
-          digest=$(aws ecr describe-images --repository-name vyapaar-api --image-ids "imageTag=$tag" \
-            --query 'imageDetails[0].imageDigest' --output text)
+          image_args=(--repository-name vyapaar-api --image-ids "imageTag=$tag")
+          if ! digest=$(aws ecr describe-images "${image_args[@]}" \
+            --query 'imageDetails[0].imageDigest' --output text 2>&1); then
+            if [[ "$digest" != *ImageNotFoundException* ]]; then
+              printf '%s\n' "$digest" >&2
+              exit 1
+            fi
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+            docker tag vyapaar-api:ci "$repository:$tag"
+            docker push "$repository:$tag"
+            digest=$(aws ecr describe-images "${image_args[@]}" \
+              --query 'imageDetails[0].imageDigest' --output text)
+          fi
           [[ "$digest" == sha256:* ]]
 
           service_args=(--cluster vyapaar --services vyapaar-api)
           current=$(aws ecs describe-services "${service_args[@]}" --query 'services[0].taskDefinition' --output text)
-          aws ecs describe-task-definition --task-definition "$current" --query taskDefinition --output json \
-            | jq --arg image "$repository@$digest" '
+          image="$repository@$digest"
+          aws ecs describe-task-definition --task-definition "$current" \
+            --query taskDefinition --output json > "$RUNNER_TEMP/task-current.json"
+          deployed_image=$(jq -er '.containerDefinitions[] | select(.name == "api") | .image' "$RUNNER_TEMP/task-current.json")
+          if [ "$deployed_image" != "$image" ]; then
+            jq --arg image "$image" '
                 if ([.containerDefinitions[] | select(.name == "api")] | length) != 1 then
                   error("Expected exactly one api container")
                 else
@@ -96,12 +108,16 @@ jobs:
                       .registeredAt, .registeredBy, .deregisteredAt)
                   | (.containerDefinitions[] | select(.name == "api") | .image) = $image
                 end
-              ' > "$RUNNER_TEMP/task.json"
-          revision=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/task.json" \
-            --query 'taskDefinition.taskDefinitionArn' --output text)
-          aws ecs update-service --cluster vyapaar --service vyapaar-api --task-definition "$revision" \
-            --deployment-configuration 'deploymentCircuitBreaker={enable=true,rollback=true},minimumHealthyPercent=100,maximumPercent=200' \
-            --query 'service.taskDefinition' --output text
+              ' "$RUNNER_TEMP/task-current.json" > "$RUNNER_TEMP/task.json"
+            revision=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/task.json" \
+              --query 'taskDefinition.taskDefinitionArn' --output text)
+            aws ecs update-service --cluster vyapaar --service vyapaar-api --task-definition "$revision" \
+              --deployment-configuration 'deploymentCircuitBreaker={enable=true,rollback=true},minimumHealthyPercent=100,maximumPercent=200' \
+              --query 'service.taskDefinition' --output text
+          else
+            echo "The ECS service already uses this commit's image."
+            revision="$current"
+          fi
           aws ecs wait services-stable "${service_args[@]}"
           active=$(aws ecs describe-services "${service_args[@]}" --query 'services[0].taskDefinition' --output text)
           if [ "$active" != "$revision" ]; then
