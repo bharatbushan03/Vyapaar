@@ -137,6 +137,14 @@ def run(directory: Path):
         assert len(links) == 1
 
         merchant_link = "vp_" + order_id
+        original_link = deepcopy(links[merchant_link])
+        for field, invalid in (("link_id", "wrong-reference"), ("link_currency", "USD"),
+                               ("link_amount", 38), ("cf_link_id", "wrong-provider-reference")):
+            links[merchant_link][field] = invalid
+            call("POST", payment_path + "/refresh", 502, buyer)
+            links[merchant_link] = deepcopy(original_link)
+        assert call("POST", payment_path + "/refresh", token=buyer)["payment_status"] == "pending"
+        assert stock() == 6
         event = json.dumps({"data": {"link_id": merchant_link}, "type": "PAYMENT_LINK_EVENT"}).encode()
         timestamp = "1760000000000"
         signature = b64encode(digest(SECRET.encode(), timestamp.encode() + event, "sha256")).decode()

@@ -65,6 +65,11 @@ Sign in at the management console. Use **Shops** to create or open a shop. Use *
 
 See the [AWS deployment guide](docs/AWS_DEPLOYMENT.md) for a private ECS Fargate deployment. This pilot uses app-managed accounts and requires private network access while public release controls are being prepared.
 
+## Deploy the API on Render
+
+See the [Render deployment guide](docs/RENDER_DEPLOYMENT.md) for the Blueprint,
+database migration, environment settings and mobile API URL cutover.
+
 ## Run backend without Docker
 
 ```bash

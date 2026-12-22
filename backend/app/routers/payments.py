@@ -13,9 +13,10 @@ from ..access import CUSTOMER, SELLER, SessionIdentity, require_admin, require_c
 from ..database import SessionLocal, get_db
 from ..models.entities import PickupOrder
 from ..models.identity import Account, CustomerOrder, ShopCustomer
-from ..models.payments import PickupPayment, ShopPaymentAccount
+from ..models.payments import NativePayment, PickupPayment, ShopPaymentAccount
 from ..services import cashfree
-from ..services.pickup_payments import checkout, order_items, payment_link_id, reconcile, utc
+from ..services.pickup_payments import checkout, native_session, order_items, payment_link_id, reconcile, utc
+from ..config import settings
 from .storefront import order_dict
 
 router = APIRouter(prefix="/api/v1")
@@ -73,6 +74,8 @@ def find_order(db: Session, order_id: UUID, account: Account):
 def open_checkout(order_id: UUID, response: Response, db: Session = Depends(get_db),
                   account: Account = Depends(require_customer)):
     order, payment = find_order(db, order_id, account)
+    if db.get(NativePayment, order.id):
+        raise HTTPException(409, "Use the existing native payment session for this order.")
     if (payment.status == "pending" and not payment.checkout_url
             and utc(payment.expires_at) > datetime.now(timezone.utc)):
         if not cashfree.vendor_active(payment.vendor_id):
@@ -86,6 +89,39 @@ def open_checkout(order_id: UUID, response: Response, db: Session = Depends(get_
     if url is None and payment.status == "pending":
         reconcile(db, order, payment)
     result = {"checkout_url": url, "order": order_dict(order, order_items(db, order), payment)}
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+@router.post("/payments/orders/{order_id}/native-session")
+def open_native_session(order_id: UUID, response: Response, db: Session = Depends(get_db),
+                        account: Account = Depends(require_customer)):
+    order, payment = find_order(db, order_id, account)
+    native = db.get(NativePayment, order.id)
+    if payment.status != "pending":
+        return {"session": None, "order": order_dict(order, order_items(db, order), payment)}
+    if native is None:
+        if payment.checkout_started or payment.checkout_url or payment.provider_link_id:
+            raise HTTPException(409, "This order already uses a payment link. Continue that payment.")
+        if utc(payment.expires_at) <= datetime.now(timezone.utc):
+            reconcile(db, order, payment)
+            db.commit()
+            return {"session": None, "order": order_dict(order, order_items(db, order), payment)}
+        if not cashfree.vendor_active(payment.vendor_id):
+            raise HTTPException(409, "This shop's Cashfree account is not accepting online payments.")
+        native = NativePayment(order_id=order.id, provider_order_id=f"vn_{order.id}")
+        payment.checkout_started = True
+        db.add(native)
+        db.commit()
+        order, payment = find_order(db, order_id, account)
+        native = db.get(NativePayment, order.id)
+    if utc(payment.expires_at) <= datetime.now(timezone.utc):
+        reconcile(db, order, payment)
+        db.commit()
+        return {"session": None, "order": order_dict(order, order_items(db, order), payment)}
+    session = native_session(db, order, payment, native)
+    result = {"session": session, "provider_order_id": native.provider_order_id,
+              "environment": settings.cashfree_mode, "order": order_dict(order, order_items(db, order), payment)}
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return result
@@ -131,10 +167,13 @@ async def cashfree_webhook(request: Request):
         raise HTTPException(401, "Invalid webhook signature.")
     try:
         event = json.loads(body)
-        link_id = event["data"]["link_id"]
-        order_id = str(UUID(link_id.removeprefix("vp_")))
+        data = event["data"]
+        reference = data.get("link_id") or data.get("order", {}).get("order_id")
+        if not isinstance(reference, str) or not reference.startswith(("vp_", "vn_")):
+            return Response(status_code=204)
+        order_id = str(UUID(reference[3:]))
     except (KeyError, ValueError, TypeError, AttributeError):
         return Response(status_code=204)
-    if link_id == payment_link_id(order_id):
+    if reference in (payment_link_id(order_id), f"vn_{order_id}"):
         await run_in_threadpool(process_link_event, order_id)
     return Response(status_code=204)

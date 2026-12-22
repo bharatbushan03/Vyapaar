@@ -1,6 +1,8 @@
 # Vyapaar Mobile
 
-Both Android variants connect to the deployed AWS API.
+Both Android variants use the backend origin configured in [backend.ts](backend.ts).
+It currently points to AWS. After deploying the API to Render, set this value
+to the Render HTTPS origin and rebuild the APK.
 
 ## Live debugging on Windows
 
@@ -35,7 +37,7 @@ For loose products, enter `kg` or `ltr` as the selling unit. Stock and price are
 
 Before deploying the backend update to an existing PostgreSQL database, apply [the fractional quantity migration](../backend/migrations/20261221_fractional_order_quantities.sql). Both backend and mobile app must be updated together.
 
-Copy [Vyapaar.apk](artifacts/Vyapaar.apk) to a compatible Android device and open it to install. The APK bundles the app and uses the AWS backend over the internet. It is signed with the Android debug key for local testing.
+Copy [Vyapaar.apk](artifacts/Vyapaar.apk) to a compatible Android device and open it to install. The APK bundles the configured backend address and connects over the internet. It is signed with the Android debug key for local testing.
 
 To rebuild the download, run `npm.cmd run apk` from `mobile` with the Android SDK configured. It runs Gradle and copies the APK to `mobile/artifacts/Vyapaar.apk`.
 

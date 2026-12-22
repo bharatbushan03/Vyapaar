@@ -26,8 +26,13 @@ class PickupPayment(Base):
     provider_link_id: Mapped[str | None] = mapped_column(String(100), unique=True)
     checkout_url: Mapped[str | None] = mapped_column(String(512))
 
+class NativePayment(Base):
+    __tablename__ = "native_payments"
+    order_id: Mapped[str] = mapped_column(ForeignKey("pickup_payments.order_id", ondelete="CASCADE"), primary_key=True)
+    provider_order_id: Mapped[str] = mapped_column(String(100), unique=True)
+    provider_id: Mapped[str | None] = mapped_column(String(100))
 
-for model in (ShopPaymentAccount, PickupPayment):
+for model in (ShopPaymentAccount, PickupPayment, NativePayment):
     event.listen(
         model.__table__, "after_create",
         DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),

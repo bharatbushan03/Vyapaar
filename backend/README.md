@@ -1,5 +1,24 @@
 # Backend — FastAPI + AI orchestration
 
+## Cashfree sandbox and native UPI
+
+In the Cashfree merchant dashboard switch to the sandbox environment and obtain the Payment Gateway sandbox App ID and Secret Key. Put these values only in the backend's private environment or secret manager:
+
+```env
+CASHFREE_MODE=sandbox
+CASHFREE_CLIENT_ID=<sandbox-app-id>
+CASHFREE_CLIENT_SECRET=<sandbox-secret-key>
+CASHFREE_WEBHOOK_URL=https://YOUR_PUBLIC_HTTPS_BACKEND/api/v1/payments/cashfree/webhook
+```
+
+Deploy the backend changes and configure the sandbox Payment Gateway webhook with the same public HTTPS URL. Enable payment success, failure and pending events in the Cashfree dashboard. A webhook pointing to localhost cannot be reached by Cashfree. Restart the backend after changing its environment. Do not use production keys in sandbox or put either secret in the mobile app.
+
+Enable Easy Split on the sandbox merchant account, create an active sandbox vendor and assign its vendor ID to the shop through the platform admin payment settings. The backend sends the entire order amount to that vendor as an order split and checks the returned split before opening checkout and verifying payment. Real settlement capability and vendor activation must be verified with Cashfree for the merchant account.
+
+The Android client uses Cashfree's native UPI intent checkout. The backend creates a Cashfree order for the existing pickup and verifies order ID, provider ID, split, currency, amount and successful payment using the provider APIs. Authenticated webhooks only trigger a fresh verification. A failed or interrupted attempt remains pending while the order is payable. Cancellation and expiry restore stock only after Cashfree reports the order is terminated or expired and all attempts are terminal. Existing payment links continue on their original path.
+
+The app must use the updated backend endpoint, and Cashfree must support the configured sandbox UPI test flow on the test device. Reopen the app, sign in and check the existing order after an interruption. If no compatible UPI app is installed, choose pay on collection or install an app. Run `python backend/tests/native_payment_smoke.py` and `python backend/tests/payment_smoke.py` for simulated backend checks.
+
 The backend owns all business logic and AI credentials. Mobile/admin clients must call these endpoints rather than calling an AI provider directly.
 
 ## Key design choices

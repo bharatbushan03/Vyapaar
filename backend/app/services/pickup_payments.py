@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import SessionLocal
 from ..models.entities import PickupItem, PickupOrder, Product
-from ..models.payments import PickupPayment
+from ..models.payments import NativePayment, PickupPayment
 from . import cashfree
 
 logger = logging.getLogger(__name__)
@@ -127,6 +127,70 @@ def finish_payment(db: Session, order: PickupOrder, payment: PickupPayment, stat
     if status != "paid":
         release_stock(db, order, order_items(db, order))
 
+def validate_native(order: PickupOrder, payment: PickupPayment, native: NativePayment, details: dict):
+    if (not isinstance(details, dict) or details.get("order_id") != native.provider_order_id
+            or details.get("order_currency") != "INR" or amount_field(details, "order_amount") != order.total):
+        raise HTTPException(502, "The provider's payment details do not match the order.")
+    provider_id = str(details.get("cf_order_id") or "")
+    if not provider_id or (native.provider_id and native.provider_id != provider_id):
+        raise HTTPException(502, "The provider's order reference does not match.")
+    validate_split(order, payment, details)
+    native.provider_id = provider_id
+
+def native_session(db: Session, order: PickupOrder, payment: PickupPayment, native: NativePayment):
+    path = f"/orders/{quote(native.provider_order_id, safe='')}"
+    details = cashfree.request("GET", path, missing_ok=True)
+    if details is None:
+        body = {
+            "order_id": native.provider_order_id, "order_amount": float(order.total), "order_currency": "INR",
+            "order_expiry_time": utc(payment.expires_at).isoformat(),
+            "customer_details": {"customer_id": f"vy_{order.id}", "customer_phone": payment.phone,
+                                 "customer_name": order.customer_name},
+            "order_splits": [{"vendor_id": payment.vendor_id, "amount": float(order.total)}],
+        }
+        if settings.cashfree_webhook_url:
+            body["order_meta"] = {"notify_url": settings.cashfree_webhook_url}
+        details = cashfree.request("POST", "/orders", body, key=order.id, conflict_ok=True)
+        if details is None:
+            details = cashfree.request("GET", path)
+    validate_native(order, payment, native, details)
+    if details.get("order_status") != "ACTIVE":
+        reconcile_native(db, order, payment, native, details)
+        return None
+    session = details.get("payment_session_id")
+    if not isinstance(session, str) or not session:
+        raise HTTPException(502, "The provider did not return a payment session.")
+    return session
+
+def reconcile_native(db: Session, order: PickupOrder, payment: PickupPayment, native: NativePayment, details=None):
+    path = f"/orders/{quote(native.provider_order_id, safe='')}"
+    details = details or cashfree.request("GET", path, missing_ok=True)
+    if details is None:
+        # A timed-out creation can still complete at the provider. Wait beyond
+        # expiry before treating a missing order as having never been created.
+        if datetime.now(timezone.utc) >= utc(payment.expires_at) + timedelta(minutes=5):
+            finish_payment(db, order, payment, "expired")
+        return
+    validate_native(order, payment, native, details)
+    status = details.get("order_status")
+    attempts = cashfree.request("GET", path + "/payments")
+    if not isinstance(attempts, list):
+        raise HTTPException(502, "The provider could not confirm payment attempts.")
+    successes = [p for p in attempts if p.get("payment_status") == "SUCCESS"]
+    if status == "PAID":
+        if len(successes) != 1:
+            raise HTTPException(502, "The provider did not confirm a single successful payment.")
+        success = successes[0]
+        if (success.get("order_id") != native.provider_order_id
+                or success.get("payment_currency") != "INR"
+                or amount_field(success, "payment_amount") != order.total):
+            raise HTTPException(502, "The provider payment does not match this order.")
+        finish_payment(db, order, payment, "paid")
+    elif status in {"EXPIRED", "TERMINATED"} and all(
+        p.get("payment_status") in {"FAILED", "USER_DROPPED", "CANCELLED", "VOID"} for p in attempts
+    ):
+        finish_payment(db, order, payment, "expired" if status == "EXPIRED" else "cancelled")
+
 
 def apply_link_status(db: Session, order: PickupOrder, payment: PickupPayment, link: dict):
     validate_link(order, payment, link)
@@ -144,6 +208,19 @@ def apply_link_status(db: Session, order: PickupOrder, payment: PickupPayment, l
 
 def reconcile(db: Session, order: PickupOrder, payment: PickupPayment, *, cancel=False):
     if payment.status != "pending":
+        return
+    native = db.get(NativePayment, order.id)
+    if native:
+        if cancel:
+            path = f"/orders/{quote(native.provider_order_id, safe='')}"
+            details = cashfree.request("GET", path, missing_ok=True)
+            if details is None:
+                return
+            validate_native(order, payment, native, details)
+            if details.get("order_status") == "ACTIVE":
+                cancel_key = str(uuid5(NAMESPACE_URL, f"vyapaar-native-cancel:{order.id}"))
+                cashfree.request("PATCH", path, {"order_status":"TERMINATED"}, key=cancel_key)
+        reconcile_native(db, order, payment, native)
         return
     now = datetime.now(timezone.utc)
     if not payment.checkout_started:

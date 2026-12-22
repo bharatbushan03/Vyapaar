@@ -1,3 +1,5 @@
+import { BACKEND_URL } from './backend';
+
 export type Shop = {
   id: number; name: string; city: string; online_payments?: boolean;
   latitude?: number | null; longitude?: number | null; address?: string;
@@ -15,7 +17,7 @@ export type Order = {
 };
 export type ShopPaymentAccount = { online_payments: boolean; vendor_id: string | null };
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'shopkeeper' | 'customer' } };
-const base = 'https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com';
+const base = BACKEND_URL.replace(/\/+$/, '');
 const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const rupees = (value: number) => format.format(value);
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The request failed.';
