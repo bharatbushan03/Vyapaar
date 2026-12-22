@@ -15,12 +15,11 @@ The vision model is called only from the backend. Frontends upload images to `/a
 
 ```text
 vyapaar/
-├── backend/       FastAPI API, AI service, SQLAlchemy models
+├── backend/       FastAPI API, AI service, SQLAlchemy models and .env.example
 ├── mobile/        React Native Android app
 ├── admin/         Next.js admin dashboard
 ├── docs/          architecture and API notes
-├── docker-compose.yml
-└── .env.example
+└── docker-compose.yml
 ```
 
 ## Quick start (Docker)
@@ -28,10 +27,10 @@ vyapaar/
 Requirements: Docker Desktop / Docker Engine and Compose.
 
 ```bash
-cp .env.example .env
-# Set DATABASE_URL in .env to your Supabase Session Pooler URL (see below).
-# Add a Gemini API key to .env for live AI analysis (optional).
-docker compose up --build
+cp backend/.env.example backend/.env
+cp admin/.env.example admin/.env.local
+# Configure DATABASE_URL and optional GEMINI_API_KEY in backend/.env.
+docker compose --env-file admin/.env.local up --build
 ```
 
 Services:
@@ -47,7 +46,7 @@ Build and install the Android APK using the [mobile guide](mobile/README.md). Th
 After the API has started against the configured PostgreSQL database, run:
 
 ```sh
-docker compose exec -T api python -m app.seed_demo
+docker compose --env-file admin/.env.local exec -T api python -m app.seed_demo
 ```
 
 The seed creates **Vyapaar Demo Market** with 120 products, 120 synthetic customer records, 420 historical sales, 60 sample pickup orders, and 16 AI drafts. Repeating it skips records already present. Use the demo store in the storefront or choose it in the shopkeeper workspace. To publish another shop, add its ID to backend-only `STOREFRONT_SHOP_IDS`.
@@ -57,7 +56,7 @@ The seed creates **Vyapaar Demo Market** with 120 products, 120 synthetic custom
 Provision the first platform admin through the backend. The command prompts for an initial password of at least 12 characters.
 
 ```sh
-docker compose exec api python -m app.provision --role platform_admin --email admin@example.com --name "Platform Admin"
+docker compose --env-file admin/.env.local exec api python -m app.provision --role platform_admin --email admin@example.com --name "Platform Admin"
 ```
 
 Sign in at the management console. Use **Shops** to create or open a shop. Use **Shop settings** to grant shopkeeper access. Existing shopkeepers can be assigned to multiple shops. Revoking an assignment takes effect on the next API request. Customers create their own accounts in the mobile app.
@@ -83,21 +82,21 @@ If `DATABASE_URL` is unset, the API uses a local SQLite database for quick devel
 
 1. In Supabase, open **Project Settings → Database → Connection string** and select the **Session pooler** URI. The session pooler works for machines and hosts that cannot reach Supabase's direct IPv6 endpoint.
 2. In the URI, replace the password placeholder with your database password. URL-encode special characters in the password (for example, `@` as `%40`).
-3. Set `DATABASE_URL` in the project-root `.env` to the URI, adding the SQLAlchemy psycopg driver and SSL mode. For example:
+3. Set `DATABASE_URL` in `backend/.env` to the URI, adding the SQLAlchemy psycopg driver and SSL mode. For example:
 
    ```env
    DATABASE_URL=postgresql+psycopg://postgres.<project-ref>:<encoded-password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
    ```
 
    If Supabase gives you a URI beginning with `postgres://` or `postgresql://`, the backend automatically switches it to the installed `psycopg` driver. Keep `?sslmode=require`.
-4. Restart the API (`docker compose up --build api`) or restart your local backend process. On startup, the backend creates the application tables if needed.
+4. Restart the API (`docker compose --env-file admin/.env.local up --build api`) or restart your local backend process. On startup, the backend creates the application tables if needed.
 5. Check `http://localhost:8000/health`. It now runs `SELECT 1` and reports `"database": "connected"` only when the configured database is reachable.
 
-The `.env` file is not committed; never paste your database password into source code or share it in chat. `DATABASE_URL` must be reachable from where the API runs. When using Docker Compose, the Supabase URL is passed through to the API container.
+The `backend/.env` file is not committed; never paste your database password into source code or share it in chat. `DATABASE_URL` must be reachable from where the API runs. When using Docker Compose, the backend environment file is passed to the API container.
 
 ## Gemini API configuration
 
-Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) and add it to `.env`:
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) and add it to `backend/.env`:
 
 ```env
 GEMINI_API_KEY=your_google_ai_studio_api_key

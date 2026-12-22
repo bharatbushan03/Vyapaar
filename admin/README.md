@@ -9,4 +9,4 @@ npm ci
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_API_URL` before building the web app. Include the web origin in backend `API_CORS_ORIGINS`. Set `AMPLIFY_STATIC_EXPORT=1` before `npm run build` for an Amplify Hosting static export. The [sign-in image](public/market-hero.png) was generated with the built-in image tool.
+Copy `admin/.env.example` to `admin/.env.local` and set `NEXT_PUBLIC_API_URL` before building the web app. This URL is public in the browser bundle. Include the web origin in backend `API_CORS_ORIGINS`. Set `AMPLIFY_STATIC_EXPORT=1` before `npm run build` for an Amplify Hosting static export. The [sign-in image](public/market-hero.png) was generated with the built-in image tool.
