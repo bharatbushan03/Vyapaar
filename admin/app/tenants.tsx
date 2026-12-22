@@ -4,12 +4,14 @@ import { FormEvent, useEffect, useState } from 'react';
 import { api, message, rupees, Shop, ShopRollup } from '../lib/api';
 
 type Member = { id: number; full_name: string; email: string };
+type Application = { id:number; full_name:string; email:string; shop_name:string; shop_type:string; address:string; city:string; phone:string };
 const empty = { name: '', city: '', is_public: false };
 
 export function PlatformShops({ token, revision, openShop, onChanged }: {
   token: string; revision: number; openShop: (id: number) => void; onChanged: () => void;
 }) {
   const [shops, setShops] = useState<ShopRollup[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -25,6 +27,8 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
     api<ShopRollup[]>('/platform/overview', { signal: controller.signal }, token).then(setShops)
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    api<Application[]>('/platform/shop-applications', {signal:controller.signal}, token).then(setApplications)
+      .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
   }, [token, revision]);
 
@@ -39,6 +43,16 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function approve(application: Application) {
+    if (!window.confirm(`Approve ${application.shop_name} for ${application.full_name}?`)) return;
+    setBusy(true); setError('');
+    try {
+      await api(`/platform/shop-applications/${application.id}/approve`, {method:'POST'}, token);
+      onChanged();
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); }
   }
 
   const term = search.trim().toLowerCase();
@@ -58,6 +72,14 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
     </header>
     <section className="surface platform-directory" aria-busy={loading}>
       {error && <p className="notice error" role="alert">{error}</p>}
+      <h2>Shop applications</h2>
+      {!applications.length && <p>No applications awaiting review.</p>}
+      {applications.map(application => <div key={application.id} className="tenant-form">
+        <strong>{application.shop_name} · {application.shop_type}</strong>
+        <p>{application.full_name} · {application.email} · {application.phone}</p>
+        <p>{application.address}, {application.city}</p>
+        <button className="button primary" disabled={busy} onClick={() => void approve(application)}>Approve application</button>
+      </div>)}
       {creating && <form className="tenant-form" onSubmit={submit}>
         <ShopFields value={form} change={setForm} />
         <button className="button primary" disabled={busy}>{busy ? 'Creating…' : 'Create shop'}</button>
