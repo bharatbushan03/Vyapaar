@@ -10,6 +10,7 @@ The backend owns all business logic and AI credentials. Mobile/admin clients mus
 - No-key mode is explicitly marked `provider_mode=demo`.
 
 ## Local run
+Copy `backend/.env.example` to `backend/.env` and configure the backend settings. The backend loads that file regardless of the launch directory. Process environment variables take precedence.
 ```bash
 pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
@@ -44,3 +45,10 @@ Pickup checkout uses catalog prices and atomically reserves stock. Repeating a r
 Online checkout reserves stock for 30 minutes. Unpaid orders become available for fulfillment after an exact INR payment is confirmed. Stock is released when the provider confirms an unpaid link is closed and no payment attempt remains unresolved. Cashfree settles the shop's share according to its vendor schedule and fees. Confirm actual settlement in the Cashfree dashboard. Paid online orders require support for refunds. The app prevents a normal pickup cancellation from treating a paid order as unpaid.
 
 The isolated payment smoke test uses a temporary SQLite database and a simulated provider. Run `python tests/payment_smoke.py` from this directory with `httpx` installed.
+# Cloudflare R2 product photos
+
+Set `R2_ENDPOINT` to your Cloudflare R2 S3 endpoint, `R2_BUCKET` to the Standard storage bucket name, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` to a bucket-scoped read/write token, and `R2_PUBLIC_URL` to its HTTPS public delivery URL. Keep credentials on the backend. Configure all five settings together.
+
+When R2 is configured, the first photo sent for AI analysis is stored in R2 and attached to a newly verified product. It is displayed in the customer catalog after verification. Publicly accessible bucket objects can be viewed by anyone with their URL, including images submitted for analysis, so avoid sensitive photos. Products without a photo retain their illustration. Photos added without running analysis and editing an existing product's photo are not yet supported.
+
+Existing databases receive the new `product_photos` table at backend startup through the existing metadata initialization. Images created before R2 was enabled are not automatically migrated. Abandoned analyses can leave unused objects in the bucket, so monitor storage and operation usage. Approved and abandoned photos share the same prefix, so a blanket lifecycle deletion rule would also remove approved photos.

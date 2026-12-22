@@ -29,6 +29,12 @@ Save changes to TypeScript to use Fast Refresh. In the Metro terminal, press `j`
 
 ## Standalone APK
 
+### Selling units
+
+For loose products, enter `kg` or `ltr` as the selling unit. Stock and price are per kg or litre, and customers can order in 0.25 increments. Enter `g`, `ml`, or `pieces` for whole units. For prepacked goods use a descriptive unit such as `500 g pack`, with stock and price per pack. Existing package labels continue to use whole units.
+
+Before deploying the backend update to an existing PostgreSQL database, apply [the fractional quantity migration](../backend/migrations/20261221_fractional_order_quantities.sql). Both backend and mobile app must be updated together.
+
 Copy [Vyapaar.apk](artifacts/Vyapaar.apk) to a compatible Android device and open it to install. The APK bundles the app and uses the AWS backend over the internet. It is signed with the Android debug key for local testing.
 
 To rebuild the download, run `npm.cmd run apk` from `mobile` with the Android SDK configured. It runs Gradle and copies the APK to `mobile/artifacts/Vyapaar.apk`.
