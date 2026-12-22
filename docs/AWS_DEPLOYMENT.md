@@ -49,7 +49,7 @@ function Wait-EfsAvailable([scriptblock]$readStatus, [string]$resource) {
 
 ## 2. Store the Supabase connection and get its CA certificate
 
-Your `.env` already holds a Supabase Session pooler URL and a Gemini key. Download the **server root certificate** for the same Supabase project from the dashboard, then copy it into the API build context. The code below imports your current credentials without printing them, sets `sslmode=verify-full` for ECS, leaves your project `.env` intact, and deletes its temporary secret file. [Supabase verified TLS setup](https://supabase.com/docs/guides/database/psql) · [ECS Secrets Manager injection](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html)
+Your `backend/.env` holds the Supabase Session pooler URL and Gemini key. Download the **server root certificate** for the same Supabase project from the dashboard, then copy it into the API build context. The code below imports your current credentials without printing them, sets `sslmode=verify-full` for ECS, leaves `backend/.env` intact, and deletes its temporary secret file. [Supabase verified TLS setup](https://supabase.com/docs/guides/database/psql) · [ECS Secrets Manager injection](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html)
 
 ```powershell
 $caDownload = "$env:USERPROFILE\Downloads\prod-ca-2021.crt"  # Adjust to the file you downloaded
@@ -64,7 +64,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from dotenv import dotenv_values
 
-values = dotenv_values(".env")
+values = dotenv_values("backend/.env")
 url = urlsplit(values.get("DATABASE_URL") or "")
 if not url.hostname or not url.hostname.endswith(".pooler.supabase.com") or url.port != 5432:
     raise SystemExit("Set DATABASE_URL to the existing Supabase Session pooler URL on port 5432.")
