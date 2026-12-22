@@ -5,25 +5,29 @@ import { matches, matchList, productPicture } from './catalog';
 import { Button, Field, Icon, Options, styles as s, green, ink } from './ui';
 
 export type Basket = Record<number, number>;
+export function quantityStep(unit: string) {
+  return ['kg', 'l', 'litre', 'liter', 'ltr'].includes(unit.trim().toLowerCase()) ? 0.25 : 1;
+}
 type Controls = {
   product: CatalogProduct; quantity: number; disabled: boolean;
   adjust: (productId: number, delta: number) => void;
 };
 
 export function Quantity({ product, quantity, adjust, disabled }: Controls) {
+  const step = quantityStep(product.unit);
   if (!quantity) return <Pressable accessibilityLabel={'Add ' + product.name} accessibilityRole="button"
-    disabled={disabled || !product.available} onPress={() => adjust(product.id, 1)}
+    disabled={disabled || !product.available} onPress={() => adjust(product.id, step)}
     style={({pressed}) => [p.add, !product.available && p.sold, pressed && s.pressed]}>
     {product.available ? <Icon name="plus" size={20} color="#fff" /> : <Text style={p.soldText}>Sold out</Text>}
   </Pressable>;
   return <View style={p.stepper}>
     <Pressable style={p.step} accessibilityLabel={'Remove one ' + product.name} accessibilityRole="button"
-      disabled={disabled} onPress={() => adjust(product.id, -1)}>
-      <Icon name={quantity === 1 ? 'trash' : 'minus'} size={16} color="#fff" />
+      disabled={disabled} onPress={() => adjust(product.id, -step)}>
+      <Icon name={quantity === step ? 'trash' : 'minus'} size={16} color="#fff" />
     </Pressable>
-    <Text style={p.count}>{quantity}</Text>
+    <Text style={p.count}>{quantity}{step < 1 ? ' ' + product.unit : ''}</Text>
     <Pressable style={p.step} accessibilityLabel={'Add one ' + product.name} accessibilityRole="button"
-      disabled={disabled || quantity >= 99 || !product.available} onPress={() => adjust(product.id, 1)}>
+      disabled={disabled || quantity >= 99 || !product.available} onPress={() => adjust(product.id, step)}>
       <Icon name="plus" size={16} color={quantity >= 99 || !product.available ? '#95AEA3' : 'white'} />
     </Pressable>
   </View>;
@@ -48,7 +52,7 @@ export function ProductGrid({ products, basket, saved, onSave, adjust, disabled 
         </View>
         <View style={p.body}>
           <Text numberOfLines={2} style={p.name}>{product.name}</Text>
-          <Text style={p.unit}>{product.unit}</Text>
+          <Text style={p.unit}>{quantityStep(product.unit) < 1 ? 'Price per ' + product.unit : product.unit}</Text>
           <View style={p.bottom}>
             <Text style={p.price}>{rupees(product.price)}</Text>
             <Quantity {...{ product, quantity, adjust, disabled }} />

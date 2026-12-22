@@ -4,6 +4,7 @@ import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image
 import { api, ApiError, errorMessage, Order, orderStatus, paymentLabel, Product, rupees, Session, Shop, ShopPaymentAccount } from './api';
 import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
 import { productPicture } from './catalog';
+import { quantityStep } from './Products';
 import { MobileSignIn } from './auth';
 
 type Draft = {
@@ -35,7 +36,7 @@ const fields = [
 const stockFilters = ['All', 'Low stock', 'Sold out', 'Expiring', 'Expired', 'Incomplete'];
 function stockFlags(product: Product, today: string, week: string) {
   const flags = [];
-  if (product.quantity !== null && product.quantity < 1) flags.push('Sold out');
+  if (product.quantity !== null && product.quantity < quantityStep(product.unit)) flags.push('Sold out');
   else if (product.quantity !== null && product.quantity <= 5) flags.push('Low stock');
   if (product.expiry_date && product.expiry_date < today) flags.push('Expired');
   else if (product.expiry_date && product.expiry_date <= week) flags.push('Expiring');
@@ -290,7 +291,7 @@ export default function Shopkeeper() {
           </View>
         </View>
         {!!flags.length && <Text style={s.notice}>{flags.join(' · ')}{product.expiry_date ? ' · ' + product.expiry_date : ''}</Text>}
-        <View style={s.row}><Text style={s.label}>{product.quantity ?? 'Unknown'} in stock</Text>
+        <View style={s.row}><Text style={s.label}>{product.quantity ?? 'Unknown'} {product.unit} in stock</Text>
           <Text style={s.label}>{product.price === null ? 'Price unset' : rupees(product.price)}</Text></View>
         <View style={s.wrapRow}>
           <Button secondary disabled={busy || loading} label="Edit product" onPress={() => editProduct(product)} />
@@ -327,7 +328,10 @@ export default function Shopkeeper() {
         {analysis.draft.review_notes?.map((note, index) => <Text key={index} style={s.muted}>{note}</Text>)}
       </View>}
       <Text style={s.subtitle}>Product details</Text>
+      <Text style={s.muted}>Choose kg or ltr for loose goods sold in 0.25 increments. Use g, ml or pieces for whole units. For packaged products, enter the pack size, such as 500 g pack. Stock and price use the same selling unit.</Text>
       {fields.map(([field,label]) => <View key={field}>
+        {field === 'unit' && <Options options={['pieces','kg','g','ltr','ml']} value={draft.unit}
+          onChange={unit => setDraft(current => ({...current, unit}))} />}
         <Field label={label} editable={!busy} value={draft[field]} keyboardType={field === 'quantity' || field === 'price' ? 'decimal-pad' : 'default'}
           onChangeText={value => setDraft(current => ({ ...current, [field]:value }))} />
         {analysis?.draft.field_confidence?.[field] !== undefined &&
