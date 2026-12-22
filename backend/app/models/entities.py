@@ -50,6 +50,11 @@ class AIAnalysis(Base):
     status: Mapped[str] = mapped_column(String(30), default="pending_review")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+class ProductPhoto(Base):
+    __tablename__ = "product_photos"
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    object_key: Mapped[str] = mapped_column(String(300))
+
 class Customer(Base):
     __tablename__ = "customers"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -66,7 +71,7 @@ class Transaction(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
     transaction_ref: Mapped[str] = mapped_column(String(100), unique=True)
-    quantity: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     unit_price: Mapped[float] = mapped_column(Numeric(10, 2))
     total_amount: Mapped[float] = mapped_column(Numeric(10, 2))
     payment_method: Mapped[str] = mapped_column(String(30))
@@ -95,13 +100,13 @@ class PickupItem(Base):
     order_id: Mapped[str] = mapped_column(ForeignKey("pickup_orders.id"), index=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     name: Mapped[str] = mapped_column(String(240))
-    quantity: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
 
 
 # Supabase exposes the public schema through its API. Direct connections from
 # the table owner keep access while public roles have no policies on these rows.
-for model in (PickupOrder, PickupItem):
+for model in (PickupOrder, PickupItem, ProductPhoto):
     event.listen(
         model.__table__, "after_create",
         DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),
