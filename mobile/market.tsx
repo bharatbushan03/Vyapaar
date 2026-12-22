@@ -8,6 +8,8 @@ import { MobileSignIn } from './auth';
 import { Basket, ListBuilder, Quantity, Shelves } from './Products';
 import { productPicture, shopOrder } from './catalog';
 import { ShopMap } from './ShopMap';
+import { CFPaymentGatewayService } from 'react-native-cashfree-pg-sdk';
+import { CFEnvironment, CFSession, CFUPIIntentCheckoutPayment } from 'cashfree-pg-api-contract';
 
 const nav = [
   ['Shop', 'home'], ['Map', 'map'], ['Saved', 'heart'], ['Basket', 'basket'], ['Orders', 'receipt'],
@@ -35,9 +37,10 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [checkingPayment, setCheckingPayment] = useState(false);
   const [error, setError] = useState('');
   const [catalogError, setCatalogError] = useState('');
-  const [paymentMode, setPaymentMode] = useState('Pay at pickup');
+  const [paymentMode, setPaymentMode] = useState('Pay on collection');
   const [phone, setPhone] = useState('');
   const [profile, setProfile] = useState({full_name:'', phone:'', address:'', city:'', complete:false});
   const [profileLoading, setProfileLoading] = useState(false);
@@ -60,6 +63,21 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       .then(data => { setProfile(data); if (!data.complete) setPage('Account'); })
       .catch(failure => setError(errorMessage(failure)))
       .finally(() => setProfileLoading(false));
+  }, [session]);
+
+  useEffect(() => {
+    if (!session) return;
+    const verify = (providerId: string) => {
+      if (!providerId.startsWith('vn_')) return;
+      const id = providerId.slice(3);
+      setCheckingPayment(true);
+      void api<Order>(`/payments/orders/${id}/refresh`, {method:'POST'}, session.access_token)
+        .then(updatePaymentOrder)
+        .catch(() => setError('Could not check payment. Open Orders to check the existing payment.'))
+        .finally(() => setCheckingPayment(false));
+    };
+    CFPaymentGatewayService.setCallback({onVerify:verify, onError:(_error, id) => verify(id)});
+    return () => CFPaymentGatewayService.removeCallback();
   }, [session]);
 
   async function saveProfile() {
@@ -94,12 +112,13 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       setPage('Shop');
     }
     setSession(undefined);
+    setCheckingPayment(false);
     setOrders([]);
     setReceipt(undefined);
     setOrderPage(0);
     setHasMoreOrders(false);
     setPhone('');
-    setPaymentMode('Pay at pickup');
+    setPaymentMode('Pay on collection');
     returningFromPayment.current = undefined;
     requestId.current = '';
   }
@@ -120,7 +139,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       setRefresh(value => value + 1);
       setProducts([]);
       setBasket({});
-      setPaymentMode('Pay at pickup');
+      setPaymentMode('Pay on collection');
       setPhone('');
       setLoading(true);
       requestId.current = '';
@@ -147,7 +166,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         setShopId(undefined);
         setRefresh(value => value + 1);
         requestId.current = '';
-        setPaymentMode('Pay at pickup');
+        setPaymentMode('Pay on collection');
         setError('That shop is no longer available. Choose a new pickup shop.');
         return;
       }
@@ -183,9 +202,11 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       const id = returningFromPayment.current;
       if (state !== 'active' || !id) return;
       returningFromPayment.current = undefined;
+      setCheckingPayment(true);
       void api<Order>(`/payments/orders/${id}/refresh`, { method:'POST', signal:controller.signal }, session.access_token)
         .then(order => { if (!controller.signal.aborted) updatePaymentOrder(order); })
-        .catch(() => { if (!controller.signal.aborted) setError('Use Check payment status to verify your payment.'); });
+        .catch(() => { if (!controller.signal.aborted) setError('Payment status could not be checked. Open Orders and check the existing payment before trying again.'); })
+        .finally(() => { if (!controller.signal.aborted) setCheckingPayment(false); });
     });
     return () => { controller.abort(); subscription.remove(); };
   }, [session]);
@@ -250,6 +271,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     busyRef.current = true;
     setBusy(true); setError('');
     try {
+      if (payOnline) await requireUpiApps();
       requestId.current ||= randomUUID();
       const order = await api<Order>(`/storefront/shops/${shopId}/orders`, { method:'POST', body:JSON.stringify({
         request_id:requestId.current,
@@ -268,6 +290,17 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     finally { busyRef.current = false; setBusy(false); }
   }
 
+  async function requireUpiApps() {
+    let apps: unknown;
+    try { apps = await CFPaymentGatewayService.getInstalledUpiApps(); }
+    catch { throw new Error('No supported UPI app was found. Install a UPI app or choose pay on collection.'); }
+    let installed: unknown;
+    try { installed = typeof apps === 'string' ? JSON.parse(apps) : apps; }
+    catch { throw new Error('Could not check installed UPI apps. Please try again.'); }
+    if (!Array.isArray(installed) || !installed.length)
+      throw new Error('No supported UPI app was found. Install a UPI app or choose pay on collection.');
+  }
+
   function handlePaymentError(failure: unknown) {
     if (failure instanceof ApiError && failure.status === 401) {
       setReturnTo(page === 'Basket' ? 'Basket' : 'Orders');
@@ -278,6 +311,21 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   async function openOnline(order: Order, account: Session) {
+    try {
+      const result = await api<{session:string | null; provider_order_id:string; environment:string; order:Order}>(
+        `/payments/orders/${order.id}/native-session`, {method:'POST'}, account.access_token);
+      updatePaymentOrder(result.order);
+      if (result.session) {
+        await requireUpiApps();
+        const environment = result.environment === 'production' ? CFEnvironment.PRODUCTION : CFEnvironment.SANDBOX;
+        returningFromPayment.current = order.id;
+        CFPaymentGatewayService.doUPIPayment(new CFUPIIntentCheckoutPayment(
+          new CFSession(result.session, result.provider_order_id, environment), null));
+      }
+      return;
+    } catch (failure) {
+      if (!(failure instanceof ApiError && failure.status === 409 && failure.message.includes('payment link'))) throw failure;
+    }
     const result = await api<{ checkout_url: string | null; order: Order }>(
       `/payments/orders/${order.id}/checkout`, { method:'POST' }, account.access_token,
     );
@@ -306,7 +354,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       <Button label="Continue to payment" disabled={busy} onPress={() => void paymentAction(order, 'checkout')} />
       <Button label="Check payment status" secondary disabled={busy} onPress={() => void paymentAction(order, 'refresh')} />
       <Button label="Cancel online order" secondary disabled={busy} onPress={() => Alert.alert(
-        'Cancel this order?', 'Your reserved items will be released.', [
+        'Cancel this order?', 'Stock is released after Cashfree confirms cancellation and any pending payment is resolved.', [
           { text:'Keep order', style:'cancel' },
           { text:'Cancel order', style:'destructive', onPress:() => void paymentAction(order, 'cancel') },
         ],
@@ -395,9 +443,9 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
             <Text style={s.subtitle}>{rupees(total)}</Text>
           </View>
           {session && <Text style={s.muted}>Pickup name · {session.account.full_name}</Text>}
-          {selected?.online_payments ? <Options options={['Pay at pickup','Pay online']} value={paymentMode} onChange={mode => {
+          {selected?.online_payments ? <Options options={['Pay on collection','Pay online']} value={paymentMode} onChange={mode => {
             if (!busyRef.current && mode !== paymentMode) { setPaymentMode(mode); requestId.current = ''; setError(''); }
-          }} /> : <Text style={s.muted}>Pay at pickup</Text>}
+          }} /> : <Text style={s.muted}>Pay on collection</Text>}
           {payOnline && session && <Field label="Mobile number for payment" keyboardType="phone-pad" editable={!busy}
             value={phone} maxLength={10} onChangeText={number => setPhone(number.replace(/\D/g, ''))} />}
           {session ? <Button label={busy ? 'Working…' : payOnline ? 'Reserve and pay online' : 'Place pickup order'}
@@ -492,7 +540,8 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       <Text style={[s.fill, s.error]}>{catalogError}</Text>
       <Button label="Retry" onPress={() => setRefresh(value => value + 1)} />
     </View>}
-    {!!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
+      {checkingPayment && <Text accessibilityLiveRegion="polite" style={s.notice}>Checking payment status with Cashfree…</Text>}
+      {!!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
     {page === 'Map' ? <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} /> :
       <ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
         refreshControl={browsing || page === 'Basket' ? <RefreshControl refreshing={loading && products.length > 0}

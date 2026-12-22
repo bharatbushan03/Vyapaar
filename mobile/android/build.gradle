@@ -19,3 +19,13 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Cashfree's React Native wrapper currently hard-codes API 35, while its
+// AndroidX browser dependency requires API 36 or later.
+subprojects { project ->
+    if (project.name == "react-native-cashfree-pg-sdk") {
+        project.afterEvaluate {
+            project.android.compileSdk = rootProject.ext.compileSdkVersion
+        }
+    }
+}

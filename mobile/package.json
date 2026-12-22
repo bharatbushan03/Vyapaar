@@ -12,8 +12,10 @@
     "postapk": "npm run apk:copy"
   },
   "dependencies": {
+    "cashfree-pg-api-contract": "2.1.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-cashfree-pg-sdk": "2.6.1",
     "react-native-get-random-values": "^2.1.0",
     "react-native-image-picker": "^8.3.0",
     "react-native-safe-area-context": "^5.5.2",
