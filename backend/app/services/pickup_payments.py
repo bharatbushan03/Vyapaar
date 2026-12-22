@@ -34,7 +34,7 @@ def release_stock(db: Session, order: PickupOrder, items: list[PickupItem]):
     for item in sorted(items, key=lambda item: item.product_id):
         db.execute(update(Product).where(
             Product.id == item.product_id, Product.shop_id == order.shop_id,
-        ).values(quantity=func.coalesce(Product.quantity, 0) + item.quantity))
+        ).values(quantity=func.coalesce(Product.quantity, 0) + float(item.quantity)))
 
 
 def amount_field(data, name: str):

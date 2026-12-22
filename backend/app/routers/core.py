@@ -11,9 +11,10 @@ from ..database import get_db
 from ..access import require_shop_access, require_staff
 from ..models.identity import Account
 from ..config import settings
-from ..models.entities import Shop, Product, AIAnalysis, Customer, PickupOrder, Transaction
+from ..models.entities import Shop, Product, ProductPhoto, AIAnalysis, Customer, PickupOrder, Transaction
 from ..schemas import VerifyProductRequest, ProductOut
 from ..services.vision import analyze_images
+from ..services import object_storage
 
 router = APIRouter(prefix="/api/v1")
 
@@ -39,6 +40,7 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
     paths: list[Path] = []
     total_bytes = 0
     committed = False
+    uploaded_key = None
     try:
         for image in images:
             image_type = IMAGE_TYPES.get(image.content_type)
@@ -72,7 +74,17 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
         except (RuntimeError, OSError):
             logger.warning("AI image analysis failed", exc_info=True)
             raise HTTPException(502, "The AI vision provider could not analyze the images.") from None
-        record = AIAnalysis(shop_id=shop_id, image_paths=[path.name for path in paths], result=result)
+        image_paths = [path.name for path in paths]
+        if object_storage.configured():
+            uploaded_key = f"products/{shop_id}/{uuid4().hex}{paths[0].suffix}"
+            content_type = {".jpg":"image/jpeg", ".png":"image/png", ".webp":"image/webp"}[paths[0].suffix]
+            try:
+                object_storage.upload(uploaded_key, paths[0], content_type)
+            except Exception:
+                logger.exception("Product photo upload failed")
+                raise HTTPException(502, "Could not store the product photo.") from None
+            image_paths = [uploaded_key]
+        record = AIAnalysis(shop_id=shop_id, image_paths=image_paths, result=result)
         db.add(record)
         db.flush()
         response = {"analysis_id": record.id, "status": record.status, "draft": result, "requires_owner_verification": True}
@@ -80,7 +92,12 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
         committed = True
         return response
     finally:
-        if not committed:
+        if not committed and uploaded_key:
+            try:
+                object_storage.delete(uploaded_key)
+            except Exception:
+                logger.warning("Could not remove uncommitted product photo", exc_info=True)
+        if not committed or uploaded_key:
             for path in paths:
                 try:
                     path.unlink(missing_ok=True)
@@ -113,6 +130,11 @@ def verify_product(payload: VerifyProductRequest, db: Session = Depends(get_db),
         status="active",
     )
     db.add(product)
+    db.flush()
+    if payload.analysis_id is not None:
+        analysis = db.get(AIAnalysis, payload.analysis_id)
+        if analysis and analysis.image_paths and analysis.image_paths[0].startswith(f"products/{payload.shop_id}/"):
+            db.add(ProductPhoto(product_id=product.id, object_key=analysis.image_paths[0]))
     db.commit(); db.refresh(product)
     return product
 

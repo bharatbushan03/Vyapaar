@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from ..access import require_customer, require_seller, require_shop_access, require_staff
 from ..database import get_db
-from ..models.entities import Customer, PickupItem, PickupOrder, Product, Shop, Transaction
+from ..models.entities import Customer, PickupItem, PickupOrder, Product, ProductPhoto, Shop, Transaction
+from ..services import object_storage
 from ..models.identity import Account, CustomerOrder, ShopCustomer, ShopSettings
 from ..models.payments import PickupPayment, ShopPaymentAccount
 from ..services import cashfree
@@ -27,7 +28,7 @@ fulfillment = APIRouter(prefix="/api/v1")
 
 class CartLine(BaseModel):
     product_id: int = Field(gt=0)
-    quantity: int = Field(ge=1, le=99)
+    quantity: Decimal = Field(gt=0, le=99, max_digits=5, decimal_places=3, allow_inf_nan=False)
 
 
 class PlaceOrder(BaseModel):
@@ -80,7 +81,7 @@ def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayme
         "payment_status": payment.status if payment else "at_pickup",
         "total": float(order.total),
         "created_at": order.created_at.isoformat(),
-        "items": [{"product_id": item.product_id, "name": item.name, "quantity": item.quantity,
+        "items": [{"product_id": item.product_id, "name": item.name, "quantity": float(item.quantity),
                    "unit_price": float(item.unit_price)} for item in items],
     }
 
@@ -97,10 +98,13 @@ def list_storefronts(db: Session = Depends(get_db)):
 def list_catalog(shop_id: int, db: Session = Depends(get_db)):
     public_shop(db, shop_id)
     products = db.scalars(catalog_products(shop_id).order_by(Product.category, Product.name)).all()
+    photos = dict(db.execute(select(ProductPhoto.product_id, ProductPhoto.object_key).where(
+        ProductPhoto.product_id.in_([product.id for product in products]))).all())
     return [{
         "id": product.id, "name": product.name, "brand": product.brand, "category": product.category,
         "unit": product.unit, "price": float(Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)),
-        "available": (product.quantity or 0) >= 1,
+        "image_url": object_storage.public_url(photos.get(product.id)),
+        "available": (product.quantity or 0) >= (0.25 if product.unit.strip().lower() in {"kg", "l", "litre", "liter", "ltr"} else 1),
     } for product in products]
 
 
@@ -142,17 +146,21 @@ def place_order(
         product = db.scalar(catalog_products(shop_id).where(Product.id == line.product_id).with_for_update())
         if product is None:
             raise HTTPException(409, "A product in your basket is no longer available.")
+        bulk = product.unit.strip().lower() in {"kg", "l", "litre", "liter", "ltr"}
+        step = Decimal("0.25") if bulk else Decimal("1")
+        if line.quantity % step:
+            raise HTTPException(422, f"{product.name} must be ordered in increments of {step} {product.unit}.")
         reserved = db.execute(update(Product).where(
             Product.id == product.id, Product.shop_id == shop_id, Product.quantity >= line.quantity,
-        ).values(quantity=Product.quantity - line.quantity))
+        ).values(quantity=Product.quantity - float(line.quantity)))
         if reserved.rowcount != 1:
             raise HTTPException(409, f"Only limited stock of {product.name} is available. Reduce its quantity and try again.")
         price = Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)
-        line_total = price * line.quantity
+        line_total = (price * line.quantity).quantize(PENNY, rounding=ROUND_HALF_UP)
         if line_total > Decimal(str(MAX_PRICE)):
             raise HTTPException(422, "An order line exceeds the supported amount.")
         order.total += line_total
-        items.append(PickupItem(order_id=order.id, product_id=product.id, name=product.name,
+        items.append(PickupItem(order_id=order.id, product_id=product.id, name=f"{product.name} ({product.unit})" if bulk else product.name,
                                 quantity=line.quantity, unit_price=price))
     if order.total >= Decimal("10000000000"):
         raise HTTPException(422, "The order exceeds the supported total.")
@@ -271,7 +279,7 @@ def update_order(order_id: UUID, payload: StatusChange, shop_id: int = 1, db: Se
             db.add(Transaction(
                 id=allocated_id(), shop_id=shop_id, customer_id=customer_id, product_id=item.product_id,
                 transaction_ref=f"PU-{order.id}-{item.id}", quantity=item.quantity, unit_price=item.unit_price,
-                total_amount=item.unit_price * item.quantity, payment_method=payment_method,
+                total_amount=(item.unit_price * item.quantity).quantize(PENNY, rounding=ROUND_HALF_UP), payment_method=payment_method,
                 status="completed", purchased_at=purchased_at,
             ))
     response = order_dict(order, items, payment)
