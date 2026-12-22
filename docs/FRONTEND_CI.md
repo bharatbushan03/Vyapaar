@@ -26,9 +26,7 @@ The deploy job uses GitHub OIDC and short-lived AWS credentials. The IAM role
 must trust GitHub's OIDC provider for this repository and master branch, and
 allow `amplify:CreateDeployment`, `amplify:StartDeployment` and
 `amplify:GetJob` on the app's branch and deployment/job resources. Restrict
-the trust policy to the repository and branch. The existing
-`vyapaar-github-deploy` role was created for both ECS and Amplify. Review its
-trust and permissions and remove obsolete backend permissions if appropriate.
+the trust policy to the repository and branch. The `vyapaar-frontend-github-deploy` role is restricted to the existing Amplify branch and the repository master branch.
 The older `.github/setup-aws-deploy.ps1` script grants backend deployment
 permissions and should not be used for this frontend-only setup unchanged.
 
