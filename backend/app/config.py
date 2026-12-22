@@ -1,4 +1,5 @@
 from typing import Literal
+from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,11 +13,17 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     upload_dir: str = "./storage"
+    r2_endpoint: str = ""
+    r2_bucket: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: SecretStr = SecretStr("")
+    r2_public_url: str = ""
     max_upload_mb: int = Field(default=12, gt=0)
     cashfree_mode: Literal["sandbox", "production"] = "sandbox"
     cashfree_client_id: str = ""
     cashfree_client_secret: SecretStr = SecretStr("")
     cashfree_webhook_url: str = ""
-    model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / ".env",
+                                      env_file_encoding="utf-8", extra="ignore")
 
 settings = Settings()
