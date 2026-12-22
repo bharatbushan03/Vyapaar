@@ -9,7 +9,7 @@ from ..access import ADMIN, SELLER, require_admin, require_shop_access, require_
 from ..config import settings
 from ..database import get_db
 from ..models.entities import Customer, PickupOrder, Product, Shop, Transaction
-from ..models.identity import Account, ShopMembership, ShopSettings
+from ..models.identity import Account, ShopMembership, ShopSettings, ShopApplication, ShopRegistration
 from .auth import Login, Name, Register, create_account
 
 DEMO_STORE = "Vyapaar Demo Market"
@@ -19,6 +19,33 @@ router = APIRouter(prefix="/api/v1")
 Staff = Annotated[Account, Depends(require_staff)]
 Admin = Annotated[Account, Depends(require_admin)]
 DB = Annotated[Session, Depends(get_db)]
+
+@router.get("/platform/shop-applications")
+def list_applications(_account: Admin, db: DB):
+    applications = db.scalars(select(ShopApplication).where(ShopApplication.status == "pending").order_by(ShopApplication.id))
+    return [{"id": a.id, "email": a.email, "full_name": a.full_name, "shop_name": a.shop_name,
+             "shop_type": a.shop_type, "city": a.city, "address": a.address, "phone": a.phone} for a in applications]
+
+@router.post("/platform/shop-applications/{application_id}/approve")
+def approve_application(application_id: int, _account: Admin, db: DB):
+    application = db.scalar(select(ShopApplication).where(ShopApplication.id == application_id).with_for_update())
+    if application is None or application.status != "pending":
+        raise HTTPException(404, "Pending application not found.")
+    if db.scalar(select(Account.id).where(Account.email == application.email)):
+        raise HTTPException(409, "An account already uses this email.")
+    account = Account(email=application.email, full_name=application.full_name,
+                      password_hash=application.password_hash, role=SELLER)
+    shop = Shop(name=application.shop_name, city=application.city)
+    db.add_all([account, shop])
+    db.flush()
+    db.add_all([ShopMembership(account_id=account.id, shop_id=shop.id),
+                ShopSettings(shop_id=shop.id, is_public=False),
+                ShopRegistration(shop_id=shop.id, shop_type=application.shop_type,
+                                 address=application.address, phone=application.phone)])
+    application.status = "approved"
+    application.password_hash = ""
+    db.commit()
+    return {"status": "approved", "shop_id": shop.id}
 
 
 class ShopInput(BaseModel):

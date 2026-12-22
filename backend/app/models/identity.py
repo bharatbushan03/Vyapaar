@@ -37,6 +37,34 @@ class ShopSettings(Base):
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
     is_public: Mapped[bool] = mapped_column(Boolean, default=False)
 
+class CustomerProfile(Base):
+    __tablename__ = "customer_profiles"
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True)
+    phone: Mapped[str] = mapped_column(String(30))
+    address: Mapped[str] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(100))
+
+
+class ShopRegistration(Base):
+    __tablename__ = "shop_registrations"
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
+    shop_type: Mapped[str] = mapped_column(String(100))
+    address: Mapped[str] = mapped_column(String(300))
+    phone: Mapped[str] = mapped_column(String(30))
+
+class ShopApplication(Base):
+    __tablename__ = "shop_applications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(160))
+    shop_name: Mapped[str] = mapped_column(String(160))
+    shop_type: Mapped[str] = mapped_column(String(100))
+    address: Mapped[str] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+
 
 class ShopCustomer(Base):
     __tablename__ = "shop_customers"
@@ -51,7 +79,7 @@ class CustomerOrder(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
 
 
-for model in (Account, AccountSession, ShopMembership, ShopSettings, ShopCustomer, CustomerOrder):
+for model in (Account, AccountSession, ShopMembership, ShopSettings, ShopCustomer, CustomerOrder, CustomerProfile, ShopRegistration, ShopApplication):
     event.listen(
         model.__table__, "after_create",
         DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),

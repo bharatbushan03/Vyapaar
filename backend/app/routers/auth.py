@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from ..access import ADMIN, CUSTOMER, auth_error, bearer, check_password, digest, hash_password, now_utc, require_account
 from ..database import get_db
-from ..models.identity import Account, AccountSession
+from ..config import settings
+from ..models.identity import Account, AccountSession, CustomerProfile, ShopApplication
 
 router = APIRouter(prefix="/api/v1/auth")
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
@@ -35,6 +36,23 @@ class Login(BaseModel):
 class Register(Login):
     full_name: Name
     password: NewPassword
+
+class ShopApplicationInput(Register):
+    shop_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    shop_type: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=30)]
+
+class ProfileInput(BaseModel):
+    full_name: Name
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=30)]
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+    city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+
+@router.get("/dashboard-url")
+def dashboard_url():
+    return {"url": settings.dashboard_url or None}
 
 
 def account_info(account: Account):
@@ -67,6 +85,44 @@ def start_session(db: Session, account: Account, response: Response, channel: st
 @router.post("/register", status_code=201)
 def register(payload: Register, response: Response, db: Session = Depends(get_db)):
     return start_session(db, create_account(db, payload, CUSTOMER), response, 'mobile')
+
+@router.post("/shop-applications", status_code=201)
+def apply_for_shop(payload: ShopApplicationInput, db: Session = Depends(get_db)):
+    if db.scalar(select(Account.id).where(Account.email == payload.email)):
+        raise HTTPException(409, "An account already uses this email.")
+    application = ShopApplication(email=payload.email, full_name=payload.full_name,
+        password_hash=hash_password(payload.password), shop_name=payload.shop_name,
+        shop_type=payload.shop_type, city=payload.city, address=payload.address, phone=payload.phone)
+    db.add(application)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "An application already uses this email.") from None
+    return {"status": "pending"}
+
+@router.get("/profile")
+def get_profile(account: Annotated[Account, Depends(require_account)], db: Session = Depends(get_db)):
+    if account.role != CUSTOMER:
+        raise HTTPException(403, "Customer account required.")
+    profile = db.get(CustomerProfile, account.id)
+    return {"full_name": account.full_name, "phone": profile.phone if profile else "",
+            "address": profile.address if profile else "", "city": profile.city if profile else "",
+            "complete": profile is not None}
+
+@router.put("/profile")
+def update_profile(payload: ProfileInput, account: Annotated[Account, Depends(require_account)], db: Session = Depends(get_db)):
+    if account.role != CUSTOMER:
+        raise HTTPException(403, "Customer account required.")
+    profile = db.get(CustomerProfile, account.id)
+    if profile is None:
+        profile = CustomerProfile(account_id=account.id, phone=payload.phone, address=payload.address, city=payload.city)
+        db.add(profile)
+    else:
+        profile.phone, profile.address, profile.city = payload.phone, payload.address, payload.city
+    account.full_name = payload.full_name
+    db.commit()
+    return {"full_name": account.full_name, "phone": profile.phone, "address": profile.address, "city": profile.city, "complete": True}
 
 
 @router.post("/login")
