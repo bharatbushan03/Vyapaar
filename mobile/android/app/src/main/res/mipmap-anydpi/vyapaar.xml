@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/launcher_background" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/market_basket" android:top="6dp" android:bottom="6dp"
+        android:left="6dp" android:right="6dp" />
+</layer-list>

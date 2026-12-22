@@ -17,3 +17,12 @@ backend/supabase-ca.crt
 .sf/
 admin/out/
 prod-ca-2021.crt
+
+.apk-work/
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+mobile/artifacts/

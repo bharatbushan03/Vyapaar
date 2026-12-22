@@ -1,1 +1,4 @@
-{"expo":{"name":"Vyapaar","slug":"vyapaar","version":"0.1.0","orientation":"portrait","userInterfaceStyle":"light","splash":{"backgroundColor":"#0B1F3A"},"ios":{"supportsTablet":true},"android":{"package":"com.vyapaar.app","permissions":["CAMERA","READ_MEDIA_IMAGES"]}}}
+{
+  "name": "Vyapaar",
+  "displayName": "Vyapaar"
+}
