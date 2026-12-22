@@ -3,26 +3,63 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { TextInputProps } from 'react-native';
 import type { Shop } from './api';
 
-export function Button({ label, onPress, secondary, disabled }: {
-  label: string; onPress: () => void; secondary?: boolean; disabled?: boolean;
+export const green = '#10543F';
+export const ink = '#152E25';
+export const orange = '#FFAC51';
+
+export function Brand() {
+  return <Text style={styles.brand} accessibilityLabel="Vyapaar">vyapaar<Text style={{color:orange}}>.</Text></Text>;
+}
+const glyphs = {
+  basket: 58602, pin: 57617, map: 57616, home: 57589, store: 58340, user: 58472,
+  heart: 57586, search: 57681, checklist: 57808, receipt: 58796, plus: 57661, minus: 57628,
+  close: 57778, check: 57452, arrow: 57417, sort: 58237, eye: 57530, hidden: 57531,
+  center: 57516, directions: 57635, done: 57894,
+  sparkles: 58386, box: 57641, camera: 57444, image: 57590, refresh: 57669, login: 57613,
+  trash: 57742, repeat: 57672,
+};
+export type IconName = keyof typeof glyphs;
+
+export function Icon({ name, size = 20, color = green }: { name: IconName; size?: number; color?: string }) {
+  return <Text accessible={false} importantForAccessibility="no" allowFontScaling={false}
+    style={{ fontFamily: 'lucide', fontSize: size, color, includeFontPadding: false }}>
+    {String.fromCodePoint(glyphs[name])}
+  </Text>;
+}
+
+export function Button({ label, onPress, secondary, disabled, icon }: {
+  label: string; onPress: () => void; secondary?: boolean; disabled?: boolean; icon?: IconName;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
-    style={[styles.button, secondary && styles.secondary, disabled && styles.disabled]} onPress={onPress}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+    disabled={disabled} onPress={onPress}
+    style={({pressed}) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
+    {icon && <Icon name={icon} size={18} color={secondary ? green : '#fff'} />}
     <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+  </Pressable>;
+}
+
+export function IconButton({ name, label, onPress, active, disabled }: {
+  name: IconName; label: string; onPress: () => void; active?: boolean; disabled?: boolean;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected: active, disabled}}
+    onPress={onPress} disabled={disabled} hitSlop={4}
+    style={({pressed}) => [styles.iconButton, active && styles.active, pressed && styles.pressed, disabled && styles.disabled]}>
+    <Icon name={name} color={active ? '#fff' : green} />
   </Pressable>;
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return <View style={styles.field}><Text style={styles.label}>{label}</Text>
-    <TextInput accessibilityLabel={label} placeholderTextColor="#718073" style={styles.input} {...props} /></View>;
+    <TextInput accessibilityLabel={label} placeholderTextColor="#78847f" selectionColor={green}
+      style={styles.input} {...props} /></View>;
 }
 
 export function Options({ options, value, onChange }: { options: string[]; value: string; onChange: (choice: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.optionsScroll}
-    contentContainerStyle={styles.options}>
+    contentContainerStyle={styles.options} keyboardShouldPersistTaps="handled">
     {options.map(option => <Pressable accessibilityRole="button" accessibilityState={{ selected: option === value }}
       key={option} onPress={() => onChange(option)} style={[styles.chip, option === value && styles.selectedChip]}>
-      <Text style={styles.label}>{option}</Text>
+      <Text style={[styles.label, option === value && styles.selectedLabel]}>{option}</Text>
     </Pressable>)}
   </ScrollView>;
 }
@@ -34,45 +71,45 @@ export function StorePicker({ shops, shopId, onChange }: { shops: Shop[]; shopId
   const label = (item: Shop) => `${item.name} · ${item.city} (${item.id})`;
   return <Options options={shops.map(label)} value={label(shop)} onChange={choice => {
     const selected = shops.find(item => label(item) === choice);
-    if (selected) onChange(selected.id);
+    if (selected && selected.id !== shopId) onChange(selected.id);
   }} />;
 }
 
 export const styles = StyleSheet.create({
-  page: { flex:1, backgroundColor:'#f8f8f0' },
-  content: { padding:17, paddingBottom:44, gap:12 },
-  header: { paddingHorizontal:18, paddingTop:14, paddingBottom:12, backgroundColor:'#183829' },
-  brand: { fontSize:28, fontWeight:'900', letterSpacing:-1.5, color:'#fcfff6' },
-  tabs: { flexDirection:'row', gap:7, marginTop:11 },
-  headerTab: { flex:1, padding:9, borderRadius:9, backgroundColor:'#2c523b', alignItems:'center' },
-  headerSelected: { backgroundColor:'#dce9d8' },
-  headerText: { color:'#fff', fontWeight:'700' },
-  headerSelectedText: { color:'#183829' },
-  hero: { backgroundColor:'#224733', borderRadius:16, padding:20, gap:8 },
-  heroTitle: { color:'#fffcf1', fontWeight:'800', fontSize:30, letterSpacing:-1, lineHeight:34 },
-  heroText: { color:'#dce9d8', fontSize:14, lineHeight:20 },
-  title: { fontSize:27, color:'#202a22', letterSpacing:-.65, fontWeight:'800' },
-  subtitle: { fontSize:18, color:'#202a22', fontWeight:'800' },
-  label: { color:'#224733', fontWeight:'700', fontSize:13 },
-  muted: { color:'#5c695e', lineHeight:19 },
-  button: { backgroundColor:'#224733', borderRadius:9, paddingHorizontal:13, paddingVertical:11, justifyContent:'center', alignItems:'center' },
-  buttonText: { color:'#fff', fontWeight:'800' },
-  secondary: { backgroundColor:'#e6eee0' },
-  secondaryText: { color:'#224733' },
-  disabled: { opacity:.45 },
-  chip: { backgroundColor:'#fffefa', borderColor:'#e0e6d8', borderWidth:1, borderRadius:18, paddingVertical:8, paddingHorizontal:12, justifyContent:'center' },
-  selectedChip: { backgroundColor:'#dce9d8', borderColor:'#c5d9be' },
+  page: { flex:1, backgroundColor:'#FAFBF7' },
+  content: { padding:18, paddingBottom:38, gap:15, maxWidth:740, alignSelf:'center', width:'100%' },
+  header: { flexDirection:'row', alignItems:'center', gap:8, paddingHorizontal:17, paddingVertical:9, backgroundColor:'#FAFBF7' },
+  brand: { fontSize:27, fontWeight:'900', letterSpacing:-1.4, color:green },
+  title: { fontSize:28, color:ink, letterSpacing:-1, fontWeight:'800' },
+  subtitle: { fontSize:18, color:ink, letterSpacing:-.4, fontWeight:'800' },
+  label: { color:ink, fontWeight:'700', fontSize:14 },
+  muted: { color:'#5C6C65', lineHeight:20, fontSize:14 },
+  button: { flexDirection:'row', gap:7, backgroundColor:green, borderRadius:14, paddingHorizontal:15, minHeight:46,
+    paddingVertical:11, justifyContent:'center', alignItems:'center', maxWidth:'100%' },
+  buttonText: { color:'#fff', fontWeight:'700', fontSize:15, flexShrink:1, textAlign:'center' },
+  secondary: { backgroundColor:'#E3F1E9' },
+  secondaryText: { color:green },
+  disabled: { opacity:.5 },
+  pressed: { opacity:.72 },
+  iconButton: { width:42, height:42, borderRadius:14, backgroundColor:'#E8F1EA', alignItems:'center', justifyContent:'center' },
+  active: { backgroundColor:green },
+  chip: { backgroundColor:'#fff', borderColor:'#DDE6DF', borderWidth:1, borderRadius:24, paddingHorizontal:16, minHeight:41, justifyContent:'center' },
+  selectedChip: { backgroundColor:green, borderColor:green },
+  selectedLabel: { color:'#fff' },
   optionsScroll: { flexGrow:0 },
-  options: { gap:7, paddingVertical:3 },
-  input: { color:'#202a22', backgroundColor:'#fffefa', borderColor:'#dce3d7', borderWidth:1, borderRadius:9, paddingHorizontal:11, paddingVertical:9, minHeight:43 },
-  field: { gap:5 },
-  panel: { backgroundColor:'#fffefa', borderColor:'#e0e6d8', borderWidth:1, borderRadius:12, padding:12, gap:7 },
-  row: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:8 },
-  wrapRow: { flexDirection:'row', flexWrap:'wrap', alignItems:'center', gap:7 },
+  options: { gap:8, paddingVertical:2 },
+  input: { color:ink, backgroundColor:'#fff', borderColor:'#D8E3DB', borderWidth:1, borderRadius:14, paddingHorizontal:14,
+    paddingVertical:10, minHeight:49, fontSize:16 },
+  field: { gap:7 },
+  panel: { backgroundColor:'#fff', borderColor:'#DFE8E0', borderWidth:1, borderRadius:20, padding:16, gap:12 },
+  row: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:10 },
+  inline: { flexDirection:'row', alignItems:'center', gap:7 },
+  wrapRow: { flexDirection:'row', flexWrap:'wrap', alignItems:'center', gap:8 },
   fill: { flex:1 },
-  notice: { color:'#4c6548', backgroundColor:'#e9efe2', padding:12, borderRadius:10, lineHeight:19 },
-  error: { color:'#7f352b', backgroundColor:'#f4e6df', padding:12, borderRadius:10, lineHeight:19 },
-  badge: { color:'#315633', backgroundColor:'#e6eee0', paddingVertical:4, paddingHorizontal:8, borderRadius:20, alignSelf:'flex-start', overflow:'hidden', fontSize:12, textTransform:'capitalize' },
-  code: { fontWeight:'900', color:'#224733', fontSize:20, letterSpacing:2 },
-  photo: { width:76, height:76, borderRadius:10, backgroundColor:'#e6eee0' },
+  notice: { color:green, backgroundColor:'#E5F3EB', padding:14, borderRadius:14, lineHeight:20 },
+  error: { color:'#933A25', backgroundColor:'#FFF0E9', padding:14, borderRadius:14, lineHeight:20 },
+  badge: { color:green, backgroundColor:'#E4F3E7', paddingVertical:6, paddingHorizontal:10, borderRadius:20, alignSelf:'flex-start',
+    overflow:'hidden', fontSize:12, fontWeight:'700', textTransform:'capitalize' },
+  code: { fontWeight:'900', color:green, fontSize:21, letterSpacing:2 },
+  photo: { width:76, height:76, borderRadius:12, backgroundColor:'#E6EEE0' },
 });

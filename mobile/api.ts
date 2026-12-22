@@ -1,6 +1,7 @@
-import { Platform } from 'react-native';
-
-export type Shop = { id: number; name: string; city: string; online_payments?: boolean };
+export type Shop = {
+  id: number; name: string; city: string; online_payments?: boolean;
+  latitude?: number | null; longitude?: number | null; address?: string;
+};
 export type CatalogProduct = { id: number; name: string; brand: string; category: string; price: number; unit: string; available: boolean };
 export type Product = Omit<CatalogProduct, 'available' | 'price'> & {
   price: number | null; quantity: number | null; quality_note: string; expiry_date: string | null;
@@ -14,10 +15,8 @@ export type Order = {
 };
 export type ShopPaymentAccount = { online_payments: boolean; vendor_id: string | null };
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'shopkeeper' | 'customer' } };
-const local = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
-const production = 'https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com';
-const base = (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? local : production)).replace(/\/+$/, '');
-const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const base = 'https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com';
+const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
 export const rupees = (value: number) => format.format(value);
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The request failed.';
 export const orderStatus = (order: Order) => order.status.replace(/_/g, ' ');

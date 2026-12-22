@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Text, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, Text, View } from 'react-native';
+import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { api, ApiError, errorMessage, Order, orderStatus, paymentLabel, Product, rupees, Session, Shop, ShopPaymentAccount } from './api';
-import { Button, Field, Options, StorePicker, styles as s } from './ui';
+import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
+import { productPicture } from './catalog';
 import { MobileSignIn } from './auth';
 
 type Draft = {
@@ -13,7 +14,7 @@ type Analysis = {
   analysis_id: number;
   draft: Partial<Omit<Draft, 'quantity' | 'price' | 'expiry_date'>> & {
     quantity?: number | null; price?: number | null; expiry_date?: string | null;
-    field_confidence?: Record<string, number>; review_notes?: string[];
+    field_confidence?: Record<string, number>; review_notes?: string[]; provider_mode?: 'demo' | 'gemini';
   };
 };
 const initial: Draft = { name:'', brand:'', category:'', quantity:'', unit:'pieces', quality_note:'',
@@ -31,12 +32,30 @@ const fields = [
   ['batch_number','Batch number'], ['barcode','Barcode'], ['quality_note','Visible packaging notes'],
 ] as const;
 
+const stockFilters = ['All', 'Low stock', 'Sold out', 'Expiring', 'Expired', 'Incomplete'];
+function stockFlags(product: Product, today: string, week: string) {
+  const flags = [];
+  if (product.quantity !== null && product.quantity < 1) flags.push('Sold out');
+  else if (product.quantity !== null && product.quantity <= 5) flags.push('Low stock');
+  if (product.expiry_date && product.expiry_date < today) flags.push('Expired');
+  else if (product.expiry_date && product.expiry_date <= week) flags.push('Expiring');
+  if (product.quantity === null || product.price === null) flags.push('Incomplete');
+  return flags;
+}
+
 export default function Shopkeeper() {
+  const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
+  useEffect(() => {
+    api<{url:string | null}>('/auth/dashboard-url').then(result => {
+      if (result.url?.startsWith('https://')) setDashboardUrl(result.url);
+    }).catch(() => undefined);
+  }, []);
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopId, setShopId] = useState<number>();
   const [key, setKey] = useState('');
   const [tab, setTab] = useState('Inventory');
   const [query, setQuery] = useState('');
+  const [stockFilter, setStockFilter] = useState('All');
   const [shown, setShown] = useState(25);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -46,7 +65,7 @@ export default function Shopkeeper() {
   const [orderToComplete, setOrderToComplete] = useState<Order>();
   const [account, setAccount] = useState<ShopPaymentAccount>();
   const [editing, setEditing] = useState<Product>();
-  const [images, setImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  const [images, setImages] = useState<Asset[]>([]);
   const [draft, setDraft] = useState<Draft>(initial);
   const [analysis, setAnalysis] = useState<Analysis>();
   const [busy, setBusy] = useState(false);
@@ -117,15 +136,22 @@ export default function Shopkeeper() {
     setTab('Add product');
   }
 
-  async function capture() {
+  async function capture(fromLibrary = false) {
     if (images.length >= 3 || busy) return;
     setBusy(true); setError('');
     try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) throw new Error('Allow camera access to capture a product photo.');
-      const photo = await ImagePicker.launchCameraAsync({ mediaTypes:['images'], quality:.8 });
-      if (!photo.canceled && photo.assets[0]) {
-        setImages(current => [...current, photo.assets[0]].slice(0, 3));
+      const options = { mediaType: 'photo', quality: 0.8, maxWidth:1800, maxHeight:1800 } as const;
+      const photo = fromLibrary
+        ? await launchImageLibrary({ ...options, selectionLimit:3 - images.length })
+        : await launchCamera(options);
+      if (photo.errorCode) {
+        throw new Error(photo.errorCode === 'permission'
+          ? 'Allow camera access to capture a product photo.'
+          : photo.errorMessage || 'Unable to open photos.');
+      }
+      const photos = photo.assets?.filter(image => image.uri);
+      if (!photo.didCancel && photos?.length) {
+        setImages(current => [...current, ...photos].slice(0, 3));
         setAnalysis(undefined);
       }
     } catch (failure) { setError(errorMessage(failure)); }
@@ -136,21 +162,30 @@ export default function Shopkeeper() {
     if (!shopId || !images.length || busy) return;
     setBusy(true); setError('');
     try {
-      const bytes = images.reduce((sum, image) => sum + (image.fileSize ?? image.file?.size ?? 0), 0);
+      const bytes = images.reduce((sum, image) => sum + (image.fileSize ?? 0), 0);
       if (bytes > MAX_PHOTO_BYTES) throw new Error('Use fewer photos. The upload must be under 9 MB.');
       const body = new FormData();
       body.append('shop_id', String(shopId));
       images.forEach((image, index) => {
-        const type = image.mimeType || 'image/jpeg';
+        const type = image.type || 'image/jpeg';
         if (!['image/jpeg','image/png','image/webp'].includes(type)) throw new Error('Capture a JPEG, PNG or WebP image.');
         const name = image.fileName || `product-${index}.${type.split('/')[1]}`;
-        if (image.file) body.append('images', image.file, name);
-        else body.append('images', { uri:image.uri, type, name } as unknown as Blob);
+        body.append('images', { uri:image.uri, type, name } as unknown as Blob);
       });
       const result = await api<Analysis>('/ai/analyze-product', { method:'POST', body }, key);
-      const { review_notes: _notes, field_confidence: _confidence, ...values } = result.draft;
-      setDraft({ ...initial, ...values, quantity:String(values.quantity ?? ''), price:String(values.price ?? ''),
-        expiry_date:values.expiry_date ?? '' });
+      // Only fill empty fields. Retain seller corrections across repeated analyses.
+      if (result.draft.provider_mode !== 'demo') {
+        setDraft(current => {
+          const next = { ...current };
+          for (const [field] of fields) {
+            const suggestion = result.draft[field];
+            if (suggestion != null && (!current[field].trim() || (field === 'unit' && current.unit === initial.unit))) {
+              next[field] = String(suggestion);
+            }
+          }
+          return next;
+        });
+      }
       setAnalysis(result);
     } catch (failure) { handleError(failure); }
     finally { setBusy(false); }
@@ -204,33 +239,57 @@ export default function Shopkeeper() {
   }
 
   const term = query.trim().toLowerCase();
-  const filtered = products.filter(product => `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(term));
+  const day = 86400000;
+  const today = new Date().toISOString().slice(0, 10);
+  const week = new Date(Date.now() + 7 * day).toISOString().slice(0, 10);
+  const inventory = products.map(product => ({ product, flags:stockFlags(product, today, week) }));
+  const filtered = inventory.filter(({ product, flags }) =>
+    (stockFilter === 'All' || flags.includes(stockFilter)) &&
+    `${product.name} ${product.brand} ${product.category} ${product.barcode}`.toLowerCase().includes(term));
+  const needsReview = fields.filter(([field]) => !draft[field].trim() ||
+    (analysis?.draft.field_confidence?.[field] ?? 1) < 0.8);
+  const duplicate = draft.barcode.trim() && products.find(item => item.barcode === draft.barcode.trim() && item.id !== editing?.id);
 
   if (!key) return <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-    <View style={s.hero}><Text style={s.heroTitle}>Run your shop.</Text><Text style={s.heroText}>Manage inventory, capture products and prepare pickups.</Text></View>
     {busy ? <ActivityIndicator color="#224733" /> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
   </ScrollView>;
 
-  return <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  return <ScrollView key={tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.row}><Text style={s.title}>{editing && tab === 'Add product' ? 'Edit product' : tab}</Text><Button secondary label="Sign out" disabled={busy} onPress={() => {
       void api('/auth/logout', { method:'POST' }, key).catch(() => undefined);
       setKey(''); setShopId(undefined); setProducts([]); setOrders([]); setAccount(undefined); setError('');
-      setOrderPage(0); setOrderToComplete(undefined); setTab('Inventory'); resetCapture();
+      setOrderPage(0); setOrderToComplete(undefined); setTab('Inventory'); setStockFilter('All'); setQuery(''); resetCapture();
     }} /></View>
     <StorePicker shops={shops} shopId={shopId} onChange={id => {
       if (busy) return;
       setShopId(id); setOrders([]); setProducts([]); setAccount(undefined); setOrderPage(0); setOrderToComplete(undefined);
-      setQuery(''); setShown(25); resetCapture();
+      setQuery(''); setStockFilter('All'); setShown(25); resetCapture();
     }} />
+    {dashboardUrl ? <Button secondary label="Open web dashboard" onPress={() => void Linking.openURL(dashboardUrl)} />
+      : <Text style={s.muted}>Web dashboard link is unavailable. Contact the platform administrator.</Text>}
     <Options options={tabs} value={tab} onChange={choice => { if (!busy) { setError(''); setTab(choice); } }} />
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {loading && tab !== 'Add product' && <ActivityIndicator color="#224733" />}
     {tab === 'Inventory' && <>
-      <Field label="Search inventory" placeholder="Name, brand or category" value={query} onChangeText={value => { setQuery(value); setShown(25); }} />
-      {filtered.slice(0, shown).map(product => <View key={product.id} style={s.panel}>
-        <Text style={s.subtitle}>{product.name}</Text>
-        <Text style={s.muted}>{product.category} · {product.unit}</Text>
+      <View style={s.panel}>
+        <View style={s.inline}><Icon name="box"/><Text style={s.subtitle}>Stock check</Text></View>
+        <Text style={s.muted}>{inventory.filter(item => item.flags.length).length} of {products.length} products need attention</Text>
+        <Options options={stockFilters} value={stockFilter} onChange={value => { setStockFilter(value); setShown(25); }} />
+        {stockFilter === 'Expiring' && <Text style={s.muted}>Expiry dates within the next seven days</Text>}
+        {stockFilter === 'Incomplete' && <Text style={s.muted}>Stock quantity or price is missing</Text>}
+        <Button label="Add product with AI" icon="sparkles" disabled={busy} onPress={() => { resetCapture(); setTab('Add product'); }} />
+      </View>
+      <Field label="Search inventory" placeholder="Name, barcode, brand or category" value={query} onChangeText={value => { setQuery(value); setShown(25); }} />
+      {filtered.slice(0, shown).map(({product, flags}) => <View key={product.id} style={s.panel}>
+        <View style={s.row}>
+          <Image style={{width:58, height:58}} source={productPicture(product)}/>
+          <View style={s.fill}>
+            <Text style={s.subtitle}>{product.name}</Text>
+            <Text style={s.muted}>{product.category} · {product.unit}</Text>
+          </View>
+        </View>
+        {!!flags.length && <Text style={s.notice}>{flags.join(' · ')}{product.expiry_date ? ' · ' + product.expiry_date : ''}</Text>}
         <View style={s.row}><Text style={s.label}>{product.quantity ?? 'Unknown'} in stock</Text>
           <Text style={s.label}>{product.price === null ? 'Price unset' : rupees(product.price)}</Text></View>
         <View style={s.wrapRow}>
@@ -248,12 +307,24 @@ export default function Shopkeeper() {
       <Button secondary label="Refresh inventory" onPress={() => setRefresh(value => value + 1)} />
     </>}
     {tab === 'Add product' && <>
-      {!editing && <View style={s.panel}><Text style={s.subtitle}>Capture with AI</Text>
-        <Text style={s.muted}>Photograph the product, barcode and expiry label. Verify the draft before saving.</Text>
-        <Button secondary label={`Take photo (${images.length}/3)`} disabled={busy || images.length >= 3} onPress={() => void capture()} />
+      {!editing && <View style={s.panel}>
+        <View style={s.inline}><Icon name="sparkles"/><Text style={s.subtitle}>Read a product label</Text></View>
+        <Text style={s.muted}>Add up to three photos of one item. Include the front, barcode and expiry label. AI can fill blank fields for your review.</Text>
+        <View style={s.wrapRow}>
+          <Button secondary icon="camera" label="Camera" disabled={busy || images.length >= 3} onPress={() => void capture()} />
+          <Button secondary icon="image" label="Gallery" disabled={busy || images.length >= 3} onPress={() => void capture(true)} />
+        </View>
         {images.length > 0 && <View style={s.wrapRow}>{images.map((image, index) => <Image key={`${index}-${image.uri}`} source={{ uri:image.uri }} style={s.photo} />)}</View>}
-        {images.length > 0 && <View style={s.wrapRow}><Button label="Analyze photos" disabled={busy} onPress={() => void analyze()} />
+        {images.length > 0 && <View style={s.wrapRow}><Button label={busy ? 'Working…' : 'Analyze photos'} disabled={busy} onPress={() => void analyze()} />
           <Button secondary label="Clear photos" disabled={busy} onPress={() => { setImages([]); setAnalysis(undefined); }} /></View>}
+      </View>}
+      {analysis && <View style={s.panel}>
+        <Text style={s.subtitle}>{analysis.draft.provider_mode === 'demo' ? 'Demo mode · Enter details manually' : 'Review the AI draft'}</Text>
+        {analysis.draft.provider_mode !== 'demo' && <>
+          <Text style={s.muted}>Confirm physical stock, price and expiry before saving.</Text>
+          {!!needsReview.length && <Text style={s.notice}>Blank or below 80% confidence · {needsReview.map(([,label]) => label).join(', ')}</Text>}
+        </>}
+        {analysis.draft.review_notes?.map((note, index) => <Text key={index} style={s.muted}>{note}</Text>)}
       </View>}
       <Text style={s.subtitle}>Product details</Text>
       {fields.map(([field,label]) => <View key={field}>
@@ -262,7 +333,7 @@ export default function Shopkeeper() {
         {analysis?.draft.field_confidence?.[field] !== undefined &&
           <Text style={s.muted}>AI confidence {Math.round(analysis.draft.field_confidence[field] * 100)}%</Text>}
       </View>)}
-      {analysis?.draft.review_notes?.map((note, index) => <Text key={index} style={s.notice}>{note}</Text>)}
+      {!!duplicate && <Text style={s.notice}>This barcode is also on {duplicate.name}. Check for a duplicate before saving.</Text>}
       <Button label={busy ? 'Working…' : editing ? 'Save product changes' : 'Save verified product'} disabled={busy} onPress={() => void save()} />
       {editing && <Button secondary disabled={busy} label="Cancel edit" onPress={() => { resetCapture(); setTab('Inventory'); }} />}
     </>}
