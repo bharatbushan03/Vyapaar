@@ -46,7 +46,8 @@ const categories: Record<string, number> = {
   Household: require('./assets/groceries/soap.png'),
   Pantry: require('./assets/groceries/sheaf_of_rice.png'),
 };
-export function productPicture(product: Pick<CatalogProduct, 'name' | 'category'>) {
+export function productPicture(product: Pick<CatalogProduct, 'name' | 'category' | 'image_url'>) {
+  if (product.image_url?.startsWith('https://')) return {uri: product.image_url};
   return pictures.find(([pattern]) => pattern.test(product.name))?.[1] ??
     categories[product.category] ?? require('./assets/groceries/shopping_bags.png');
 }

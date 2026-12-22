@@ -2,7 +2,7 @@ export type Shop = {
   id: number; name: string; city: string; online_payments?: boolean;
   latitude?: number | null; longitude?: number | null; address?: string;
 };
-export type CatalogProduct = { id: number; name: string; brand: string; category: string; price: number; unit: string; available: boolean };
+export type CatalogProduct = { id: number; name: string; brand: string; category: string; price: number; unit: string; available: boolean; image_url?: string | null };
 export type Product = Omit<CatalogProduct, 'available' | 'price'> & {
   price: number | null; quantity: number | null; quality_note: string; expiry_date: string | null;
   batch_number: string; barcode: string;
@@ -16,7 +16,7 @@ export type Order = {
 export type ShopPaymentAccount = { online_payments: boolean; vendor_id: string | null };
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'shopkeeper' | 'customer' } };
 const base = 'https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com';
-const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
+const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const rupees = (value: number) => format.format(value);
 export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The request failed.';
 export const orderStatus = (order: Order) => order.status.replace(/_/g, ' ');
