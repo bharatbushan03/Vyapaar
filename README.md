@@ -2,7 +2,7 @@
 
 Vyapaar is a modular MVP with four components:
 
-1. **Mobile app** (Expo / React Native) for customer shopping and seller fulfillment. Customers order for pickup and can pay in the app through Cashfree checkout when their shop is enabled. Shopkeepers manage inventory, prepare orders, and record payments collected at pickup.
+1. **Mobile app** (React Native for Android) for customer shopping and seller fulfillment. Customers order for pickup and can pay in the app through Cashfree checkout when their shop is enabled. Shopkeepers manage inventory, prepare orders, and record payments collected at pickup.
 2. **Web app** (Next.js) for management. Platform admins monitor and manage all shops. Shopkeepers manage their assigned shops.
 3. **Backend** (FastAPI) with individual accounts, enforced shop memberships, a mobile catalog, and transactional pickup orders.
 4. **Database and storage** (PostgreSQL and file storage) for shops, products, AI drafts, customers, counter sales, and pickup orders.
@@ -16,7 +16,7 @@ The vision model is called only from the backend. Frontends upload images to `/a
 ```text
 vyapaar/
 ├── backend/       FastAPI API, AI service, SQLAlchemy models
-├── mobile/        Expo React Native app
+├── mobile/        React Native Android app
 ├── admin/         Next.js admin dashboard
 ├── docs/          architecture and API notes
 ├── docker-compose.yml
@@ -40,7 +40,7 @@ Services:
 - Management console: http://localhost:3000
 - Database: your Supabase project (external to Docker Compose)
 
-The mobile app runs separately on a phone/emulator. See `mobile/README.md` and set `EXPO_PUBLIC_API_URL` to an address reachable from the device (for Android emulator, usually `http://10.0.2.2:8000`; for a physical phone, use your computer's LAN IP).
+Build and install the Android APK using the [mobile guide](mobile/README.md). The mobile app uses the deployed AWS backend.
 
 ## Populate the demo storefront
 

@@ -1,15 +1,46 @@
-# Vyapaar Mobile (Expo)
+# Vyapaar Mobile
 
-## Setup
-```bash
-npm install
-cp .env.example .env
-npx expo start
+Both Android variants connect to the deployed AWS API.
+
+## Live debugging on Windows
+
+Use Node.js 22.11 or newer, JDK 17, and the Android SDK. Start an Android emulator or connect a phone with USB debugging enabled. If Android asks you to authorize the PC for USB debugging, accept the prompt on the phone.
+
+From the repository root, open PowerShell and start Metro.
+
+```powershell
+cd mobile
+npm.cmd ci
+npm.cmd start
 ```
-Set `EXPO_PUBLIC_API_URL` to the backend address reachable from the phone. `localhost` on a physical phone points to the phone itself. Android emulator commonly uses `10.0.2.2` and the iOS simulator can use `localhost`. For a physical phone on a trusted LAN with Docker Compose, set `BIND_ADDRESS=0.0.0.0` in the root `.env`, recreate the services, and use the computer's LAN IP in the app's API URL. To use the AWS backend from Expo Go, set `EXPO_PUBLIC_API_URL=https://g4evoamal7.execute-api.ap-southeast-2.amazonaws.com` in `mobile/.env` and restart Expo. Release bundles default to that URL.
 
-The **Storefront** lets customers browse published shops, build a basket, sign in or register, and place pickup orders. Choose **Pay at pickup** or **Pay online** when the shop supports it. Online checkout opens Cashfree in the phone's browser. Return to the app to see the result or use **Check payment status** under **My orders**. An unpaid order has no pickup code.
+Keep Metro open. In a second PowerShell window at the repository root, build and launch Vyapaar Debug.
+
+```powershell
+cd mobile
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
+npm.cmd run android -- --list-devices
+```
+
+Choose your phone or emulator from the list. To skip the prompt, run `adb devices` and pass its serial with `npm.cmd run android -- --device <serial>`. The CLI uses ADB reverse over USB to connect the phone to Metro. The debug app installs alongside the standalone app.
+
+Save changes to TypeScript to use Fast Refresh. In the Metro terminal, press `j` to open React Native DevTools, `r` to reload, or `d` to open the device developer menu.
+
+## Standalone APK
+
+Copy [Vyapaar.apk](artifacts/Vyapaar.apk) to a compatible Android device and open it to install. The APK bundles the app and uses the AWS backend over the internet. It is signed with the Android debug key for local testing.
+
+To rebuild the download, run `npm.cmd run apk` from `mobile` with the Android SDK configured. It runs Gradle and copies the APK to `mobile/artifacts/Vyapaar.apk`.
+
+## Walk through the app
+
+Open **Log in** to access a customer account or register. You can also browse first. Use **Map** to pick a store and confirm it under the map. The two sample Jammu pins live in [shopLocations.ts](shopLocations.ts). Replace them with verified coordinates and remove the sample flag before using them for directions. Coordinates supplied by the shop API take priority.
+
+Use the heart to save products during this session. Try **List → Try a breakfast list** to match items against available stock. Review quantities and totals in **Basket**. Choose **Pay at pickup** or **Pay online** when the shop supports it. Online checkout opens Cashfree in the phone's browser. Return to the app to see the result or use **Check payment status** under **Orders**. An unpaid online order has no pickup code.
 
 Sign in under **Shopkeeper** using the individual account assigned by a platform admin. You can capture and verify AI drafts, edit or archive inventory, and fulfill pickup orders for assigned shops. For payments collected at pickup, select cash, UPI, or card when completing the order. For a verified online payment, complete the order without collecting money again. Both flows record the sale in the shop's transaction ledger. The **Payments** tab shows the shop's linked vendor account.
+
+In **Stock check**, filter by low stock, expiry or incomplete prices and quantities. Use **Add product with AI** to upload one to three label photos, then check the suggested fields and save the verified product. The backend reports demo mode when its vision provider is unavailable due to missing configuration.
 
 See [backend payment setup](../backend/README.md#online-payments-with-cashfree) for sandbox credentials, webhooks, and shop enablement.
