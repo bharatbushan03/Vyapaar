@@ -1,75 +1,134 @@
-# Vyapaar Mobile
+# Vyapaar for Android
 
-Both Android variants use the Render HTTPS origin in [backend.ts](backend.ts).
-Keep it in sync with the dashboard's `NEXT_PUBLIC_API_URL`, without `/api/v1`.
-After a change, reload the debug app through Metro. Standalone APKs keep
-the address they were built with until a new APK is installed.
+Customers and shopkeepers use the same React Native app. Start on the shopping screen or select **Shopkeeper** to manage a shop. Platform administrators use the [web console](../admin/README.md).
 
-## Live debugging on Windows
+[Customer shopping](#shop-as-a-customer) · [Voice shopping](#voice-shopping-and-pickup-alerts) · [Shop setup](#prepare-a-shop) · [Fulfillment](#prepare-and-hand-over-an-order) · [Developer setup](#develop-on-windows)
 
-Use Node.js 22.11 or newer, JDK 17, and the Android SDK. Start an Android emulator or connect a phone with USB debugging enabled. If Android asks you to authorize the PC for USB debugging, accept the prompt on the phone.
+## Before you start
 
-From the repository root, open PowerShell and start Metro.
+| Permission or service | When you need it |
+| --- | --- |
+| Internet | The catalog, login, stock checks, orders and speech all contact the backend. |
+| Location | Turn on device location and allow foreground access to enter the app. Approximate access works. Near a shop, a more accurate fix improves distance estimates. |
+| Microphone | Grant access when you choose to speak. You can type requests and use the buttons instead. |
+| Notifications | Allow pickup alerts. If alerts are disabled, check **Orders** or **Pickup orders** in the app. |
+| Camera or photo library | Use these for shopkeeper product photos. Manual product entry is also available. |
+
+Returning from Android Settings rechecks location. If a fix is unavailable, move where the phone can get a signal and try again. The pickup pin identifies the storefront entrance. Customer coordinates used in a search do not become a shop pin.
+
+## Shop as a customer
+
+1. **Choose a shop.** Browse first or select **Log in** to create a customer account. In **Map**, choose a shop and confirm **Shop at …**. A shop marked **Pin pending** can still have a catalog. Switching shops asks before clearing an existing basket.
+2. **Find products.** Search by name, brand or category. The heart saves a product for this session. Use **List** to enter several items separated by commas or new lines. Review the matches, skipped items and quantities before adding them.
+3. **Review the basket.** Each order belongs to one shop. A listing can sell out before checkout. Check the selling units, quantity and total. Sign in to place an order.
+4. **Choose payment yourself.** Select payment on collection or online UPI when the shop supports it. For UPI, supply the requested phone number and use a compatible UPI app. Return to Vyapaar to check the result.
+5. **Collect the order.** Watch **Orders** for the ready status. Check the pickup location and show the pickup code at the shop. An online order awaiting verification is still pending. Use **Check payment status** on that order after an interrupted payment.
+
+A basket can contain up to 25 distinct items, with at most 99 units per item. Loose `kg` and litre units support quarter-unit steps. Pieces, grams, millilitres and packaged units use whole steps.
+
+## Voice shopping and pickup alerts
+
+Open **Shop by voice** and sign in as a customer. Tap the microphone and speak a sentence, or use **Or type a reply**. Ask for one item at a time.
+
+| You say or type | What happens |
+| --- | --- |
+| “I need to buy a soap.” | The assistant checks for an available product and offers a shop, item and price. |
+| “Yes.” | The app adds the offered item and asks whether you need more. |
+| “Two packs of rice.” | The app checks the basket’s shop and asks for confirmation again. |
+| “No.” while reviewing an offer | The app skips that offer. Items already in the basket stay there. |
+| “That’s all.” after adding an item | The basket opens so you can choose payment and place the order. |
+
+A spelling such as “saop” can match Bath Soap. Check the product, unit and shop before answering yes. Exact matches take priority over spelling corrections. Distance is calculated from pickup pins. **Distance unknown** means the shop has no usable coordinates. Confirm the pickup address before ordering.
+
+### Language and privacy
+
+The first spoken request selects the transaction language. Try “मुझे साबुन चाहिए” or “எனக்கு சோப்பு வேண்டும்”. The assistant keeps the detected language for follow-up prompts and the main checkout choices, including after a brief “OK”. Product and shop names keep their catalog spelling.
+
+Gnani handles Bengali, Gujarati, Hindi, Indian English, Kannada, Malayalam, Marathi, Punjabi, Tamil and Telugu. Typed requests can work without speech credentials. Typing alone does not run speech-language detection.
+
+The microphone can reopen after a spoken question. Recording stops after a pause, when you tap stop, when you leave the screen or after 20 seconds. The server sends clips and spoken text to Gnani. Shop announcements can include a pickup name and items. Gemini can process the request text when configured. See [provider and data flow](../docs/ARCHITECTURE.md#what-leaves-the-device).
+
+### What works on older servers
+
+If an older API returns a generic `404 Not Found` for assistant search, the app checks the customer session and searches public listings locally. It can also use that path when a server reports missing pickup pins. The public catalog reports availability, so the server verifies the final quantity at checkout. A genuine out-of-stock response keeps the search within the requested shop.
+
+Speech and pickup monitoring require the corresponding server routes. See [the route checks](../docs/TROUBLESHOOTING.md#assistant-search-and-speech) if typing works but audio or alerts fail.
+
+## Prepare a shop
+
+1. Open **Shopkeeper**. Sign in with an assigned account or use **Apply for a shop**. An administrator reviews the application and publishes the shop after setup.
+2. Select the correct shop. Open **Inventory → Set pickup location**. At the shop entrance, tap **Use current location** or enter the coordinates. Preview the pin and tap **Confirm shop pin**. Use **Review pickup pin** to change it later. A published shop’s coordinates are public.
+3. Use **Add product** for manual entry or **Add product with AI** for a draft. Capture one to three clear photos showing the product name, label, barcode, batch and expiry where applicable.
+4. Check the physical stock, selling unit, price, label and expiry. Correct uncertain fields, then choose **Save verified product**. A draft is a suggestion. Missing Gemini configuration produces a labeled demo draft.
+5. Review **Stock check** for low stock, expiry and incomplete fields. A missing price or an expired item can keep a listing out of the public catalog. **Payments** shows the shop’s linked vendor details.
+
+For loose rice at ₹80 per kilogram, enter `kg` with a price of `80`. A 0.5 kg order then costs ₹40. For a sealed half-kilogram pack, use `500 g pack` and enter the price and stock in packs.
+
+## Prepare and hand over an order
+
+Open **Pickup orders** on the assigned shopkeeper account. A placed customer order can trigger a notification and a spoken summary. Use **Read new pickups aloud** to control announcements. Online orders enter preparation after payment verification.
+
+1. Prepare the listed products. Say “Priya’s order is ready, notify her” or select **Mark ready**. If two names match, identify the correct order by its code. Confirm the choice.
+2. The customer’s app detects the ready status and can show a pickup notification. At handover, match the customer’s code to the order.
+3. For payment on collection, record cash, UPI or card. For a verified online payment, avoid a second charge. Complete the pickup to record the sale.
+
+Pickup alerts rely on an active signed-in session. Android checks for updates about every 12 seconds while active and backs off to about 45 seconds after errors or while inactive. Signing out, closing the task or Android stopping the service can interrupt alerts. Reopen the app and refresh the order list to recover. These checks do not wake a terminated app.
+
+## Develop on Windows
+
+The repository contains an Android project. Use Node.js 22.11 or newer, npm, JDK 17, Android SDK Platform 37, Build Tools 37.0.0 and NDK 27.1.12297006. [Gradle settings](android/build.gradle) specify minimum API 24 and target API 36. Use the checked-in Gradle wrapper.
+
+From the repository root, prepare Metro in PowerShell.
 
 ```powershell
-cd mobile
+Set-Location mobile
 npm.cmd ci
 npm.cmd start
 ```
 
-Keep Metro open. In a second PowerShell window at the repository root, build and launch Vyapaar Debug.
+Metro listens on `127.0.0.1:8081`. Keep it running. In another terminal in `mobile`, prepare USB debugging.
 
 ```powershell
-cd mobile
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:Path = "$env:ANDROID_HOME\platform-tools;$env:Path"
-npm.cmd run android -- --list-devices
+adb devices
+adb reverse tcp:8081 tcp:8081
 ```
 
-Choose your phone or emulator from the list. To skip the prompt, run `adb devices` and pass its serial with `npm.cmd run android -- --device <serial>`. The CLI uses ADB reverse over USB to connect the phone to Metro. The debug app installs alongside the standalone app.
+Authorize the computer on the phone. With several devices, specify the target with `adb -s SERIAL`. If **Vyapaar Debug** is already installed, open it and use Fast Refresh for TypeScript changes. Press `r` in Metro to reload.
 
-Save changes to TypeScript to use Fast Refresh. In the Metro terminal, press `j` to open React Native DevTools, `r` to reload, or `d` to open the device developer menu.
+## Connect a phone to the API
 
-## Standalone APK
+[backend.ts](backend.ts) sets `BACKEND_URL` for the catalog, authentication, voice and pickup monitor. The committed origin is `https://vyapaar-api-8b98.onrender.com`. Use an origin without `/api/v1`. Changing a dashboard environment variable does not change the phone.
 
-### Selling units
+For a local API on the development computer, keep the server bound to loopback and run this additional command for a USB-connected debug device.
 
-For loose products, enter `kg` or `ltr` as the selling unit. Stock and price are per kg or litre, and customers can order in 0.25 increments. Enter `g`, `ml`, or `pieces` for whole units. For prepacked goods use a descriptive unit such as `500 g pack`, with stock and price per pack. Existing package labels continue to use whole units.
+```powershell
+adb reverse tcp:8000 tcp:8000
+```
 
-Before deploying the backend update to an existing PostgreSQL database, apply [the fractional quantity migration](../backend/migrations/20261221_fractional_order_quantities.sql). Both backend and mobile app must be updated together.
+Temporarily use `http://127.0.0.1:8000` for the debug origin in `backend.ts`. An Android emulator can use `http://10.0.2.2:8000`. The [debug networking policy](android/app/src/debug/res/xml/debug_network_security.xml) permits these local addresses. Restore the HTTPS origin before sharing changes or preparing a standalone APK. A standalone release blocks cleartext traffic.
 
-Copy [Vyapaar.apk](artifacts/Vyapaar.apk) to a compatible Android device and open it to install. The APK bundles the configured backend address and connects over the internet. It is signed with the Android debug key for local testing.
+Verify the chosen origin with `/health` and `/api/v1/storefront/shops`. Check that the shop ID and catalog match your dashboard. Metro on port 8081 and the API on port 8000 serve different purposes.
 
-To rebuild the download, run `npm.cmd run apk` from `mobile` with the Android SDK configured. It runs Gradle and copies the APK to `mobile/artifacts/Vyapaar.apk`.
+## Checks and optional builds
 
-## Voice shopping and pickup alerts
+Run these checks from `mobile`. They leave installed apps and APKs untouched.
 
-Deploy the [updated API](../backend/README.md#voice-shopping) with `GNANI_API_KEY` at the origin in `backend.ts`. The Gnani integration needs a fresh Android build because it changes the native audio module. The Android app requires location services and foreground location access. It checks again when you return from Settings. You can use approximate location, but nearby results may be less accurate.
+```powershell
+npm.cmd run typecheck
+node --experimental-strip-types --test tests/voice.test.mjs tests/productSearch.test.mjs
+```
 
-1. At the shop, sign in as a shopkeeper and open **Inventory → Set pickup location**. Use the current location or enter coordinates. Preview the pin, then confirm. Only publish the shop entrance. Public shops without a pin still support manual browsing.
-2. On the customer device, open **Shop by voice** and sign in. Tap the mic, grant microphone access, and say “I need to buy soap.” The app looks for in-stock items at shops with pins, ordered by straight-line distance. It asks before adding anything. Say “yes” to add the suggestion or “no” to skip. Ask for more items one at a time at the same shop, or say “that’s OK” to open the basket.
-3. Review the basket, tap a payment method, and place the order. Allow notifications for pickup updates. For online orders, the seller gets the preparation alert only after the backend verifies payment.
-4. The signed-in shopkeeper receives a notification and a spoken announcement. To mute announcements, turn off **Read new pickups aloud** under **Pickup orders**. Choose the right shop, tap the microphone, and say “Priya’s order is ready, notify her.” Confirm the matching order. If names overlap, use the code or tap **Mark ready** on the correct order.
-5. The customer receives a ready alert. Open **Orders** to see the pickup code and directions. Show the code at the shop.
+Build only when you need an install or a native change. Changes to Kotlin, the Android manifest, native dependencies or Gradle require a new native package.
 
-Gnani AI detects Bengali, Gujarati, Hindi, Indian English, Kannada, Malayalam, Marathi, Punjabi, Tamil and Telugu. Start with a full sentence such as “मुझे साबुन चाहिए”. Spoken replies and the main payment prompts stay in the first detected language for this basket. Short answers such as “OK” do not change it. Each order retains its own language for pickup notifications. The shopkeeper’s confirmation conversation detects their own language independently. Store, customer and product names retain their original spelling.
+| Command in `mobile` | Effect |
+| --- | --- |
+| `npm.cmd run android -- --list-devices` | Choose a device, build and launch `com.vyapaar.app.debug` with Metro already running. |
+| `npm.cmd run android -- --device SERIAL` | Target one authorized device directly. |
+| `npm.cmd run apk` | Assemble a standalone test APK and copy it to `mobile/artifacts/Vyapaar.apk` through `postapk`. |
+| `npm.cmd run apk:copy` | Copy an existing release output without compiling it again. |
 
-Speech requires a network connection. Android records a short clip and plays the generated speech. After a spoken question, the microphone reopens for the reply. It stops after a pause, after 20 seconds, when you leave, or when you tap stop. You can type instead. The server sends clips and spoken text to Gnani, including the pickup name and items for shop announcements. Gemini can interpret product or pickup requests when configured. Never put the provider keys in the app.
+The standalone package `com.vyapaar.app` embeds its API address and JavaScript. It uses the Android debug key for testing. A previously installed standalone APK keeps its original code until replaced.
 
-During an active pickup or shopkeeper session, a visible Android service checks for updates about every 12 seconds. Keep the app signed in and allow notifications. Tracking stops on sign-out, app termination, or [Android background service timeout](https://developer.android.com/develop/background-work/services/fgs/timeout). Reopen the app and sign in again to retrieve outstanding pickups. With notifications denied, use the in-app status and refresh controls.
-
-The [search backend](../backend/README.md#product-search) supports Elasticsearch. If an older server returns a missing route for assistant search, the signed-in app searches the public catalog locally. Try “I need to buy a saop”. When a shop has no coordinates the app shows that the distance is unknown. The older catalog only reports whether a product is available. Checkout verifies the requested quantity. A stock error, expired session or denied request does not trigger a wider search.
-
-Run `node --experimental-strip-types --test tests/voice.test.mjs tests/productSearch.test.mjs` and `npm.cmd run typecheck` from `mobile` to check commands, catalog matching and types.
-
-## Walk through the app
-
-Open **Log in** to access a customer account or register. You can also browse first. Use **Map** to pick a store and confirm it under the map. Shops with no saved coordinates show **Pin pending**.
-
-Use the heart to save products during this session. Try **List → Try a breakfast list** to match items against available stock. Review quantities and totals in **Basket**. Choose **Pay on collection** or **Pay online with UPI** when the shop supports it. Online checkout uses Cashfree and a compatible UPI app. Return to the app to see the result or use **Check payment status** under **Orders**. An unpaid online order has no pickup code.
-
-Sign in under **Shopkeeper** using the individual account assigned by a platform admin. You can capture and verify AI drafts, edit or archive inventory, and fulfill pickup orders for assigned shops. For payments collected at pickup, select cash, UPI, or card when completing the order. For a verified online payment, complete the order without collecting money again. Both flows record the sale in the shop's transaction ledger. The **Payments** tab shows the shop's linked vendor account.
-
-In **Stock check**, filter by low stock, expiry or incomplete prices and quantities. Use **Add product with AI** to upload one to three label photos, then check the suggested fields and save the verified product. The backend reports demo mode when its vision provider is unavailable due to missing configuration.
-
-See [backend payment setup](../backend/README.md#cashfree-sandbox-and-native-upi) for sandbox credentials, webhooks, and shop enablement.
+[Project home](../README.md) · [Troubleshooting](../docs/TROUBLESHOOTING.md) · [Cashfree setup](../backend/README.md#cashfree-sandbox-and-native-upi)

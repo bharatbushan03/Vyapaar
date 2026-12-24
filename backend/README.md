@@ -1,111 +1,126 @@
-# Backend — FastAPI + AI orchestration
+# Vyapaar API
+
+FastAPI serves the Android app and the management console. SQLAlchemy stores accounts, shop memberships, inventory, orders and completed sales. The API handles provider credentials, verifies prices and stock at checkout, and checks payment status with Cashfree.
+
+[Local quick start](../README.md#run-a-local-shop) · [API reference](../docs/API.md) · [Test guide](../docs/TESTING.md) · [Render deployment](../docs/RENDER_DEPLOYMENT.md)
+
+## Choose a database
+
+Run Python commands from `backend/`. [Settings](app/config.py) loads `backend/.env` using an absolute path. Process environment variables take precedence. Relative SQLite and upload paths resolve from the current working directory.
+
+| Environment | Configuration |
+| --- | --- |
+| Isolated local trial | With no overrides, defaults are `DATABASE_URL=sqlite:///./vyapaar.db` and `REQUIRE_POSTGRES=false`. |
+| Existing local checkout | Inspect the configured database privately. To use a separate SQLite file, set both variables explicitly in each terminal. Disable integrations that would send test data to shared services. |
+| Docker Compose or Render | Supply a PostgreSQL connection. Both configurations set `REQUIRE_POSTGRES=true` and refuse SQLite. |
+
+The [environment template](.env.example) includes a placeholder PostgreSQL URL. Replace it before starting the API. An empty `DATABASE_URL` is invalid. Keep all actual credentials out of Git, screenshots, dashboard variables and Android bundles.
+
+For PostgreSQL, a typical connection string looks like this.
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://USER:ENCODED_PASSWORD@HOST:5432/DATABASE?sslmode=require
+REQUIRE_POSTGRES=true
+```
+
+Use the host, port, database and username supplied by your provider. URL-encode special characters in credentials. For Supabase, see [connection options](https://supabase.com/docs/guides/database/connecting-to-postgres) for the session pooler. With PostgreSQL enforcement enabled, use `postgresql+psycopg://` or `postgresql://`. The [database guard](app/database.py) runs before the legacy `postgres://` alias is normalized.
+
+### Start and upgrade
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+On startup, [the lifespan handler](app/main.py) creates missing tables and inserts **My Vyapaar Store** if the shop table is empty. PostgreSQL startup uses an advisory lock around this step. `GET /health` checks database connectivity with `SELECT 1`. It does not exercise the external providers.
+
+For an existing PostgreSQL deployment, inspect the quantity columns before upgrading. Back up the database and apply [the fractional quantity migration](migrations/20261221_fractional_order_quantities.sql) once if the installation still uses whole quantities. It changes `pickup_items.quantity` and `transactions.quantity` to `numeric(12,3)`. Table creation alone leaves existing column types unchanged. The [deployment guide](../docs/RENDER_DEPLOYMENT.md#prepare-the-database) includes a verification query.
+
+## Accounts and publishing
+
+After startup, run [app.provision](app/provision.py) against the same database. Its password prompt accepts 12–128 characters. Substitute a real shop ID in the second example.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.provision --role platform_admin --email admin@example.com --name "Platform Admin"
+.\.venv\Scripts\python.exe -m app.provision --role shopkeeper --shop-id 1 --email seller@example.com --name "Shop Owner"
+```
+
+The second command is optional. Administrators can also [approve a shop application or grant membership](../admin/README.md#bring-a-shop-online). Use the console to add another assignment to an existing shopkeeper. Customers register through the app.
+
+| Setting | Behavior |
+| --- | --- |
+| `API_CORS_ORIGINS` | Comma-separated browser origins. Defaults to `http://localhost:3000,http://localhost:8081`. Match the scheme, host and port exactly. |
+| `DASHBOARD_URL` | Optional public management link returned by `GET /api/v1/auth/dashboard-url`. |
+| `STOREFRONT_SHOP_IDS` | Comma-separated numeric shop IDs for stores without a visibility setting. **Vyapaar Demo Market** in Jammu is also visible by default. A saved `is_public` value wins. |
+| `SHOPKEEPER_ACCESS_KEY` | Legacy entry in the template. Current authorization uses individual accounts and shop memberships. |
+
+### Sample data
+
+On a development **PostgreSQL** database, run `python -m app.seed_demo` with the project environment active after the API has initialized the tables. The [seed](app/seed_demo.py) targets **Vyapaar Demo Market** in Jammu. A fresh seed adds 120 products, 120 synthetic customers, 420 historical sale lines, 60 pickup orders and 16 draft analyses. It reuses recognized sample records on subsequent runs.
+
+Sample customer rows do not create login credentials. Use the printed shop ID to assign a shopkeeper. Place a fresh customer order to test alerts, since the seller feed excludes historical demo orders.
 
 ## Product search
 
-The assistant uses [Elasticsearch fuzzy matching](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query) to find likely product names and brands, including swapped letters. It checks each candidate against current public listings, quantities, units, and basket contents in SQL. Exact matches take priority, followed by distance. If the index is missing or unavailable, the API checks the database directly.
+`POST /api/v1/assistant/search` interprets one requested item. The [assistant](app/routers/assistant.py) extracts the product, quantity and unit. Optional Gemini interpretation supports multilingual requests. The local parser recognizes common phrases, grocery aliases and quantities such as “two bars of soap” and “500 ml milk”.
 
-Set `ELASTICSEARCH_URL` to your cluster's HTTPS endpoint and `ELASTICSEARCH_API_KEY` to the encoded API key in the **backend** environment. Use a dedicated index per deployment. The default is `vyapaar-products-v1`. Scope the key to that index with read, write, view_index_metadata, create_index and maintenance permissions. The API creates the mapping and [bulk indexes](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk) public product IDs, shop IDs and normalized names and brands at startup. It checks for changes every minute. Prices, quantities, account information and customer coordinates stay out of the index.
+The [search service](app/services/catalog_search.py) uses [Elasticsearch fuzzy matching](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query) to find likely names and brands. Exact terms rank ahead of corrections, followed by distance. The API rechecks public visibility, product eligibility, requested units and remaining stock including basket quantities. If Elasticsearch is missing, unavailable or returns no usable match, the API can check the SQL catalog directly.
 
-For a local Elasticsearch instance, run this from the project root.
+| Setting | Value |
+| --- | --- |
+| `ELASTICSEARCH_URL` | Cluster HTTPS endpoint. Leave unset to use database matching alone. |
+| `ELASTICSEARCH_API_KEY` | Encoded API key kept on the backend. Use a dedicated index and permissions for reading, writing, checking metadata, creating the index and refreshing bulk writes. |
+| `ELASTICSEARCH_INDEX` | Defaults to `vyapaar-products-v1`. Use different names across environments. |
+
+The background task takes a snapshot of verified, public catalog products at startup, then checks for changes about once a minute. It sends product IDs, shop IDs and normalized name and brand terms in [bulk requests](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk). The task keeps its comparison snapshot in memory. Recheck the index after an extended outage or a database restore. The database supplies live prices and availability.
+
+### Local Elasticsearch
+
+From the repository root, start the optional single-node service using [the search override](../docker-compose.search.yml).
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.search.yml up -d elasticsearch
 ```
 
-For a backend on the host, use `ELASTICSEARCH_URL=http://127.0.0.1:9200` with an empty API key. For the Compose API use both Compose files. This local service has no authentication. Keep it on loopback and use a secured HTTPS cluster for Render.
+The base Compose file references `backend/.env`. Create that file from the template if needed. For a host API set `ELASTICSEARCH_URL=http://127.0.0.1:9200` and leave the API key empty. For a containerized API, start `api` with the same two Compose files to use `http://elasticsearch:9200`. Restart the API after configuration changes.
 
-Run `python tests/assistant_smoke.py` from `backend` with `VYAPAAR_TEST_ELASTICSEARCH_URL=http://127.0.0.1:9200` to exercise a temporary index. Without this variable, tests run against isolated SQLite and simulate an Elasticsearch outage.
+This development node has authentication disabled and publishes its port only on loopback. Keep it local. Use a separate authenticated HTTPS service for hosted environments. See the [real search test](../docs/TESTING.md#real-elasticsearch).
 
 ## Voice shopping
 
-Deploy the API before installing the matching [Android app](../mobile/README.md#voice-shopping-and-pickup-alerts). Startup creates `pickup_locations` for shop pins and `pickup_languages` for the language of each voice order. The search checks shops with a confirmed pin for nearby matches. If no public shop has a pin yet, it can offer a product with `distance_km` set to `null`. The search endpoint does not store customer coordinates.
+| Setting | What it enables |
+| --- | --- |
+| `GNANI_API_KEY` | [Gnani speech client](app/services/gnani.py) for transcription and synthesis. Missing credentials produce HTTP 503 on speech requests. Typed product search remains available. |
+| `GEMINI_API_KEY` | Product photo interpretation, optional shopping intent extraction and seller name transliteration. |
+| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash`. |
 
-Set `GNANI_API_KEY` in the backend environment or secret manager and install the updated requirements. Keep the key out of the mobile bundle. The server uses [Gnani Prisma v3.0](https://docs.gnani.ai/api/STT/speech-to-text) with `indic-auto` on the first turn and [Timbre v3.0](https://docs.gnani.ai/api/TTS/tts-inference) with the Shivani voice. The first detected locale remains the response language for that basket, regardless of subsequent short answers. Checkout saves it with the order. Orders without a voice language use the existing English alerts.
+The server sends the first audio clip to Gnani Prisma `prisma-v3.0` with `indic-auto`. The mobile client fixes the returned language for the transaction. TTS uses `timbre-v3.0` with the Shivani voice. See [supported languages](../mobile/README.md#language-and-privacy) and the [speech endpoints](../docs/API.md#assistant-and-pickup-alerts).
 
-The API forwards recorded clips and the text to speak, including shop names, pickup names and product details for spoken announcements, to Gnani. Vyapaar processes speech in memory. Keep request bodies out of deployment logs. Missing credentials disable speech with a 503 response. Typed input, manual ordering and notifications still work. Authenticated mobile speech requests are limited to 40 per account per minute per API process.
+The [speech router](app/routers/speech.py) allows 40 combined transcription and synthesis requests per account per minute per API process. Failed provider requests count. Audio is processed in memory. Exclude clips, transcripts, customer names and bearer tokens from diagnostic logs.
 
-| Endpoint under `/api/v1` | Purpose |
-|---|---|
-| `PUT /shops/{shop_id}/pickup-location` | Assigned staff save latitude and longitude. Public pins appear in the storefront shop list. |
-| `POST /assistant/transcribe` | Accepts up to 20 seconds of 16 kHz mono PCM16 little-endian audio as `application/octet-stream`. Returns `text` and `language`. Subsequent turns pass the pinned `language` query parameter. |
-| `POST /assistant/speak` | Accepts JSON with `text` and an allowed `language`. Returns MP3 audio. |
-| `POST /assistant/ready-name` | For shopkeepers, extracts a Latin-script pickup name from a local-language command when needed. The app requires an exact match and confirmation. |
-| `POST /assistant/search` | Authenticated customers send text, coordinates and optionally a shop ID and basket lines. Returns one suggestion. Stock is reserved only by the existing checkout endpoint. |
-| `GET /pickup/updates` | Mobile customers receive their own active orders. Shopkeepers receive placed orders for their current memberships. |
-| `GET /storefront/me/orders/{order_id}` | Refreshes a single receipt for its owner. |
+## Product photos and AI drafts
 
-Configure server-side `GEMINI_API_KEY` and `GEMINI_MODEL` for free-form multilingual product requests and seller name transliteration. Gemini receives the utterance text without audio, coordinates or the order list. A local parser handles simple phrases such as “buy soap”, “मुझे साबुन चाहिए” and “500 ml milk” when no key is configured or the provider fails. The API checks products, prices, quantities, expiry, visibility and distance against the database. The model has no checkout or fulfillment actions.
+Upload one to three JPEG, PNG or WebP files using the `images` field and a `shop_id`. [The upload handler](app/routers/core.py) checks the declared format, verifies the image and decodes it. Defaults are 12 MiB per file, 14 MiB total and 40 million pixels per image. `MAX_UPLOAD_MB` changes the per-file ceiling. The combined limit still applies.
 
-Run `python backend/tests/assistant_smoke.py` with the backend dependencies and `httpx` installed. It uses a temporary SQLite database and mocked model responses.
+The API saves an analysis for review. Without a Gemini key, the draft is labeled `provider_mode=demo`. A configured provider failure can return HTTP 502. Check the physical quantity, price, unit, batch and expiry before verification. Image evidence cannot establish hidden stock, exact weight or food safety.
+
+| Storage | Behavior |
+| --- | --- |
+| Local | `UPLOAD_DIR` defaults to `./storage`. Successful local analysis keeps the files there. The app uses an illustration when a product has no public photo URL. |
+| Cloudflare R2 | Set `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_PUBLIC_URL` together. The API uploads the first photo, removes local copies and associates the object with a product when the draft is verified. |
+
+Use a bucket-scoped credential and an HTTPS public delivery origin. A public object can be fetched by URL even before verification. Avoid sensitive images. Existing local files are not copied automatically. Check abandoned analyses against approved product references before cleaning up objects under `products/`.
 
 ## Cashfree sandbox and native UPI
 
-In the Cashfree merchant dashboard switch to the sandbox environment and obtain the Payment Gateway sandbox App ID and Secret Key. Put these values only in the backend's private environment or secret manager:
+Pay on collection works without Cashfree. Set up sandbox payments only for a shop that needs online checkout.
 
-```env
-CASHFREE_MODE=sandbox
-CASHFREE_CLIENT_ID=<sandbox-app-id>
-CASHFREE_CLIENT_SECRET=<sandbox-secret-key>
-CASHFREE_WEBHOOK_URL=https://YOUR_PUBLIC_HTTPS_BACKEND/api/v1/payments/cashfree/webhook
-```
+1. Choose the sandbox environment in the Cashfree merchant dashboard. Set `CASHFREE_MODE=sandbox` on the API, use the Payment Gateway App ID for `CASHFREE_CLIENT_ID` and the Secret Key for `CASHFREE_CLIENT_SECRET`. Keep sandbox and live records in separate databases.
+2. Set `CASHFREE_WEBHOOK_URL` to the public HTTPS API origin followed by `/api/v1/payments/cashfree/webhook`. Register the endpoint with Cashfree. The API verifies the signature and queries the provider before changing an order.
+3. Enable [Cashfree Easy Split](https://www.cashfree.com/docs/api-reference/payments/latest/split/easy-split-overview) and activate a vendor. As a platform admin, send `PUT /api/v1/platform/shops/{shop_id}/payment-account` with `{"vendor_id":"YOUR_ACTIVE_VENDOR_ID"}`. One vendor can be assigned to one shop.
+4. Verify `online_payments` for the shop. Test a sandbox checkout, an interrupted attempt, cancellation and expiry. Verify the provider record, customer receipt, seller queue, stock and ledger.
 
-Deploy the backend changes and configure the sandbox Payment Gateway webhook with the same public HTTPS URL. Enable payment success, failure and pending events in the Cashfree dashboard. A webhook pointing to localhost cannot be reached by Cashfree. Restart the backend after changing its environment. Do not use production keys in sandbox or put either secret in the mobile app.
+New UPI payments use a native session. Existing payment links continue on their original path. The payment window is 30 minutes. Provider confirmation can take longer. The API checks pending payments about once a minute while the process is running. A pending attempt alone does not release stock.
 
-Enable Easy Split on the sandbox merchant account, create an active sandbox vendor and assign its vendor ID to the shop through the platform admin payment settings. The backend sends the entire order amount to that vendor as an order split and checks the returned split before opening checkout and verifying payment. Real settlement capability and vendor activation must be verified with Cashfree for the merchant account.
+For a paid order, the seller completes the pickup without taking another payment. Refunds need a separate support process. See [payment recovery](../docs/TROUBLESHOOTING.md#orders-and-payments) and [the order lifecycle](../docs/ARCHITECTURE.md#order-states).
 
-The Android client uses Cashfree's native UPI intent checkout. The backend creates a Cashfree order for the existing pickup and verifies order ID, provider ID, split, currency, amount and successful payment using the provider APIs. Authenticated webhooks only trigger a fresh verification. A failed or interrupted attempt remains pending while the order is payable. Cancellation and expiry restore stock only after Cashfree reports the order is terminated or expired and all attempts are terminal. Existing payment links continue on their original path.
-
-The app must use the updated backend endpoint, and Cashfree must support the configured sandbox UPI test flow on the test device. Reopen the app, sign in and check the existing order after an interruption. If no compatible UPI app is installed, choose pay on collection or install an app. Run `python backend/tests/native_payment_smoke.py` and `python backend/tests/payment_smoke.py` for simulated backend checks.
-
-The backend owns all business logic and AI credentials. Mobile/admin clients must call these endpoints rather than calling an AI provider directly.
-
-## Key design choices
-- Vision prompt requests conservative structured extraction.
-- Analysis output is stored as a pending-review record.
-- Product creation happens only after `/products/verify`.
-- Confidence and review notes travel with the draft.
-- No-key mode is explicitly marked `provider_mode=demo`.
-
-## Local run
-Copy `backend/.env.example` to `backend/.env` and configure the backend settings. The backend loads that file regardless of the launch directory. Process environment variables take precedence.
-```bash
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-Open `/docs` for interactive API documentation.
-
-For live image analysis, set `GEMINI_API_KEY` to a key from [Google AI Studio](https://aistudio.google.com/apikey). The optional `GEMINI_MODEL` setting defaults to `gemini-2.5-flash`. Without a key, analysis returns an explicitly labeled demo draft.
-
-## Upload limits
-
-The API accepts up to three JPEG, PNG, or WebP images. The default limit is 12 MiB per image, 14 MiB combined, and 40 megapixels per image.
-
-## Sample cURL
-```bash
-curl -X POST http://localhost:8000/api/v1/ai/analyze-product \
-  -F 'shop_id=1' -F 'images=@front.jpg' -F 'images=@back.jpg'
-```
-
-## Important
-The mobile catalog lists shops published in management settings. The demo shop and `STOREFRONT_SHOP_IDS` are publishing defaults for shops without settings. Shop management requires an individual staff session and shop membership. Platform admins can manage every shop. Customer checkout and order history require a customer mobile session. Seller fulfillment requires a shopkeeper mobile session in the same shop.
-
-Pickup checkout uses catalog prices and atomically reserves stock. Repeating a request ID with the same basket and payment mode returns the original order. Cancelling an unpaid pickup releases its reservation. Completing a pickup records the sale in the shop's transaction ledger.
-
-## Online payments with Cashfree
-
-1. Enable [Cashfree Easy Split](https://www.cashfree.com/docs/api-reference/payments/latest/split/easy-split-overview) in your sandbox. Create or activate a vendor for each shop that will accept online payment. The shopkeeper supplies bank or KYC details through Cashfree.
-2. Set `CASHFREE_MODE=sandbox`, `CASHFREE_CLIENT_ID`, and `CASHFREE_CLIENT_SECRET` on the backend. For ECS, store the client secret in Secrets Manager and add it to the container's secret references. Set the mode and client ID on the ECS task, or also reference them from Secrets Manager. Register and deploy the updated task definition once. The GitHub workflow copies the ECS service's current task settings when it changes the image.
-3. Configure the Payment Link webhook in Cashfree at your API's HTTPS URL followed by `/api/v1/payments/cashfree/webhook`. You can set `CASHFREE_WEBHOOK_URL` to that URL to include it on each new payment link. The backend verifies webhook signatures and checks the link with Cashfree. It also checks pending links periodically so a missed webhook can recover.
-4. Sign in as a platform admin on the management channel. Use that bearer token to send `PUT /api/v1/platform/shops/{shop_id}/payment-account` with `{"vendor_id":"YOUR_ACTIVATED_VENDOR_ID"}`. The endpoint checks that the vendor is active. A vendor can be assigned to one shop, and new orders use the vendor assigned to their shop.
-5. Open the mobile storefront for that shop and use **Pay online**. Test a paid order, an expired or cancelled link, and a failed attempt before switching the backend to `CASHFREE_MODE=production` with approved live credentials and live vendors. Use a separate database for sandbox and production payment records.
-
-Online checkout reserves stock for 30 minutes. Unpaid orders become available for fulfillment after an exact INR payment is confirmed. Stock is released when the provider confirms an unpaid link is closed and no payment attempt remains unresolved. Cashfree settles the shop's share according to its vendor schedule and fees. Confirm actual settlement in the Cashfree dashboard. Paid online orders require support for refunds. The app prevents a normal pickup cancellation from treating a paid order as unpaid.
-
-The isolated payment smoke test uses a temporary SQLite database and a simulated provider. Run `python tests/payment_smoke.py` from this directory with `httpx` installed.
-# Cloudflare R2 product photos
-
-Set `R2_ENDPOINT` to your Cloudflare R2 S3 endpoint, `R2_BUCKET` to the Standard storage bucket name, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` to a bucket-scoped read/write token, and `R2_PUBLIC_URL` to its HTTPS public delivery URL. Keep credentials on the backend. Configure all five settings together.
-
-When R2 is configured, the first photo sent for AI analysis is stored in R2 and attached to a newly verified product. It is displayed in the customer catalog after verification. Publicly accessible bucket objects can be viewed by anyone with their URL, including images submitted for analysis, so avoid sensitive photos. Products without a photo retain their illustration. Photos added without running analysis and editing an existing product's photo are not yet supported.
-
-Existing databases receive the new `product_photos` table at backend startup through the existing metadata initialization. Images created before R2 was enabled are not automatically migrated. Abandoned analyses can leave unused objects in the bucket, so monitor storage and operation usage. Approved and abandoned photos share the same prefix, so a blanket lifecycle deletion rule would also remove approved photos.
+[Project home](../README.md) · [Endpoint examples](../docs/API.md) · [Tests](../docs/TESTING.md)
