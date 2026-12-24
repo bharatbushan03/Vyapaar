@@ -1,4 +1,5 @@
 import { BACKEND_URL } from './backend';
+import type {Language} from './voiceLanguage';
 
 export type Shop = {
   id: number; name: string; city: string; online_payments?: boolean;
@@ -10,6 +11,7 @@ export type Product = Omit<CatalogProduct, 'available' | 'price'> & {
   batch_number: string; barcode: string;
 };
 export type Order = {
+  voice_language?: Language | null;
   id: string; shop_id: number; code: string; status: string; customer_name: string; total: number;
   payment_mode?: 'pickup' | 'online';
   payment_status?: 'at_pickup' | 'pending' | 'paid' | 'cancelled' | 'expired';
@@ -20,7 +22,11 @@ export type Session = { access_token: string; account: { id: number; full_name: 
 const base = BACKEND_URL.replace(/\/+$/, '');
 const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const rupees = (value: number) => format.format(value);
-export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The request failed.';
+export function errorMessage(error: unknown) {
+  if (!(error instanceof Error)) return 'The request failed.';
+  if (error.message === 'Network request failed') return 'Can’t reach Vyapaar. Check your internet connection.';
+  return error.message;
+}
 export const orderStatus = (order: Order) => order.status.replace(/_/g, ' ');
 export const paymentLabel = (order: Order) => {
   if (order.payment_mode !== 'online') {

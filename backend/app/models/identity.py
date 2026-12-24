@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, DDL, ForeignKey, String, event
+from sqlalchemy import Boolean, CheckConstraint, DateTime, DDL, Float, ForeignKey, String, event
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..database import Base
@@ -36,6 +36,14 @@ class ShopSettings(Base):
     __tablename__ = "shop_settings"
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
     is_public: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class PickupLocation(Base):
+    __tablename__ = "pickup_locations"
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+
 
 class CustomerProfile(Base):
     __tablename__ = "customer_profiles"
@@ -79,7 +87,7 @@ class CustomerOrder(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
 
 
-for model in (Account, AccountSession, ShopMembership, ShopSettings, ShopCustomer, CustomerOrder, CustomerProfile, ShopRegistration, ShopApplication):
+for model in (Account, AccountSession, ShopMembership, ShopSettings, ShopCustomer, CustomerOrder, CustomerProfile, ShopRegistration, ShopApplication, PickupLocation):
     event.listen(
         model.__table__, "after_create",
         DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),

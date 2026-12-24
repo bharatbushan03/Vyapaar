@@ -12,13 +12,14 @@ from sqlalchemy.orm import Session
 
 from ..access import require_customer, require_seller, require_shop_access, require_staff
 from ..database import get_db
-from ..models.entities import Customer, PickupItem, PickupOrder, Product, ProductPhoto, Shop, Transaction
+from ..models.entities import Customer, PickupItem, PickupLanguage, PickupOrder, Product, ProductPhoto, Shop, Transaction
+from ..services.gnani import Language
 from ..services import object_storage
-from ..models.identity import Account, CustomerOrder, ShopCustomer, ShopSettings
+from ..models.identity import Account, CustomerOrder, PickupLocation, ShopCustomer, ShopSettings
 from ..models.payments import PickupPayment, ShopPaymentAccount
 from ..services import cashfree
 from ..services.pickup_payments import PAYMENT_WINDOW, order_items, release_stock
-from .tenants import visibility
+from .tenants import coordinates, visibility
 
 PENNY = Decimal("0.01")
 MAX_PRICE = 99_999_999.99
@@ -33,6 +34,7 @@ class CartLine(BaseModel):
 
 class PlaceOrder(BaseModel):
     request_id: UUID
+    voice_language: Language | None = None
     items: list[CartLine] = Field(min_length=1, max_length=25)
     payment_mode: Literal["pickup", "online"] = "pickup"
     payment_phone: str | None = Field(default=None, pattern=r"^[6-9][0-9]{9}$")
@@ -60,14 +62,14 @@ def public_shop(db: Session, shop_id: int):
         raise HTTPException(404, "Storefront not found.")
 
 
-def catalog_products(shop_id: int):
-    return select(Product).where(
-        Product.shop_id == shop_id,
+def catalog_products(shop_id: int | None = None):
+    query = select(Product).where(
         Product.status == "active",
         Product.verified.is_(True),
         Product.price.between(0, MAX_PRICE),
         or_(Product.expiry_date.is_(None), Product.expiry_date >= date.today()),
     )
+    return query.where(Product.shop_id == shop_id) if shop_id is not None else query
 
 
 def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayment | None = None):
@@ -76,6 +78,7 @@ def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayme
         "code": order.id[:12].upper(),
         "shop_id": order.shop_id,
         "customer_name": order.customer_name,
+        "voice_language": order.voice.locale if order.voice else None,
         "status": order.status,
         "payment_mode": "online" if payment else "pickup",
         "payment_status": payment.status if payment else "at_pickup",
@@ -88,10 +91,12 @@ def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayme
 
 @storefront.get("/shops")
 def list_storefronts(db: Session = Depends(get_db)):
-    shops = db.scalars(public_shops().order_by(Shop.name, Shop.id)).all()
+    shops = db.execute(public_shops().add_columns(PickupLocation)
+                       .outerjoin(PickupLocation, PickupLocation.shop_id == Shop.id)
+                       .order_by(Shop.name, Shop.id)).all()
     online_ids = set(db.scalars(select(ShopPaymentAccount.shop_id)).all()) if cashfree.configured() else set()
-    return [{"id": shop.id, "name": shop.name, "city": shop.city, "online_payments": shop.id in online_ids}
-            for shop in shops]
+    return [{"id": shop.id, "name": shop.name, "city": shop.city, "online_payments": shop.id in online_ids,
+             **coordinates(pin)} for shop, pin in shops]
 
 
 @storefront.get("/shops/{shop_id}/products")
@@ -100,12 +105,20 @@ def list_catalog(shop_id: int, db: Session = Depends(get_db)):
     products = db.scalars(catalog_products(shop_id).order_by(Product.category, Product.name)).all()
     photos = dict(db.execute(select(ProductPhoto.product_id, ProductPhoto.object_key).where(
         ProductPhoto.product_id.in_([product.id for product in products]))).all())
-    return [{
+    return [catalog_item(product, photos.get(product.id)) for product in products]
+
+
+def catalog_item(product: Product, photo: str | None = None):
+    return {
         "id": product.id, "name": product.name, "brand": product.brand, "category": product.category,
         "unit": product.unit, "price": float(Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)),
-        "image_url": object_storage.public_url(photos.get(product.id)),
-        "available": (product.quantity or 0) >= (0.25 if product.unit.strip().lower() in {"kg", "l", "litre", "liter", "ltr"} else 1),
-    } for product in products]
+        "image_url": object_storage.public_url(photo),
+        "available": (product.quantity or 0) >= quantity_step(product.unit),
+    }
+
+
+def quantity_step(unit: str):
+    return Decimal("0.25") if unit.strip().lower() in {"kg", "l", "litre", "liter", "ltr"} else Decimal("1")
 
 
 @storefront.post("/shops/{shop_id}/orders", status_code=201)
@@ -119,6 +132,8 @@ def place_order(
     key = str(payload.request_id)
     existing_order = select(PickupOrder).where(PickupOrder.shop_id == shop_id, PickupOrder.request_id == key)
     order = PickupOrder(shop_id=shop_id, request_id=key, customer_name=account.full_name, total=Decimal("0.00"))
+    if payload.voice_language:
+        order.voice = PickupLanguage(locale=payload.voice_language)
     db.add(order)
     try:
         db.flush()
@@ -146,8 +161,8 @@ def place_order(
         product = db.scalar(catalog_products(shop_id).where(Product.id == line.product_id).with_for_update())
         if product is None:
             raise HTTPException(409, "A product in your basket is no longer available.")
-        bulk = product.unit.strip().lower() in {"kg", "l", "litre", "liter", "ltr"}
-        step = Decimal("0.25") if bulk else Decimal("1")
+        step = quantity_step(product.unit)
+        bulk = step < 1
         if line.quantity % step:
             raise HTTPException(422, f"{product.name} must be ordered in increments of {step} {product.unit}.")
         reserved = db.execute(update(Product).where(
@@ -203,12 +218,23 @@ def new_customer(db: Session, shop_id: int, name: str, email: str):
 @storefront.get("/me/orders")
 def my_orders(limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
               db: Session = Depends(get_db), account: Account = Depends(require_customer)):
-    query = (select(PickupOrder)
+    return serialize_orders(db, customer_orders(account.id), limit, offset)
+
+
+@storefront.get("/me/orders/{order_id}")
+def my_receipt(order_id: UUID, db: Session = Depends(get_db), account: Account = Depends(require_customer)):
+    orders = serialize_orders(db, customer_orders(account.id).where(PickupOrder.id == str(order_id)))
+    if not orders:
+        raise HTTPException(404, "Order not found.")
+    return orders[0]
+
+
+def customer_orders(account_id: int):
+    return (select(PickupOrder)
              .join(CustomerOrder, CustomerOrder.order_id == PickupOrder.id)
              .join(ShopCustomer, (ShopCustomer.customer_id == CustomerOrder.customer_id)
                    & (ShopCustomer.shop_id == PickupOrder.shop_id))
-             .where(ShopCustomer.account_id == account.id))
-    return serialize_orders(db, query, limit, offset)
+             .where(ShopCustomer.account_id == account_id))
 
 
 @fulfillment.get("/orders")

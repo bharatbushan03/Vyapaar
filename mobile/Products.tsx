@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { CatalogProduct, rupees } from './api';
 import { matches, matchList, productPicture } from './catalog';
 import { Button, Field, Icon, Options, styles as s, green, ink } from './ui';
@@ -21,12 +21,12 @@ export function Quantity({ product, quantity, adjust, disabled }: Controls) {
     {product.available ? <Icon name="plus" size={20} color="#fff" /> : <Text style={p.soldText}>Sold out</Text>}
   </Pressable>;
   return <View style={p.stepper}>
-    <Pressable style={p.step} accessibilityLabel={'Remove one ' + product.name} accessibilityRole="button"
+    <Pressable style={p.step} accessibilityLabel={`Remove ${step} ${product.unit} of ${product.name}`} accessibilityRole="button"
       disabled={disabled} onPress={() => adjust(product.id, -step)}>
       <Icon name={quantity === step ? 'trash' : 'minus'} size={16} color="#fff" />
     </Pressable>
     <Text style={p.count}>{quantity}{step < 1 ? ' ' + product.unit : ''}</Text>
-    <Pressable style={p.step} accessibilityLabel={'Add one ' + product.name} accessibilityRole="button"
+    <Pressable style={p.step} accessibilityLabel={`Add ${step} ${product.unit} of ${product.name}`} accessibilityRole="button"
       disabled={disabled || quantity >= 99 || !product.available} onPress={() => adjust(product.id, step)}>
       <Icon name="plus" size={16} color={quantity >= 99 || !product.available ? '#95AEA3' : 'white'} />
     </Pressable>
@@ -37,11 +37,13 @@ export function ProductGrid({ products, basket, saved, onSave, adjust, disabled 
   products: CatalogProduct[]; basket: Basket; saved: number[]; onSave: (id: number) => void;
   adjust: Controls['adjust']; disabled: boolean;
 }) {
+  const {width, fontScale} = useWindowDimensions();
+  const narrow = width < 320 || width / fontScale < 310;
   return <View style={p.grid}>
     {products.map(product => {
       const liked = saved.includes(product.id);
       const quantity = basket[product.id] ?? 0;
-      return <View key={product.id} style={p.card}>
+      return <View key={product.id} style={[p.card, narrow && {width:'100%'}]}>
         <View style={p.art}>
           <Image source={productPicture(product)} style={p.food} />
           <Pressable accessibilityRole="button" accessibilityState={{selected:liked}} hitSlop={4}
@@ -159,7 +161,7 @@ const p = StyleSheet.create({
   add: { minWidth:39, height:39, alignItems:'center', justifyContent:'center', borderRadius:13, backgroundColor:green },
   sold: { backgroundColor:'#EFEFEB', paddingHorizontal:8 },
   soldText: { color:'#645F54', fontWeight:'600', fontSize:12 },
-  stepper: { flexDirection:'row', alignItems:'center', backgroundColor:green, borderRadius:14 },
+  stepper: { flexDirection:'row', alignItems:'center', backgroundColor:green, borderRadius:14, maxWidth:'100%' },
   step: { minHeight:40, minWidth:32, alignItems:'center', justifyContent:'center' },
-  count: { color:'#fff', fontWeight:'800', minWidth:16, textAlign:'center' },
+  count: { color:'#fff', fontWeight:'800', minWidth:16, flexShrink:1, textAlign:'center' },
 });

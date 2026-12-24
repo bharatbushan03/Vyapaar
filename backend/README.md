@@ -1,5 +1,43 @@
 # Backend — FastAPI + AI orchestration
 
+## Product search
+
+The assistant uses [Elasticsearch fuzzy matching](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query) to find likely product names and brands, including swapped letters. It checks each candidate against current public listings, quantities, units, and basket contents in SQL. Exact matches take priority, followed by distance. If the index is missing or unavailable, the API checks the database directly.
+
+Set `ELASTICSEARCH_URL` to your cluster's HTTPS endpoint and `ELASTICSEARCH_API_KEY` to the encoded API key in the **backend** environment. Use a dedicated index per deployment. The default is `vyapaar-products-v1`. Scope the key to that index with read, write, view_index_metadata, create_index and maintenance permissions. The API creates the mapping and [bulk indexes](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk) public product IDs, shop IDs and normalized names and brands at startup. It checks for changes every minute. Prices, quantities, account information and customer coordinates stay out of the index.
+
+For a local Elasticsearch instance, run this from the project root.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.search.yml up -d elasticsearch
+```
+
+For a backend on the host, use `ELASTICSEARCH_URL=http://127.0.0.1:9200` with an empty API key. For the Compose API use both Compose files. This local service has no authentication. Keep it on loopback and use a secured HTTPS cluster for Render.
+
+Run `python tests/assistant_smoke.py` from `backend` with `VYAPAAR_TEST_ELASTICSEARCH_URL=http://127.0.0.1:9200` to exercise a temporary index. Without this variable, tests run against isolated SQLite and simulate an Elasticsearch outage.
+
+## Voice shopping
+
+Deploy the API before installing the matching [Android app](../mobile/README.md#voice-shopping-and-pickup-alerts). Startup creates `pickup_locations` for shop pins and `pickup_languages` for the language of each voice order. The search checks shops with a confirmed pin for nearby matches. If no public shop has a pin yet, it can offer a product with `distance_km` set to `null`. The search endpoint does not store customer coordinates.
+
+Set `GNANI_API_KEY` in the backend environment or secret manager and install the updated requirements. Keep the key out of the mobile bundle. The server uses [Gnani Prisma v3.0](https://docs.gnani.ai/api/STT/speech-to-text) with `indic-auto` on the first turn and [Timbre v3.0](https://docs.gnani.ai/api/TTS/tts-inference) with the Shivani voice. The first detected locale remains the response language for that basket, regardless of subsequent short answers. Checkout saves it with the order. Orders without a voice language use the existing English alerts.
+
+The API forwards recorded clips and the text to speak, including shop names, pickup names and product details for spoken announcements, to Gnani. Vyapaar processes speech in memory. Keep request bodies out of deployment logs. Missing credentials disable speech with a 503 response. Typed input, manual ordering and notifications still work. Authenticated mobile speech requests are limited to 40 per account per minute per API process.
+
+| Endpoint under `/api/v1` | Purpose |
+|---|---|
+| `PUT /shops/{shop_id}/pickup-location` | Assigned staff save latitude and longitude. Public pins appear in the storefront shop list. |
+| `POST /assistant/transcribe` | Accepts up to 20 seconds of 16 kHz mono PCM16 little-endian audio as `application/octet-stream`. Returns `text` and `language`. Subsequent turns pass the pinned `language` query parameter. |
+| `POST /assistant/speak` | Accepts JSON with `text` and an allowed `language`. Returns MP3 audio. |
+| `POST /assistant/ready-name` | For shopkeepers, extracts a Latin-script pickup name from a local-language command when needed. The app requires an exact match and confirmation. |
+| `POST /assistant/search` | Authenticated customers send text, coordinates and optionally a shop ID and basket lines. Returns one suggestion. Stock is reserved only by the existing checkout endpoint. |
+| `GET /pickup/updates` | Mobile customers receive their own active orders. Shopkeepers receive placed orders for their current memberships. |
+| `GET /storefront/me/orders/{order_id}` | Refreshes a single receipt for its owner. |
+
+Configure server-side `GEMINI_API_KEY` and `GEMINI_MODEL` for free-form multilingual product requests and seller name transliteration. Gemini receives the utterance text without audio, coordinates or the order list. A local parser handles simple phrases such as “buy soap”, “मुझे साबुन चाहिए” and “500 ml milk” when no key is configured or the provider fails. The API checks products, prices, quantities, expiry, visibility and distance against the database. The model has no checkout or fulfillment actions.
+
+Run `python backend/tests/assistant_smoke.py` with the backend dependencies and `httpx` installed. It uses a temporary SQLite database and mocked model responses.
+
 ## Cashfree sandbox and native UPI
 
 In the Cashfree merchant dashboard switch to the sandbox environment and obtain the Payment Gateway sandbox App ID and Secret Key. Put these values only in the backend's private environment or secret manager:

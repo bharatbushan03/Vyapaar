@@ -43,6 +43,10 @@ The mobile APK does not read environment variables from Render. Set
 dashboard. Configure `DASHBOARD_URL` on the backend with the dashboard's HTTPS
 origin if shopkeepers should see a dashboard link.
 
+## Assistant search
+
+Deploy the backend with the assistant router included. Check that `/openapi.json` lists `/api/v1/assistant/search`. An unauthenticated POST with an empty JSON object should return HTTP 401. A generic HTTP 404 means the route is missing. Set the backend's `ELASTICSEARCH_URL` and `ELASTICSEARCH_API_KEY` for [Elasticsearch search](../backend/README.md#product-search). Configure `GNANI_API_KEY` separately for speech. Keep all keys on the server.
+
 ## Photos and AI
 
 For persistent product photos, configure all five `R2_*` settings from

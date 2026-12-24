@@ -9,7 +9,7 @@ from ..access import ADMIN, SELLER, require_admin, require_shop_access, require_
 from ..config import settings
 from ..database import get_db
 from ..models.entities import Customer, PickupOrder, Product, Shop, Transaction
-from ..models.identity import Account, ShopMembership, ShopSettings, ShopApplication, ShopRegistration
+from ..models.identity import Account, PickupLocation, ShopMembership, ShopSettings, ShopApplication, ShopRegistration
 from .auth import Login, Name, Register, create_account
 
 DEMO_STORE = "Vyapaar Demo Market"
@@ -78,14 +78,33 @@ def shop_data(shop: Shop, public: bool):
 
 @router.get("/shops")
 def list_shops(account: Staff, db: DB):
-    query = select(Shop, visibility()).outerjoin(ShopSettings, ShopSettings.shop_id == Shop.id)
+    query = (select(Shop, visibility(), PickupLocation).outerjoin(ShopSettings, ShopSettings.shop_id == Shop.id)
+             .outerjoin(PickupLocation, PickupLocation.shop_id == Shop.id))
     if account.role != ADMIN:
         query = query.join(ShopMembership, ShopMembership.shop_id == Shop.id).where(
             ShopMembership.account_id == account.id,
         )
-    return [shop_data(shop, public) for shop, public in db.execute(
+    return [{**shop_data(shop, public), **coordinates(pin)} for shop, public, pin in db.execute(
         query.order_by((Shop.name == DEMO_STORE).desc(), Shop.name, Shop.id)
     )]
+
+
+class LocationInput(BaseModel):
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+def coordinates(pin: PickupLocation | None):
+    return {"latitude": pin.latitude, "longitude": pin.longitude} if pin else {}
+
+
+@router.put("/shops/{shop_id}/pickup-location")
+def set_pickup_location(shop_id: int, payload: LocationInput, account: Staff, db: DB):
+    require_shop_access(db, account, shop_id)
+    db.execute(select(Shop.id).where(Shop.id == shop_id).with_for_update())
+    db.merge(PickupLocation(shop_id=shop_id, **payload.model_dump()))
+    db.commit()
+    return payload
 
 
 @router.get("/platform/overview")

@@ -52,47 +52,7 @@ export function productPicture(product: Pick<CatalogProduct, 'name' | 'category'
     categories[product.category] ?? require('./assets/groceries/shopping_bags.png');
 }
 
-const aliases: Record<string, string> = {
-  doodh:'milk', dudh:'milk', dahi:'curd', anda:'egg', ande:'egg', tamatar:'tomato',
-  seb:'apple', kela:'banana', kele:'banana', pyaz:'onion', pyaaz:'onion', chawal:'rice',
-  aata:'atta', adrak:'ginger', aloo:'potato', dhaniya:'coriander', gajar:'carrot',
-  palak:'spinach', mirch:'chilli', haldi:'turmeric', daal:'dal',
-};
-export function matches(product: CatalogProduct, query: string) {
-  const haystack = [product.name, product.brand, product.category].join(' ').toLowerCase();
-  const term = query.trim().toLowerCase();
-  return haystack.includes(term) || (Object.hasOwn(aliases, term) && haystack.includes(aliases[term]));
-}
-
-function itemWords(text: string) {
-  return text.toLowerCase().split(/[\s-]+/).map(word => word.replace(/oes$/, 'o').replace(/s$/, ''));
-}
-
-// "Apples" should never turn into apple juice, even if the fruit is sold out.
-const preparedForms = new Set([
-  'juice', 'drink', 'shake', 'soda', 'chip', 'cookie', 'biscuit', 'jam', 'sauce',
-  'ketchup', 'powder', 'flour', 'oil', 'candy', 'pickle', 'syrup', 'cake', 'paste',
-]);
-
-// Keep the list preview deterministic and tie every suggestion to a current catalog item.
-export function matchList(text: string, catalog: CatalogProduct[]) {
-  const terms = text.split(/[,;\n]+/).map(item => item.trim().toLowerCase()).filter(Boolean);
-  const found = new Map<number, CatalogProduct>();
-  const missing: string[] = [];
-  for (const term of new Set(terms)) {
-    const words = itemWords(Object.hasOwn(aliases, term) ? aliases[term] : term);
-    const options = catalog.filter(item => {
-      if (!item.available) return false;
-      const name = itemWords(item.name);
-      return words.every(word => name.includes(word)) &&
-        !name.some(word => preparedForms.has(word) && !words.includes(word));
-    });
-    const product = options.sort((a, b) => a.price - b.price)[0];
-    if (product) found.set(product.id, product);
-    else missing.push(term);
-  }
-  return { found: [...found.values()], missing };
-}
+export {matches, matchList} from './productSearch';
 
 const highlights = ['Kashmiri Apples', 'Vine Tomatoes', 'Whole Milk', 'Whole Wheat Bread', 'Robusta Bananas',
   'Carrots', 'Farm Eggs', 'Baby Spinach', 'Basmati Rice', 'Red Grapes', 'Nagpur Oranges', 'Butter Cookies'];

@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 from sqlalchemy import String, Integer, BigInteger, Float, DateTime, Date, ForeignKey, Text, JSON, Boolean, Numeric, UniqueConstraint
 from sqlalchemy import DDL, event
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..database import Base
 
 class Shop(Base):
@@ -79,6 +79,12 @@ class Transaction(Base):
     purchased_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class PickupLanguage(Base):
+    __tablename__ = "pickup_languages"
+    order_id: Mapped[str] = mapped_column(ForeignKey("pickup_orders.id", ondelete="CASCADE"), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(8))
+
+
 class PickupOrder(Base):
     __tablename__ = "pickup_orders"
     __table_args__ = (UniqueConstraint("shop_id", "request_id"),)
@@ -87,6 +93,7 @@ class PickupOrder(Base):
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     request_id: Mapped[str] = mapped_column(String(36))
     customer_name: Mapped[str] = mapped_column(String(100))
+    voice: Mapped[PickupLanguage | None] = relationship(lazy="selectin", cascade="all, delete-orphan")
     status: Mapped[str] = mapped_column(String(24), default="placed")
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -106,7 +113,7 @@ class PickupItem(Base):
 
 # Supabase exposes the public schema through its API. Direct connections from
 # the table owner keep access while public roles have no policies on these rows.
-for model in (PickupOrder, PickupItem, ProductPhoto):
+for model in (PickupOrder, PickupItem, ProductPhoto, PickupLanguage):
     event.listen(
         model.__table__, "after_create",
         DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"),

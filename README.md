@@ -39,7 +39,7 @@ Services:
 - Management console: http://localhost:3000
 - Database: your Supabase project (external to Docker Compose)
 
-Build and install the Android APK using the [mobile guide](mobile/README.md). The mobile app uses the deployed AWS backend.
+Build and install the Android APK using the [mobile guide](mobile/README.md). The mobile app uses the Render backend. Deploy the updated API and [set shop pickup pins](mobile/README.md#voice-shopping-and-pickup-alerts) to enable nearby voice shopping and pickup alerts.
 
 ## Populate the demo storefront
 

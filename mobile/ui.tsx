@@ -16,7 +16,7 @@ const glyphs = {
   close: 57778, check: 57452, arrow: 57417, sort: 58237, eye: 57530, hidden: 57531,
   center: 57516, directions: 57635, done: 57894,
   sparkles: 58386, box: 57641, camera: 57444, image: 57590, refresh: 57669, login: 57613,
-  trash: 57742, repeat: 57672,
+  trash: 57742, repeat: 57672, mic: 57624,
 };
 export type IconName = keyof typeof glyphs;
 
@@ -80,9 +80,9 @@ export const styles = StyleSheet.create({
   content: { padding:18, paddingBottom:38, gap:15, maxWidth:740, alignSelf:'center', width:'100%' },
   header: { flexDirection:'row', alignItems:'center', gap:8, paddingHorizontal:17, paddingVertical:9, backgroundColor:'#FAFBF7' },
   brand: { fontSize:27, fontWeight:'900', letterSpacing:-1.4, color:green },
-  title: { fontSize:28, color:ink, letterSpacing:-1, fontWeight:'800' },
-  subtitle: { fontSize:18, color:ink, letterSpacing:-.4, fontWeight:'800' },
-  label: { color:ink, fontWeight:'700', fontSize:14 },
+  title: { fontSize:28, color:ink, letterSpacing:-1, fontWeight:'800', flexShrink:1 },
+  subtitle: { fontSize:18, color:ink, letterSpacing:-.4, fontWeight:'800', flexShrink:1 },
+  label: { color:ink, fontWeight:'700', fontSize:14, flexShrink:1 },
   muted: { color:'#5C6C65', lineHeight:20, fontSize:14 },
   button: { flexDirection:'row', gap:7, backgroundColor:green, borderRadius:14, paddingHorizontal:15, minHeight:46,
     paddingVertical:11, justifyContent:'center', alignItems:'center', maxWidth:'100%' },

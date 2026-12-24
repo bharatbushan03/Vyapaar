@@ -6,6 +6,8 @@ import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
 import { productPicture } from './catalog';
 import { quantityStep } from './Products';
 import { MobileSignIn } from './auth';
+import {usePickupAlerts} from './Assistant';
+import {PickupPin, ShopAssistant} from './ShopAssistant';
 
 type Draft = {
   name: string; brand: string; category: string; quantity: string; unit: string; quality_note: string;
@@ -44,7 +46,7 @@ function stockFlags(product: Product, today: string, week: string) {
   return flags;
 }
 
-export default function Shopkeeper() {
+export default function Shopkeeper({active}: {active: boolean}) {
   const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
   useEffect(() => {
     api<{url:string | null}>('/auth/dashboard-url').then(result => {
@@ -73,6 +75,11 @@ export default function Shopkeeper() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [audio, setAudio] = useState(true);
+  const selected = shops.find(shop => shop.id === shopId);
+  const pickupAlerts = usePickupAlerts('seller', key, () => {
+    if (tab === 'Pickup orders') setRefresh(value => value + 1);
+  }, () => handleError(new ApiError('Sign in again for pickup updates.', 401)), audio);
 
   useEffect(() => {
     if (!key || !shopId || tab === 'Add product') return;
@@ -256,7 +263,16 @@ export default function Shopkeeper() {
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
   </ScrollView>;
 
-  return <ScrollView key={tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  return <>
+    {pickupAlerts(id => {
+      if (busy) return;
+      if (shopId !== id) {
+        setShopId(id); setProducts([]); setAccount(undefined); resetCapture();
+      }
+      setOrders([]); setOrderToComplete(undefined); setOrderFilter('Placed'); setOrderPage(0);
+      setTab('Pickup orders'); setRefresh(value => value + 1);
+    })}
+    <ScrollView key={tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.row}><Text style={s.title}>{editing && tab === 'Add product' ? 'Edit product' : tab}</Text><Button secondary label="Sign out" disabled={busy} onPress={() => {
       void api('/auth/logout', { method:'POST' }, key).catch(() => undefined);
       setKey(''); setShopId(undefined); setProducts([]); setOrders([]); setAccount(undefined); setError('');
@@ -267,12 +283,16 @@ export default function Shopkeeper() {
       setShopId(id); setOrders([]); setProducts([]); setAccount(undefined); setOrderPage(0); setOrderToComplete(undefined);
       setQuery(''); setStockFilter('All'); setShown(25); resetCapture();
     }} />
-    {dashboardUrl ? <Button secondary label="Open web dashboard" onPress={() => void Linking.openURL(dashboardUrl)} />
-      : <Text style={s.muted}>Web dashboard link is unavailable. Contact the platform administrator.</Text>}
-    <Options options={tabs} value={tab} onChange={choice => { if (!busy) { setError(''); setTab(choice); } }} />
+    <View style={s.wrapRow}>
+      {tabs.map(choice => <Button key={choice} secondary={choice !== tab} disabled={busy} label={choice}
+        onPress={() => { setError(''); setTab(choice); }} />)}
+    </View>
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {loading && tab !== 'Add product' && <ActivityIndicator color="#224733" />}
     {tab === 'Inventory' && <>
+      {selected && <PickupPin key={selected.id} shop={selected} token={key}
+        saved={point => setShops(current => current.map(shop => shop.id === selected.id ? {...shop,...point} : shop))} />}
+      {dashboardUrl && <Button secondary label="Open web dashboard" onPress={() => void Linking.openURL(dashboardUrl)} />}
       <View style={s.panel}>
         <View style={s.inline}><Icon name="box"/><Text style={s.subtitle}>Stock check</Text></View>
         <Text style={s.muted}>{inventory.filter(item => item.flags.length).length} of {products.length} products need attention</Text>
@@ -342,6 +362,8 @@ export default function Shopkeeper() {
       {editing && <Button secondary disabled={busy} label="Cancel edit" onPress={() => { resetCapture(); setTab('Inventory'); }} />}
     </>}
     {tab === 'Pickup orders' && <>
+      {active && shopId && <ShopAssistant key={shopId} token={key} shopId={shopId} audio={audio}
+        setAudio={setAudio} onReady={() => { setRefresh(value => value + 1); setOrderToComplete(undefined); }} />}
       <Options options={Object.keys(filters)} value={orderFilter} onChange={choice => {
         if (!busy && choice !== orderFilter) {
           setOrderFilter(choice as keyof typeof filters); setOrderPage(0); setOrders([]); setOrderToComplete(undefined);
@@ -393,5 +415,5 @@ export default function Shopkeeper() {
       </View>
       <Button secondary label="Refresh payout setup" disabled={loading || busy} onPress={() => setRefresh(value => value + 1)} />
     </>}
-  </ScrollView>;
+  </ScrollView></>;
 }
