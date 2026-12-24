@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, AppState, DeviceEventEmitter, Linking, NativeModules, PermissionsAndroid as Permissions,
   Platform, Pressable, ScrollView, Text, View} from 'react-native';
+import type {Session} from './api';
 import {BACKEND_URL} from './backend';
 import {Language, phrases, transactionLanguage} from './voiceLanguage';
 import {Brand, Button, Icon, IconButton, styles as s, green} from './ui';
@@ -14,10 +15,47 @@ export const assistant = NativeModules.VyapaarAssistant as {
   speak(base: string, token: string, language: Language, text: string): Promise<boolean>;
   listen(base: string, token: string, language: string): Promise<{text: string; language: string}>;
   stopVoice(): void;
+  setVoiceSpeakerEnabled?(enabled: boolean): void;
+  loadSession?(role: SessionRole): Promise<string | null>;
+  saveSession?(role: SessionRole, session: string): Promise<void>;
+  clearSession?(role: SessionRole): Promise<void>;
   watch(role: Role, token: string, url: string, audio: boolean): void;
   unwatch(role: Role): void;
 };
+export type SessionRole = 'customer' | 'shopkeeper';
 const {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, POST_NOTIFICATIONS, RECORD_AUDIO} = Permissions.PERMISSIONS;
+
+function isSession(value: unknown): value is Session {
+  if (!value || typeof value !== 'object') return false;
+  const session = value as Record<string, unknown>;
+  const account = session.account;
+  if (!account || typeof account !== 'object') return false;
+  const details = account as Record<string, unknown>;
+  return typeof session.access_token === 'string' && session.access_token.length > 0 &&
+    typeof details.id === 'number' && typeof details.full_name === 'string' &&
+    (details.role === 'customer' || details.role === 'shopkeeper');
+}
+
+export async function loadStoredSession(role: SessionRole) {
+  const serialized = await assistant.loadSession?.(role);
+  if (!serialized) return undefined;
+  const value: unknown = JSON.parse(serialized);
+  if (!isSession(value) || value.account.role !== role) {
+    throw new Error('The saved sign-in is invalid. Please sign in again.');
+  }
+  return value;
+}
+
+export async function saveStoredSession(role: SessionRole, session: Session) {
+  if (!assistant.saveSession) {
+    throw new Error('Secure sign-in storage is unavailable. Install the latest app version to keep you signed in.');
+  }
+  await assistant.saveSession(role, JSON.stringify(session));
+}
+
+export async function clearStoredSession(role: SessionRole) {
+  await assistant.clearSession?.(role);
+}
 
 export function LocationGate({children}: {children: React.ReactNode}) {
   const [status, setStatus] = useState<'checking' | 'permission' | 'disabled' | 'ready' | 'blocked'>('checking');

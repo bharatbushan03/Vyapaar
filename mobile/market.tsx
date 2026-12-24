@@ -9,7 +9,7 @@ import { Basket, ListBuilder, Quantity, Shelves } from './Products';
 import { productPicture, shopOrder } from './catalog';
 import { ShopMap } from './ShopMap';
 import { shopLocation } from './shopLocations';
-import { assistant, enableNotifications, speak, usePickupAlerts } from './Assistant';
+import { assistant, clearStoredSession, enableNotifications, loadStoredSession, saveStoredSession, speak, usePickupAlerts } from './Assistant';
 import { Language, phrases } from './voiceLanguage';
 import { VoiceShop, type Offer } from './VoiceShop';
 import { CFPaymentGatewayService } from 'react-native-cashfree-pg-sdk';
@@ -34,6 +34,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   const [language, setLanguage] = useState<Language>();
   const copy = phrases[language ?? 'en-IN'];
   const [session, setSession] = useState<Session>();
+  const [sessionReady, setSessionReady] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderPage, setOrderPage] = useState(0);
   const [hasMoreOrders, setHasMoreOrders] = useState(false);
@@ -70,6 +71,42 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   useEffect(() => {
     if (page !== 'Voice' && !Object.values(basket).some(amount => amount > 0)) setLanguage(undefined);
   }, [basket, page]);
+
+  useEffect(() => {
+    let disposed = false;
+    async function restore() {
+      try {
+        const saved = await loadStoredSession('customer');
+        if (disposed) return;
+        setSessionReady(true);
+        if (!saved) return;
+        setSession(saved);
+        try {
+          const account = await api<Session['account']>('/auth/me', {}, saved.access_token);
+          if (disposed) return;
+          if (account.role !== 'customer') throw new ApiError('Customer account required.', 403);
+          const restored = {...saved, account};
+          setSession(restored);
+          await saveStoredSession('customer', restored);
+        } catch (failure) {
+          if (disposed) return;
+          if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
+            setSession(undefined);
+            await clearStoredSession('customer');
+          } else {
+            setError('Could not verify your saved sign-in. Check your connection and try again.');
+          }
+        }
+      } catch (failure) {
+        if (!disposed) {
+          setError(errorMessage(failure));
+          setSessionReady(true);
+        }
+      }
+    }
+    void restore();
+    return () => { disposed = true; };
+  }, []);
 
   useEffect(() => {
     if (!active || !session || page !== 'Basket' || !language) return;
@@ -127,11 +164,16 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   function login(back: Tab | 'Voice') {
+    if (!sessionReady) {
+      setError('Checking for a saved sign-in. Please try again in a moment.');
+      return;
+    }
     setReturnTo(back);
     go('Login');
   }
 
   function endSession(explicit: boolean) {
+    void clearStoredSession('customer').catch(failure => setError(errorMessage(failure)));
     if (session) {
       if (explicit) void api('/auth/logout', { method:'POST' }, session.access_token).catch(() => undefined);
       setBasket({});
@@ -601,6 +643,8 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       case 'Login': return <>
         <MobileSignIn role="customer" onSignedIn={account => {
           setSession(account);
+          void saveStoredSession('customer', account).catch(failure =>
+            setError('Signed in, but the session could not be saved securely: ' + errorMessage(failure)));
           setOrderPage(0);
           go(returnTo);
         }}/>
@@ -632,9 +676,10 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   const browsing = page === 'Shop' || page === 'Saved';
+  const voiceCall = page === 'Voice';
   const showCatalogError = browsing || page === 'Basket' || page === 'Map';
   return <View style={s.fill}>
-    <View style={s.header}>
+    {!voiceCall && <View style={s.header}>
       <Brand />
       <View style={s.fill} />
       <Pressable disabled={busy} accessibilityLabel="Shopkeeper" accessibilityRole="button" onPress={onSeller} style={m.seller}>
@@ -646,29 +691,29 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
           onPress={() => session ? go('Account') : login(page === 'Basket' || page === 'Saved' || page === 'Map' ? page : 'Shop')}>
           <Icon name="user" size={16} color="#fff" /><Text style={m.loginText}>{session ? 'Account' : 'Log in'}</Text>
         </Pressable>}
-    </View>
-    {pickupAlerts(() => { setOrderPage(0); go('Orders'); })}
-    {showCatalogError && loading && slowCatalog && <Text accessibilityLiveRegion="polite" style={s.notice}>
+    </View>}
+    {!voiceCall && pickupAlerts(() => { setOrderPage(0); go('Orders'); })}
+    {!voiceCall && showCatalogError && loading && slowCatalog && <Text accessibilityLiveRegion="polite" style={s.notice}>
       Still loading shops and products. This can take a minute after a period of inactivity.
     </Text>}
-    {showCatalogError && !!catalogError && <View style={[s.row, m.warning]}>
+    {!voiceCall && showCatalogError && !!catalogError && <View style={[s.row, m.warning]}>
       <Text style={[s.fill, s.error]}>{catalogError}</Text>
       <Button label="Retry" onPress={() => setRefresh(value => value + 1)} />
     </View>}
-      {checkingPayment && <Text accessibilityLiveRegion="polite" style={s.notice}>Checking payment status with Cashfree…</Text>}
-      {!!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
-    {page === 'Map' ? <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} /> :
+    {!voiceCall && checkingPayment && <Text accessibilityLiveRegion="polite" style={s.notice}>Checking payment status with Cashfree…</Text>}
+    {!voiceCall && !!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
+    {voiceCall ? <View style={s.fill}>{screen()}</View> : page === 'Map' ? <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} /> :
       <ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
         refreshControl={browsing || page === 'Basket' ? <RefreshControl refreshing={loading && products.length > 0}
           enabled={!busy} onRefresh={() => setRefresh(value => value + 1)} colors={[green]} /> : undefined}>
         {screen()}
       </ScrollView>}
-    {browsing && !!itemCount && <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
+    {!voiceCall && browsing && !!itemCount && <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
       <Icon name="basket" color="#fff" />
       <Text style={[s.fill, m.cartLabel]}>View basket · {itemCount}</Text>
       <Text style={m.cartLabel}>{rupees(total)}</Text><Icon name="arrow" color="#fff" size={17} />
     </Pressable>}
-    {page !== 'Login' && <View style={m.nav}>
+    {!voiceCall && page !== 'Login' && <View style={m.nav}>
       {nav.map(([tab, icon]) => {
         const current = tab === page;
         return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={tab} disabled={busy}

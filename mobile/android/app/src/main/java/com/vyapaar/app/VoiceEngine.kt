@@ -32,7 +32,13 @@ internal class VoiceEngine(private val context: ReactApplicationContext, private
     private val worker = Executors.newFixedThreadPool(2)
     private var current: Turn? = null
     private var player: MediaPlayer? = null
+    private var speakerEnabled = true
     private val announcements = ArrayDeque<Turn>()
+
+    fun setSpeakerEnabled(enabled: Boolean) {
+        speakerEnabled = enabled
+        player?.setVolume(if (enabled) 1f else 0f, if (enabled) 1f else 0f)
+    }
 
     fun listen(base: String, token: String, language: String, result: Promise) {
         stop()
@@ -186,6 +192,7 @@ internal class VoiceEngine(private val context: ReactApplicationContext, private
         try {
             val audio = MediaPlayer()
             player = audio
+            audio.setVolume(if (speakerEnabled) 1f else 0f, if (speakerEnabled) 1f else 0f)
             audio.setDataSource(object : MediaDataSource() {
                 override fun getSize() = bytes.size.toLong()
                 override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {

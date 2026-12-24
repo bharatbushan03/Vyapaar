@@ -24,11 +24,13 @@ Returning from Android Settings rechecks location. If a fix is unavailable, move
 4. **Choose payment yourself.** Select payment on collection or online UPI when the shop supports it. For UPI, supply the requested phone number and use a compatible UPI app. Return to Vyapaar to check the result.
 5. **Collect the order.** Watch **Orders** for the ready status. Check the pickup location and show the pickup code at the shop. An online order awaiting verification is still pending. Use **Check payment status** on that order after an interrupted payment.
 
+The app keeps customer and shopkeeper sign-ins encrypted on the device and checks them with the server when reopened. Server sessions expire after 12 hours, so an expired session requires signing in again.
+
 A basket can contain up to 25 distinct items, with at most 99 units per item. Loose `kg` and litre units support quarter-unit steps. Pieces, grams, millilitres and packaged units use whole steps.
 
 ## Voice shopping and pickup alerts
 
-Open **Shop by voice** and sign in as a customer. Tap the microphone and speak a sentence, or use **Or type a reply**. Ask for one item at a time.
+Open **Shop by voice** and sign in as a customer. The call starts listening when it opens. Ask for one item at a time; the assistant speaks its reply and listens again. Use **Mute** to stop microphone capture, **Speaker** to silence or restore AI replies, and **End** when finished. **Switch to text** replaces the voice controls with a text field; switch back to voice to resume listening.
 
 | You say or type | What happens |
 | --- | --- |
@@ -46,7 +48,7 @@ The first spoken request selects the transaction language. Try “मुझे �
 
 Gnani handles Bengali, Gujarati, Hindi, Indian English, Kannada, Malayalam, Marathi, Punjabi, Tamil and Telugu. Typed requests can work without speech credentials. Typing alone does not run speech-language detection.
 
-The microphone can reopen after a spoken question. Recording stops after a pause, when you tap stop, when you leave the screen or after 20 seconds. The server sends clips and spoken text to Gnani. Shop announcements can include a pickup name and items. Gemini can process the request text when configured. See [provider and data flow](../docs/ARCHITECTURE.md#what-leaves-the-device).
+Recording stops after a pause, when you mute or leave the screen, or after 20 seconds. The server sends clips and spoken text to Gnani. Shop announcements can include a pickup name and items. Gemini can process the request text when configured. See [provider and data flow](../docs/ARCHITECTURE.md#what-leaves-the-device).
 
 ### What works on older servers
 

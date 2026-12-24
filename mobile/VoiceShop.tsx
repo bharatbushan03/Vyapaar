@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {api, ApiError, CatalogProduct, errorMessage, rupees, Shop} from './api';
 import {assistant, useVoice} from './Assistant';
 import {productPicture} from './catalog';
@@ -7,7 +7,7 @@ import {catalogOffer, missingSearchRoute, type Offer} from './productSearch';
 import type {Basket} from './Products';
 import {shoppingCommand} from './voiceCommands';
 import {fill, Language, phrases} from './voiceLanguage';
-import {Button, Field, green, Icon, IconButton, styles as s} from './ui';
+import {Button, Field, green, Icon, styles as s} from './ui';
 
 export type {Offer} from './productSearch';
 type Props = {
@@ -23,23 +23,45 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
   const [heard, setHeard] = useState('');
   const [message, setMessage] = useState(copy.intro);
   const [working, setWorking] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [speakerEnabled, setSpeakerEnabled] = useState(true);
   const search = useRef<AbortController | null>(null);
+  const typingRef = useRef(false);
+  const mutedRef = useRef(false);
+  const speakerRef = useRef(true);
+  const activeRef = useRef(true);
   const items = Object.entries(basket).filter(([, amount]) => amount > 0);
   const hasBasket = items.length > 0;
   const voice = useVoice(token, language, (text, locale) => {
     onLanguage(locale);
     void respond(text, locale);
   }, onExpired);
-  useEffect(() => () => search.current?.abort(), []);
+
+  useEffect(() => {
+    assistant.setVoiceSpeakerEnabled?.(true);
+    void voice.listen(language);
+    return () => {
+      activeRef.current = false;
+      search.current?.abort();
+      assistant.setVoiceSpeakerEnabled?.(true);
+    };
+  }, []);
+
+  async function announce(body: string, locale: Language) {
+    if (!activeRef.current) return;
+    if (speakerRef.current) await voice.say(body, false, locale);
+    if (activeRef.current && !mutedRef.current && !typingRef.current) void voice.listen(locale);
+  }
 
   async function respond(raw: string, detected?: Language) {
     const text = raw.trim();
     if (!text || search.current) return;
-    const locale = language ?? detected ?? 'en-IN';
+    const locale = detected ?? language ?? 'en-IN';
     const t = phrases[locale];
-    function ask(body: string, followUp = true) {
+    function ask(body: string) {
       setMessage(body);
-      if (detected || language) void voice.say(body, !!detected && followUp, locale);
+      void announce(body, locale);
     }
     voice.stop();
     setHeard(text);
@@ -76,7 +98,6 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
         })}, token);
       } catch (failure) {
         if (signal.aborted || !(failure instanceof ApiError) || !missingSearchRoute(failure.status, failure.message)) throw failure;
-        // Older servers have no authenticated assistant route. Validate the session before suggesting items.
         const account = await api<{role:string}>('/auth/me', {signal}, token);
         if (account.role !== 'customer') { onExpired(); return; }
         const shops = await api<Shop[]>('/storefront/shops', {signal});
@@ -96,32 +117,78 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
       const noStock = failure instanceof ApiError && failure.status === 404 && failure.message.startsWith('No in-stock');
       if (noStock) ask(t.missing);
       else {
-        // Keep diagnostic text local. Only send our localized prompt to speech synthesis.
         const detail = errorMessage(failure);
-        setMessage(locale === 'en-IN' && detail !== 'Not Found' ? detail : t.retry);
-        if (detected || language) void voice.say(t.retry, false, locale);
+        const body = locale === 'en-IN' && detail !== 'Not Found' ? detail : t.retry;
+        setMessage(body);
+        void announce(t.retry, locale);
       }
     } finally {
       if (!signal.aborted) { search.current = null; setWorking(''); }
     }
   }
 
-  return <>
-    <View style={s.row}>
-      <Text style={s.title}>Voice shopping</Text>
-      <IconButton name="close" label="Close voice shopping" onPress={onClose}/>
+  function switchMode() {
+    const next = !typingRef.current;
+    typingRef.current = next;
+    setTyping(next);
+    voice.stop();
+    if (!next && !mutedRef.current) void voice.listen(language);
+  }
+
+  function toggleMute() {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    if (next) {
+      if (voice.listening || voice.transcribing) voice.stop();
+    } else if (!typingRef.current) {
+      void voice.listen(language);
+    }
+  }
+
+  function toggleSpeaker() {
+    const next = !speakerRef.current;
+    speakerRef.current = next;
+    setSpeakerEnabled(next);
+    assistant.setVoiceSpeakerEnabled?.(next);
+  }
+
+  function endCall() {
+    activeRef.current = false;
+    voice.stop();
+    search.current?.abort();
+    onClose();
+  }
+
+  const status = working || voice.transcribing ? copy.thinking :
+    voice.listening ? copy.listening : muted ? 'Microphone muted' : typing ? 'Text mode' : 'Ready to listen';
+
+  return <View style={v.screen}>
+    <View style={v.header}>
+      <View style={s.fill}>
+        <Text style={s.subtitle}>Vyapaar AI</Text>
+        <Text style={s.muted} numberOfLines={1}>{hasBasket ? 'Shopping at ' + (shop?.name ?? 'your shop') : 'Finding items at nearby shops'}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="End call" onPress={endCall} style={v.end}>
+        <Icon name="close" size={18} color="#fff" /><Text style={v.endText}>End</Text>
+      </Pressable>
     </View>
-    <View style={s.inline}>
-      <Icon name="pin" size={17} /><Text style={[s.muted,s.fill]}>{hasBasket ? 'Adding to your basket at ' + (shop?.name ?? 'your shop') : 'Checking pickup shops for available items'}</Text>
+
+    <View style={v.status}>
+      {working ? <ActivityIndicator color={green}/> : <View style={[v.dot, voice.listening && v.liveDot]} />}
+      <Text style={s.label} accessibilityLiveRegion="polite">{status}</Text>
     </View>
-    {!!heard && <Text style={v.heard} numberOfLines={3}>{heard}</Text>}
-    <View style={v.prompt}>
-      <View style={s.inline}><Icon name="sparkles" size={17} /><Text style={s.label}>Vyapaar · {language ? copy.name : 'Auto language'}</Text></View>
-      {!!working && <ActivityIndicator color={green}/>}
-      <Text style={s.subtitle} accessibilityLiveRegion="polite">{working || message}</Text>
-      {offer && <>
+
+    <ScrollView style={v.conversation} contentContainerStyle={v.conversationContent} keyboardShouldPersistTaps="handled">
+      <View style={v.assistant}>
+        <View style={v.avatar}><Icon name="sparkles" color="#fff" size={24}/></View>
+        <Text style={s.subtitle}>How can I help?</Text>
+        <Text style={[s.muted,{textAlign:'center'}]} accessibilityLiveRegion="polite">{message}</Text>
+      </View>
+      {!!heard && <View style={v.heard}><Text style={v.heardLabel}>You</Text><Text style={s.label}>{heard}</Text></View>}
+      {offer && <View style={v.offer}>
         <View style={s.row}>
-          <Image style={{width:58, height:58}} source={productPicture(offer.product)} />
+          <Image style={v.product} source={productPicture(offer.product)} />
           <View style={s.fill}>
             <Text style={s.label}>{offer.product.brand} {offer.product.name}</Text>
             <Text style={s.muted}>{offer.product.unit} · {rupees(offer.product.price)} each</Text>
@@ -131,31 +198,74 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
           </View>
         </View>
         <View style={s.wrapRow}>
-          <Button label={copy.yes} icon="plus" onPress={() => void respond(copy.yes)}/>
-          <Button secondary label={copy.no} onPress={() => void respond(copy.no)}/>
+          <Button label={copy.yes} icon="plus" disabled={!!working} onPress={() => void respond(copy.yes)}/>
+          <Button secondary label={copy.no} disabled={!!working} onPress={() => void respond(copy.no)}/>
         </View>
-      </>}
-      {!offer && !working && !hasBasket && !language && <Text style={s.muted}>Try “I need to buy soap” or “मुझे साबुन चाहिए”.</Text>}
-      {!offer && hasBasket && !working && <Button label={copy.done + ' · ' + copy.checkout} icon="basket" onPress={() => void respond(copy.done)} />}
-    </View>
-    <Pressable style={[v.mic, voice.listening && v.listening, !!working && s.disabled]} accessibilityRole="button"
-      disabled={!!working} accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak to shop'}
-      onPress={() => voice.listening ? voice.stop() : void voice.listen()}>
-      <Icon name={voice.listening ? 'close' : 'mic'} size={32} color="#fff" />
+      </View>}
+      {!!voice.error && <Text style={s.notice}>{voice.error}</Text>}
+    </ScrollView>
+
+    {typing && <View style={v.typeArea}>
+      <Field autoFocus label="Type a message" placeholder="What do you need?" returnKeyType="send"
+        editable={!working} value={request} maxLength={250} onChangeText={setRequest}
+        onSubmitEditing={() => void respond(request)} />
+      <Button label="Send" disabled={!!working || !request.trim()} onPress={() => void respond(request)} />
+    </View>}
+
+    {!typing && hasBasket && !offer && !working && <Button label={copy.done + ' · ' + copy.checkout}
+      icon="basket" onPress={() => void respond(copy.done)} />}
+    <Pressable accessibilityRole="button" accessibilityLabel={typing ? 'Switch to voice' : 'Switch to text'}
+      onPress={switchMode} style={v.mode}>
+      <Text style={v.modeText}>{typing ? 'Switch to voice' : 'Switch to text'}</Text>
     </Pressable>
-    <Text style={[s.label,{textAlign:'center'}]}>{voice.transcribing ? copy.thinking : voice.listening ? copy.listening : copy.mic}</Text>
-    {!!voice.error && <Text style={s.notice}>{voice.error}</Text>}
-    <Field label="Or type a reply" placeholder={offer ? 'Yes or no' : 'What do you need?'} returnKeyType="send"
-      editable={!working} value={request} maxLength={250} onFocus={voice.stop} onChangeText={setRequest}
-      onSubmitEditing={() => void respond(request)} />
-    {!!request.trim() && <Button label="Send reply" onPress={() => void respond(request)} disabled={!!working} />}
-    <Text style={s.muted}>Gnani AI processes speech and detects your language. The mic reopens after spoken questions. Gemini may interpret product requests. You choose payment and place the order.</Text>
-  </>;
+
+    <View style={v.controls}>
+      <Pressable accessibilityRole="button" accessibilityLabel={voice.listening ? 'Pause microphone' : 'Start microphone'}
+        accessibilityState={{disabled:muted || !!working}} disabled={muted || !!working}
+        onPress={() => voice.listening || voice.transcribing ? voice.stop() : void voice.listen(language)} style={v.control}>
+        <Icon name="mic" color={voice.listening ? green : '#63736B'} size={21}/>
+        <Text style={v.controlText}>{voice.listening ? 'Listening' : 'Mic'}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
+        accessibilityState={{selected:muted}} onPress={toggleMute} style={[v.control, muted && v.selectedControl]}>
+        <Icon name="mic" color={muted ? '#fff' : '#63736B'} size={21}/>
+        <Text style={[v.controlText, muted && v.selectedControlText]}>{muted ? 'Unmute' : 'Mute'}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={speakerEnabled ? 'Turn AI voice off' : 'Turn AI voice on'}
+        accessibilityState={{selected:speakerEnabled}} onPress={toggleSpeaker} style={[v.control, speakerEnabled && v.selectedControl]}>
+        <Text style={[v.speakerGlyph, speakerEnabled && v.selectedControlText]}>{speakerEnabled ? '♪' : '×'}</Text>
+        <Text style={[v.controlText, speakerEnabled && v.selectedControlText]}>Speaker</Text>
+      </Pressable>
+    </View>
+  </View>;
 }
 
 const v = StyleSheet.create({
-  prompt:{backgroundColor:'#E6F3E9', borderRadius:20, padding:17, gap:12},
-  heard:{alignSelf:'flex-end', maxWidth:'85%', color:'white', backgroundColor:green, borderRadius:18, paddingHorizontal:16, paddingVertical:10},
-  mic:{alignSelf:'center', width:76, height:76, backgroundColor:green, alignItems:'center', justifyContent:'center', borderRadius:38},
-  listening:{backgroundColor:'#A23D26'},
+  screen:{flex:1, backgroundColor:'#FAFBF7', paddingHorizontal:18, paddingTop:12, paddingBottom:8, gap:12},
+  header:{flexDirection:'row', alignItems:'center', gap:12},
+  end:{flexDirection:'row', alignItems:'center', justifyContent:'center', gap:5, backgroundColor:'#A23D26',
+    borderRadius:22, minHeight:42, paddingHorizontal:14},
+  endText:{color:'#fff', fontWeight:'700'},
+  status:{alignSelf:'center', flexDirection:'row', alignItems:'center', gap:8, backgroundColor:'#EAF6EB',
+    borderRadius:18, paddingHorizontal:14, paddingVertical:8},
+  dot:{width:8, height:8, borderRadius:4, backgroundColor:'#89958E'},
+  liveDot:{backgroundColor:'#18945E'},
+  conversation:{flex:1},
+  conversationContent:{flexGrow:1, justifyContent:'center', alignItems:'stretch', gap:15, paddingVertical:10},
+  assistant:{alignItems:'center', gap:12, paddingHorizontal:18},
+  avatar:{width:68, height:68, borderRadius:34, backgroundColor:green, alignItems:'center', justifyContent:'center'},
+  heard:{alignSelf:'flex-end', maxWidth:'88%', backgroundColor:'#E4F3E7', borderRadius:18, paddingHorizontal:16, paddingVertical:11, gap:4},
+  heardLabel:{fontSize:12, color:'#5C6C65', fontWeight:'700'},
+  offer:{backgroundColor:'#fff', borderColor:'#DFE8E0', borderWidth:1, borderRadius:18, padding:14, gap:12},
+  product:{width:58, height:58, borderRadius:10, backgroundColor:'#E6EEE0'},
+  typeArea:{gap:10},
+  mode:{alignSelf:'center', paddingHorizontal:16, paddingVertical:8},
+  modeText:{color:green, fontWeight:'700', fontSize:15},
+  controls:{flexDirection:'row', justifyContent:'center', alignItems:'center', gap:16, paddingVertical:4},
+  control:{minWidth:68, minHeight:60, borderRadius:18, backgroundColor:'#E8F1EA', alignItems:'center',
+    justifyContent:'center', gap:3, paddingHorizontal:10},
+  selectedControl:{backgroundColor:green},
+  controlText:{fontSize:12, color:'#42534A', fontWeight:'700'},
+  selectedControlText:{color:'#fff'},
+  speakerGlyph:{fontSize:23, lineHeight:24, fontWeight:'700', color:'#63736B'},
 });

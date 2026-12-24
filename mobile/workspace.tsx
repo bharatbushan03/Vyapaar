@@ -6,7 +6,7 @@ import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
 import { productPicture } from './catalog';
 import { quantityStep } from './Products';
 import { MobileSignIn } from './auth';
-import {usePickupAlerts} from './Assistant';
+import {clearStoredSession, loadStoredSession, saveStoredSession, usePickupAlerts} from './Assistant';
 import {PickupPin, ShopAssistant} from './ShopAssistant';
 
 type Draft = {
@@ -72,6 +72,8 @@ export default function Shopkeeper({active}: {active: boolean}) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [analysis, setAnalysis] = useState<Analysis>();
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [savedSession, setSavedSession] = useState<Session>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -110,23 +112,53 @@ export default function Shopkeeper({active}: {active: boolean}) {
 
   function handleError(failure: unknown) {
     if (failure instanceof ApiError && failure.status === 401) {
+      setSavedSession(undefined);
+      void clearStoredSession('shopkeeper').catch(storageFailure => setError(errorMessage(storageFailure)));
       setKey(''); setShops([]); setOrders([]); setProducts([]); setAccount(undefined); setOrderToComplete(undefined);
       resetCapture();
     }
     setError(errorMessage(failure));
   }
 
-  async function unlock(session: Session) {
+  async function unlock(session: Session, persist = true) {
     setBusy(true); setError('');
     try {
+      let storageWarning = '';
+      setSavedSession(session);
+      if (persist) {
+        try { await saveStoredSession('shopkeeper', session); }
+        catch (failure) { storageWarning = 'Signed in, but the session could not be saved securely: ' + errorMessage(failure); }
+      }
       const available = await api<Shop[]>('/shops', {}, session.access_token);
       if (!available.length) throw new Error('Ask a platform admin to assign you to a shop.');
       setShops(available); setShopId(available[0].id); setKey(session.access_token);
+      setError(storageWarning);
     } catch (failure) {
-      void api('/auth/logout', { method:'POST' }, session.access_token).catch(() => undefined);
+      if (failure instanceof ApiError && failure.status === 401) {
+        setSavedSession(undefined);
+        void clearStoredSession('shopkeeper').catch(storageFailure => setError(errorMessage(storageFailure)));
+      }
       setError(errorMessage(failure));
     } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    let disposed = false;
+    async function restore() {
+      try {
+        const saved = await loadStoredSession('shopkeeper');
+        if (disposed || !saved) return;
+        setSavedSession(saved);
+        await unlock(saved, false);
+      } catch (failure) {
+        if (!disposed) setError(errorMessage(failure));
+      } finally {
+        if (!disposed) setRestoring(false);
+      }
+    }
+    void restore();
+    return () => { disposed = true; };
+  }, []);
 
   function resetCapture() {
     setImages([]); setDraft(initial); setAnalysis(undefined); setEditing(undefined);
@@ -259,7 +291,8 @@ export default function Shopkeeper({active}: {active: boolean}) {
   const duplicate = draft.barcode.trim() && products.find(item => item.barcode === draft.barcode.trim() && item.id !== editing?.id);
 
   if (!key) return <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-    {busy ? <ActivityIndicator color="#224733" /> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
+    {busy || restoring ? <ActivityIndicator color="#224733" /> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
+    {!busy && !restoring && savedSession && <Button secondary label="Retry saved sign-in" onPress={() => void unlock(savedSession, false)} />}
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
   </ScrollView>;
 

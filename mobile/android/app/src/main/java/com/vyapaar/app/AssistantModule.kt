@@ -27,6 +27,7 @@ class AssistantModule(private val context: ReactApplicationContext) :
     private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val speech = VoiceEngine(context, main)
     private val monitor = PickupMonitor(context, main, speech)
+    private val sessions = SessionVault(context)
     private var cancelFix: (() -> Unit)? = null
     private val change = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
@@ -110,6 +111,32 @@ class AssistantModule(private val context: ReactApplicationContext) :
         main.post { speech.speak(base, token, language, text, result) }
     }
     @ReactMethod fun stopVoice() { main.post { speech.stop() } }
+    @ReactMethod fun setVoiceSpeakerEnabled(enabled: Boolean) {
+        main.post { speech.setSpeakerEnabled(enabled) }
+    }
+    @ReactMethod fun loadSession(role: String, result: Promise) {
+        try {
+            result.resolve(sessions.load(role))
+        } catch (failure: Exception) {
+            result.reject("SESSION_STORE", "Could not load saved sign-in.", failure)
+        }
+    }
+    @ReactMethod fun saveSession(role: String, value: String, result: Promise) {
+        try {
+            sessions.save(role, value)
+            result.resolve(null)
+        } catch (failure: Exception) {
+            result.reject("SESSION_STORE", "Could not save sign-in.", failure)
+        }
+    }
+    @ReactMethod fun clearSession(role: String, result: Promise) {
+        try {
+            sessions.clear(role)
+            result.resolve(null)
+        } catch (failure: Exception) {
+            result.reject("SESSION_STORE", "Could not clear saved sign-in.", failure)
+        }
+    }
     @ReactMethod fun watch(role: String, token: String, url: String, audio: Boolean) {
         main.post { monitor.watch(role, token, url, audio) }
     }
