@@ -10,6 +10,7 @@ import {fill, Language, phrases} from './voiceLanguage';
 import {Button, Field, green, Icon, styles as s} from './ui';
 
 export type {Offer} from './productSearch';
+type ConversationMessage = {id: number; speaker: 'you' | 'assistant'; text: string};
 type Props = {
   token: string; shop?: Shop; basket: Basket; onAdd: (offer: Offer) => void;
   language?: Language; onLanguage: (language: Language) => void;
@@ -20,8 +21,7 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
   const copy = phrases[language ?? 'en-IN'];
   const [offer, setOffer] = useState<Offer>();
   const [request, setRequest] = useState('');
-  const [heard, setHeard] = useState('');
-  const [message, setMessage] = useState(copy.intro);
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [working, setWorking] = useState('');
   const [typing, setTyping] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -31,6 +31,8 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
   const mutedRef = useRef(false);
   const speakerRef = useRef(true);
   const activeRef = useRef(true);
+  const messageId = useRef(0);
+  const conversation = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const items = Object.entries(basket).filter(([, amount]) => amount > 0);
   const hasBasket = items.length > 0;
   const voice = useVoice(token, language, (text, locale) => {
@@ -54,17 +56,21 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
     if (activeRef.current && !mutedRef.current && !typingRef.current) void voice.listen(locale);
   }
 
+  function addMessage(speaker: ConversationMessage['speaker'], text: string) {
+    setMessages(previous => [...previous, {id:++messageId.current, speaker, text}]);
+  }
+
   async function respond(raw: string, detected?: Language) {
     const text = raw.trim();
     if (!text || search.current) return;
     const locale = detected ?? language ?? 'en-IN';
     const t = phrases[locale];
     function ask(body: string) {
-      setMessage(body);
+      addMessage('assistant', body);
       void announce(body, locale);
     }
     voice.stop();
-    setHeard(text);
+    addMessage('you', text);
     setRequest('');
     const command = shoppingCommand(text, offer ? 'confirm' : hasBasket ? 'more' : 'search', hasBasket);
     if (command === 'add' && offer) {
@@ -119,7 +125,7 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
       else {
         const detail = errorMessage(failure);
         const body = locale === 'en-IN' && detail !== 'Not Found' ? detail : t.retry;
-        setMessage(body);
+        addMessage('assistant', body);
         void announce(t.retry, locale);
       }
     } finally {
@@ -179,13 +185,17 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
       <Text style={s.label} accessibilityLiveRegion="polite">{status}</Text>
     </View>
 
-    <ScrollView style={v.conversation} contentContainerStyle={v.conversationContent} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={conversation} style={v.conversation} contentContainerStyle={v.conversationContent}
+      keyboardShouldPersistTaps="handled" onContentSizeChange={() => conversation.current?.scrollToEnd({animated:true})}>
       <View style={v.assistant}>
         <View style={v.avatar}><Icon name="sparkles" color="#fff" size={24}/></View>
         <Text style={s.subtitle}>How can I help?</Text>
-        <Text style={[s.muted,{textAlign:'center'}]} accessibilityLiveRegion="polite">{message}</Text>
+        <Text style={[s.muted,{textAlign:'center'}]}>{copy.intro}</Text>
       </View>
-      {!!heard && <View style={v.heard}><Text style={v.heardLabel}>You</Text><Text style={s.label}>{heard}</Text></View>}
+      {messages.map(item => <View key={item.id} style={item.speaker === 'you' ? v.heard : v.reply}>
+        <Text style={v.heardLabel}>{item.speaker === 'you' ? 'You' : 'Vyapaar AI'}</Text>
+        <Text style={s.label} accessibilityLiveRegion={item.speaker === 'you' ? 'polite' : undefined}>{item.text}</Text>
+      </View>)}
       {offer && <View style={v.offer}>
         <View style={s.row}>
           <Image style={v.product} source={productPicture(offer.product)} />
@@ -251,10 +261,12 @@ const v = StyleSheet.create({
   dot:{width:8, height:8, borderRadius:4, backgroundColor:'#89958E'},
   liveDot:{backgroundColor:'#18945E'},
   conversation:{flex:1},
-  conversationContent:{flexGrow:1, justifyContent:'center', alignItems:'stretch', gap:15, paddingVertical:10},
+  conversationContent:{flexGrow:1, justifyContent:'flex-end', alignItems:'stretch', gap:15, paddingVertical:10},
   assistant:{alignItems:'center', gap:12, paddingHorizontal:18},
   avatar:{width:68, height:68, borderRadius:34, backgroundColor:green, alignItems:'center', justifyContent:'center'},
   heard:{alignSelf:'flex-end', maxWidth:'88%', backgroundColor:'#E4F3E7', borderRadius:18, paddingHorizontal:16, paddingVertical:11, gap:4},
+  reply:{alignSelf:'flex-start', maxWidth:'92%', backgroundColor:'#fff', borderWidth:1, borderColor:'#DFE8E0',
+    borderRadius:18, paddingHorizontal:16, paddingVertical:11, gap:4},
   heardLabel:{fontSize:12, color:'#5C6C65', fontWeight:'700'},
   offer:{backgroundColor:'#fff', borderColor:'#DFE8E0', borderWidth:1, borderRadius:18, padding:14, gap:12},
   product:{width:58, height:58, borderRadius:10, backgroundColor:'#E6EEE0'},

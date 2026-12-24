@@ -58,6 +58,8 @@ def run(directory: Path):
                 Product(shop_id=sold, name="Unverified Soap", price=1, verified=False, quantity=5),
                 Product(shop_id=near, name="Whole Milk", price=50, unit="ltr", verified=True, quantity=1.5),
                 Product(shop_id=near, name="Apple Juice", price=20, verified=True, quantity=3),
+                Product(shop_id=near, name="Potatoes", price=40, verified=True, quantity=10),
+                Product(shop_id=near, name="Aloo Bhujia", price=25, verified=True, quantity=10),
             ])
 
         def register(name):
@@ -140,6 +142,13 @@ def run(directory: Path):
         result = call("POST", route, buyer, request)
         assert result["shop_id"] == near and 0.10 < result["distance_km"] < 0.12
         assert result["product"]["name"] == "Bath Soap" and result["quantity"] == 1
+        with patch.object(settings, "gemini_api_key", SecretStr("mock")), \
+                patch("app.routers.assistant.generate_json") as model:
+            for phrase in ("alu", "aloo"):
+                potato = call("POST", route, buyer, dict(request, text=phrase))
+                assert potato["product"]["name"] == "Potatoes", phrase
+            assert call("POST", route, buyer, dict(request, text="मुझे साबुन चाहिए")) == result
+            model.assert_not_called()
         for phrase in ("I need to buy a soap.", "I need to buy a saop", "sope", "soapp", "sop", "sopa", "soep",
                        "I neeed to by a saop", "I need a bar of soap"):
             assert call("POST", route, buyer, dict(request, text=phrase)) == result, phrase

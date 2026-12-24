@@ -9,7 +9,7 @@ export type Offer = {
 const aliases: Record<string, string> = {
   doodh:'milk', dudh:'milk', dahi:'curd', anda:'egg', ande:'egg', tamatar:'tomato',
   seb:'apple', kela:'banana', kele:'banana', pyaz:'onion', pyaaz:'onion', chawal:'rice',
-  aata:'atta', adrak:'ginger', aloo:'potato', dhaniya:'coriander', gajar:'carrot',
+  aata:'atta', adrak:'ginger', alu:'potato', aloo:'potato', dhaniya:'coriander', gajar:'carrot',
   palak:'spinach', mirch:'chilli', haldi:'turmeric', daal:'dal', sabun:'soap', saboon:'soap', sope:'soap',
 };
 for (const [english, names] of Object.entries({

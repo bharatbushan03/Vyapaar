@@ -28,7 +28,7 @@ Preserve quantities and use kg or ltr for loose weight or volume (convert g and 
 Use count for units/packs, default 1. Return {} for multiple requests, negatives or unrelated commands.
 Never suggest a store, availability, a payment, an action or a substitute."""
 ALIASES = {"sabun": "soap", "saboon": "soap", "sope": "soap", "doodh": "milk", "dudh": "milk", "dahi": "curd",
-           "aloo": "potato", "anda": "egg", "ande": "egg", "chawal": "rice", "seb": "apple"}
+           "alu": "potato", "aloo": "potato", "anda": "egg", "ande": "egg", "chawal": "rice", "seb": "apple"}
 NUMBERS = "zero one two three four five six seven eight nine ten".split()
 LOCAL_ITEMS = {
     "soap": "साबुन साबण সাবান સાબુ ਸਾਬਣ சோப்பு సబ్బు ಸಾಬೂನು സോപ്പ്",
@@ -60,15 +60,7 @@ class RequestItem(BaseModel):
     unit: Literal["count", "kg", "ltr"] = "count"
 
 
-def interpret(text: str) -> RequestItem:
-    # Only the utterance goes to the model. Search, stock and prices come from the database.
-    if settings.gemini_api_key:
-        try:
-            data = generate_json(PROMPT, [{"text": text}], timeout=6)
-            if data:
-                return RequestItem.model_validate(data)
-        except (RuntimeError, ValidationError):
-            pass
+def _interpret_locally(text: str) -> RequestItem:
     phrase = text.lower().strip(" .!?,।")
     tokens = [word for word in phrase.split() if word not in REQUEST_WORDS]
     if tokens and tokens[0] in COUNTS:
@@ -97,6 +89,33 @@ def interpret(text: str) -> RequestItem:
         return RequestItem(item=item.strip(), quantity=quantity, unit=measure)
     except ValidationError:
         raise HTTPException(422, "Try a product name and a quantity up to 99.") from None
+
+
+def interpret(text: str) -> RequestItem:
+    local = None
+    local_error = None
+    try:
+        local = _interpret_locally(text)
+    except HTTPException as failure:
+        local_error = failure
+
+    # Known aliases and ordinary product names need no model round-trip.
+    if local is not None and all(word.isascii() for word in words(local.item)):
+        return local
+
+    # Only the utterance goes to the model. Search, stock and prices come from the database.
+    if settings.gemini_api_key:
+        try:
+            data = generate_json(PROMPT, [{"text": text}], timeout=6)
+            if data:
+                return RequestItem.model_validate(data)
+        except (RuntimeError, ValidationError):
+            pass
+    if local is not None:
+        return local
+    if local_error is not None:
+        raise local_error
+    raise HTTPException(422, "Please say the product name.")
 
 
 def words(text: str):
