@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     dashboard_url: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    gnani_api_key: SecretStr = SecretStr("")
+    elasticsearch_url: str = ""
+    elasticsearch_api_key: SecretStr = SecretStr("")
+    elasticsearch_index: str = Field(default="vyapaar-products-v1", pattern=r"^[a-z0-9][a-z0-9_-]{0,127}$")
     upload_dir: str = "./storage"
     r2_endpoint: str = ""
     r2_bucket: str = ""

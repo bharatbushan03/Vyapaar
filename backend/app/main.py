@@ -19,7 +19,10 @@ from .routers.activity import router as activity_router
 from .routers.tenants import router as tenants_router
 from .routers.storefront import storefront, fulfillment
 from .routers.payments import router as payments_router
+from .routers.assistant import router as assistant_router, catalog_snapshot
+from .routers.speech import router as speech_router
 from .services import cashfree
+from .services.catalog_search import maintain_index
 from .services.pickup_payments import reconcile_pending
 
 logger = logging.getLogger(__name__)
@@ -45,11 +48,15 @@ async def lifespan(app: FastAPI):
             if db.scalar(select(Shop.id).limit(1)) is None:
                 db.add(Shop(name="My Vyapaar Store", city="Jammu"))
                 db.flush()
-    worker = asyncio.create_task(reconcile_pickup_payments()) if cashfree.configured() else None
+    workers = []
+    if cashfree.configured():
+        workers.append(asyncio.create_task(reconcile_pickup_payments()))
+    if settings.elasticsearch_url:
+        workers.append(asyncio.create_task(maintain_index(catalog_snapshot)))
     try:
         yield
     finally:
-        if worker:
+        for worker in workers:
             worker.cancel()
             with suppress(asyncio.CancelledError):
                 await worker
@@ -65,6 +72,8 @@ app.include_router(tenants_router)
 app.include_router(storefront)
 app.include_router(fulfillment)
 app.include_router(payments_router)
+app.include_router(assistant_router)
+app.include_router(speech_router)
 
 
 @app.exception_handler(RequestValidationError)

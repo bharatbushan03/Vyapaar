@@ -23,6 +23,7 @@ SECRET = "local-cashfree-test-only"
 def run(directory: Path):
     os.environ.update(
         DATABASE_URL=f"sqlite:///{directory.joinpath('vyapaar.db').as_posix()}",
+        ELASTICSEARCH_URL="",
         REQUIRE_POSTGRES="false", CASHFREE_MODE="sandbox", CASHFREE_CLIENT_ID="mock",
         CASHFREE_CLIENT_SECRET=SECRET, CASHFREE_WEBHOOK_URL="",
         UPLOAD_DIR=str(directory / "uploads"), GEMINI_API_KEY="",

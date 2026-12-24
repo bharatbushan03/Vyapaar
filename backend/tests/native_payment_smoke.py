@@ -11,6 +11,7 @@ from uuid import uuid4
 
 def run(directory):
     os.environ.update(DATABASE_URL=f"sqlite:///{(directory / 'native.db').as_posix()}",
+                      ELASTICSEARCH_URL="",
                       CASHFREE_CLIENT_ID="test", CASHFREE_CLIENT_SECRET="test-secret",
                       CASHFREE_MODE="sandbox")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -65,6 +66,7 @@ def run(directory):
                         {'request_id':str(uuid4()),'payment_mode':'online','payment_phone':'9876543210',
                          'items':[{'product_id':product_id,'quantity':0.5}]})
         order = new_order()
+        assert call('GET','/pickup/updates',token=seller) == []
         path = f"/payments/orders/{order['id']}"
         session = call('POST',path+'/native-session',token=buyer)
         ref = session['provider_order_id']
@@ -92,6 +94,7 @@ def run(directory):
             assert client.post(webhook, content=event, headers={'x-webhook-timestamp':timestamp,
                                'x-webhook-signature':signature}).status_code == 204
         assert call('POST',path+'/refresh',token=buyer)['payment_status'] == 'paid'
+        assert [row['id'] for row in call('GET','/pickup/updates',token=seller)] == [order['id']]
         second = new_order(); p2 = f"/payments/orders/{second['id']}"
         ref2 = call('POST',p2+'/native-session',token=buyer)['provider_order_id']
         provider_orders[ref2]['order_status'] = 'EXPIRED'

@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import CustomerMarket from './market';
 import Shopkeeper from './workspace';
 import { Brand, Icon, styles as s } from './ui';
+import { LocationGate } from './Assistant';
 
 export default function App() {
   const [seller, setSeller] = useState(false);
@@ -11,6 +12,7 @@ export default function App() {
 
   return <SafeAreaProvider><SafeAreaView style={s.page}>
     <StatusBar barStyle="dark-content" />
+    <LocationGate>
     <View style={[s.fill, seller && {display:'none'}]}>
       <CustomerMarket active={!seller} onSeller={() => { setVisitedSeller(true); setSeller(true); }} />
     </View>
@@ -18,11 +20,12 @@ export default function App() {
       <View style={s.header}>
         <Brand />
         <View style={s.fill} />
-        <Pressable accessibilityRole="button" style={[s.inline, {minHeight:42}]} onPress={() => setSeller(false)}>
+        <Pressable accessibilityRole="button" style={[s.inline, {minHeight:44, flexShrink:1}]} onPress={() => setSeller(false)}>
           <Icon name="basket" size={18}/><Text style={s.label}>Shop as customer</Text>
         </Pressable>
       </View>
-      <Shopkeeper />
+      <Shopkeeper active={seller} />
     </View>}
+    </LocationGate>
   </SafeAreaView></SafeAreaProvider>;
 }

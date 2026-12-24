@@ -95,7 +95,6 @@ export function ShopMap({ shops, shopId, availability, onChoose }: {
   return <View style={m.page}>
     <Text style={s.title}>Choose a shop</Text>
     <StreetMap key={selected.id} shops={shops} selected={selected} onSelect={shop => setId(shop.id)} />
-    {shops.some(shop => shopLocation(shop)?.sample) && <Text style={m.note}>Sample pins in Jammu · Confirm the address before pickup.</Text>}
     <ScrollView style={m.list} contentContainerStyle={{gap:8}}>
       {shops.map((shop, index) => {
         const active = shop.id === selected.id;
@@ -113,7 +112,7 @@ export function ShopMap({ shops, shopId, availability, onChoose }: {
         </Pressable>;
       })}
     </ScrollView>
-    {location && !location.sample && <Button secondary icon="directions" label="Directions"
+    {location && <Button secondary icon="directions" label="Directions"
       onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${location.latitude},${location.longitude}`)} />}
     <Button label={'Shop at ' + selected.name} onPress={() => onChoose(selected.id)} icon="store" />
   </View>;
@@ -130,7 +129,6 @@ const m = StyleSheet.create({
   credit: { position:'absolute', bottom:0, right:0, padding:3, fontSize:11, backgroundColor:'#FFFFFFED', color:green },
   retry: { position:'absolute', bottom:24, left:12, backgroundColor:'white', borderRadius:12, padding:12 },
   list: { flex:1, flexGrow:1 },
-  note: { color:'#765324', fontSize:12 },
   shop: { flexDirection:'row', alignItems:'center', gap:12, padding:13, borderRadius:16, backgroundColor:'white', borderWidth:1, borderColor:'#DFE8E0' },
   chosenShop: { borderColor:green, backgroundColor:'#EEF8F0' },
   number: { height:35, width:35, borderRadius:18, alignItems:'center', justifyContent:'center', backgroundColor:'#ECF1E9' },
