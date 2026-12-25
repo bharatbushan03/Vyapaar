@@ -29,11 +29,13 @@ The app keeps customer and shopkeeper sign-ins encrypted on the device and check
 
 The bell opens pickup notifications. The profile button opens sign-in, account and shopkeeper options. Tap outside a popup, choose another tab or press Android Back to close it. Signing out clears your basket and saved items on this device.
 
+Scroll down a long page to hide the bottom tabs and basket shortcut. Scroll up to bring them back. The map and account keep the tabs visible. Android’s reduced motion setting keeps the tabs in place and turns off the pulse on loading placeholders. When refreshing, the app keeps existing products and orders visible.
+
 A basket can contain up to 25 distinct items, with at most 99 units per item. Loose `kg` and litre units support quarter-unit steps. Pieces, grams, millilitres and packaged units use whole steps.
 
 ## Voice shopping and pickup alerts
 
-Open the floating **Speak** button and sign in as a customer. The call starts listening when it opens. Name several items in one request and the assistant searches them together, then displays and reads all matches at once. Nothing is added automatically. Tap **Add** or **Remove**, say “yes” to add all, or name/number items to add, remove or leave—for example, “leave this item and add this one.” All selected items must be from the same shop. The assistant speaks its reply and listens again. Use **Mute** to stop microphone capture, **Speaker** to silence or restore AI replies, and **End** when finished. **Switch to text** replaces the voice controls with a text field. Switch back to voice to resume listening.
+Tap **Speak** in the shopping header and sign in as a customer. On narrow screens look for the microphone icon. The call starts listening when it opens. Name several items in one request and the assistant searches them together, then displays and reads all matches at once. Nothing is added automatically. Tap **Add** or **Remove**, say “yes” to add all, or name the items you want to add or skip. All selected items must be from the same shop. The assistant speaks its reply and listens again. Use **Mute** to stop microphone capture, **Speaker** to silence or restore AI replies, and **End** when finished. **Switch to text** opens a text field. Switch back to voice to resume listening.
 
 | You say or type | What happens |
 | --- | --- |
@@ -124,7 +126,7 @@ Run these checks from `mobile`. They leave installed apps and APKs untouched.
 
 ```powershell
 npm.cmd run typecheck
-node --experimental-strip-types --test tests/voice.test.mjs tests/productSearch.test.mjs
+node --experimental-strip-types --test tests/voice.test.mjs tests/productSearch.test.mjs tests/scrollNavigation.test.mjs
 ```
 
 Build only when you need an install or a native change. Changes to Kotlin, the Android manifest, native dependencies or Gradle require a new native package.

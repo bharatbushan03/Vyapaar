@@ -3,7 +3,9 @@ import {ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View}
 import {api, ApiError, CatalogProduct, errorMessage, rupees, Shop} from './api';
 import {assistant, useVoice} from './Assistant';
 import {productPicture} from './catalog';
-import {catalogOffer, missingSearchRoute, splitShoppingRequest, validateOfferBatch, type BatchSearchResult, type Offer} from './productSearch';
+import {catalogBatch, isPreparedSubstitute, missingSearchRoute, splitShoppingRequest, validateOfferBatch,
+  type BatchSearchResult, type Offer, type OfferBatch} from './productSearch';
+import {RowsSkeleton} from './Skeleton';
 import type {Basket} from './Products';
 import {batchBasketActions, hasBatchActionIntent, normalize, shoppingCommand, type BatchBasketAction} from './voiceCommands';
 import {fill, Language, phrases} from './voiceLanguage';
@@ -42,6 +44,7 @@ export function VoiceShop({token, shop, basket, onChangeBasket, onCheckout, onCl
   }, onExpired);
 
   useEffect(() => {
+    activeRef.current = true;
     assistant.setVoiceSpeakerEnabled?.(true);
     void voice.listen(language);
     return () => {
@@ -92,43 +95,28 @@ export function VoiceShop({token, shop, basket, onChangeBasket, onCheckout, onCl
       const hasBasket = items.length > 0;
       const basketShop = hasBasket ? shop?.id : undefined;
       if (hasBasket && !basketShop) throw new Error('Check the shop in your basket and try again.');
-      let response: unknown;
+      let batch: OfferBatch | undefined;
       try {
-        response = await api<unknown>('/assistant/search-batch', {method:'POST', signal, body: JSON.stringify({
+        const response = await api<unknown>('/assistant/search-batch', {method:'POST', signal, body: JSON.stringify({
           items:texts, latitude, longitude, shop_id:basketShop,
           basket:items.map(([id, quantity]) => ({product_id:Number(id), quantity})),
         })}, token);
+        batch = validateOfferBatch(response);
       } catch (failure) {
         if (signal.aborted || !(failure instanceof ApiError) || !missingSearchRoute(failure.status, failure.message)) throw failure;
         const account = await api<{role:string}>('/auth/me', {signal}, token);
         if (account.role !== 'customer') { onExpired(); return; }
+      }
+      if (!batch || batch.results.some((row, i) => row.offer && isPreparedSubstitute(texts[i] ?? row.requested, row.offer.product))) {
         const shops = await api<Shop[]>('/storefront/shops', {signal});
-        const productCache = new Map<number, Promise<CatalogProduct[]>>();
-        const products = (id: number) => {
-          let list = productCache.get(id);
-          if (!list) {
-            list = api<CatalogProduct[]>(`/storefront/shops/${id}/products`, {signal});
-            productCache.set(id, list);
-          }
-          return list;
-        };
-        const offers = await Promise.all(texts.map(text =>
-          catalogOffer(text, {latitude, longitude}, shops, basket, basketShop, products)));
-        let selectedShop = basketShop;
-        if (!selectedShop) {
-          const counts = new Map<number, number>();
-          for (const offer of offers) if (offer) counts.set(offer.shop_id, (counts.get(offer.shop_id) ?? 0) + 1);
-          selectedShop = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
-        }
-        response = {results:texts.map((requested, index) => {
-          const offer = offers[index];
-          return offer && offer.shop_id === selectedShop
-            ? {requested, status:'found', offer}
-            : {requested, status:'missing', offer:null};
-        })};
+        batch = validateOfferBatch(await catalogBatch(texts, {latitude, longitude}, shops, basket, basketShop,
+          id => api<CatalogProduct[]>(`/storefront/shops/${id}/products`, {signal})));
       }
       if (signal.aborted) return;
-      const batch = validateOfferBatch(response);
+      if (batch.results.length !== texts.length || batch.results.some((row, index) =>
+        row.requested !== texts[index] || (basketShop && row.offer && row.offer.shop_id !== basketShop))) {
+        throw new Error('The shop returned different items. Please try again.');
+      }
       setResults(batch.results);
       ask(batchSummary(batch.results, locale));
     } catch (failure) {
@@ -278,6 +266,7 @@ export function VoiceShop({token, shop, basket, onChangeBasket, onCheckout, onCl
         <Text style={v.heardLabel}>{item.speaker === 'you' ? 'You' : 'Vyapaar AI'}</Text>
         <Text style={s.label} accessibilityLiveRegion={item.speaker === 'you' ? 'polite' : undefined}>{item.text}</Text>
       </View>)}
+      {!!working && <RowsSkeleton label={copy.thinking} count={1} photo/>}
       {results.map((result,index) => {
         const offer = result.offer;
         return <View key={index + ':' + result.requested} style={v.offer}>

@@ -74,10 +74,11 @@ export function Shelves({ products, showSaved, openList, ...grid }: Omit<React.C
   const [limit, setLimit] = useState(16);
   const [sort, setSort] = useState(0);
   const [inStock, setInStock] = useState(false);
-  const visible = products.filter(product => (!showSaved || grid.saved.includes(product.id)) &&
-    (category === 'All' || product.category === category) && (!inStock || product.available) && matches(product, query));
-  if (sort) visible.sort((a, b) => sort === 1 ? a.price - b.price : b.price - a.price);
   const categories = ['All', ...new Set(products.map(product => product.category).filter(Boolean))];
+  const selectedCategory = categories.includes(category) ? category : 'All';
+  const visible = products.filter(product => (!showSaved || grid.saved.includes(product.id)) &&
+    (selectedCategory === 'All' || product.category === selectedCategory) && (!inStock || product.available) && matches(product, query));
+  if (sort) visible.sort((a, b) => sort === 1 ? a.price - b.price : b.price - a.price);
   return <>
     <View style={s.row}>
       <View style={p.search}>
@@ -92,7 +93,7 @@ export function Shelves({ products, showSaved, openList, ...grid }: Omit<React.C
         <Icon name="checklist" size={19} /><Text style={s.label}>List</Text>
       </Pressable>
     </View>
-    <Options options={categories} value={category} onChange={value => { setCategory(value); setLimit(16); }} />
+    <Options options={categories} value={selectedCategory} onChange={value => { setCategory(value); setLimit(16); }} />
     <View style={s.row}>
       <Pressable style={s.inline} hitSlop={8} accessibilityRole="button" accessibilityLabel={'Sort products, ' + sortModes[sort]}
         onPress={() => setSort((sort + 1) % sortModes.length)}>

@@ -1,10 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, AppState, DeviceEventEmitter, Linking, NativeModules, PermissionsAndroid as Permissions,
+import {AppState, DeviceEventEmitter, Linking, NativeModules, PermissionsAndroid as Permissions,
   Platform, Pressable, ScrollView, Text, View} from 'react-native';
 import type {Session} from './api';
 import {BACKEND_URL} from './backend';
 import {Language, phrases, transactionLanguage} from './voiceLanguage';
 import {Brand, Button, Icon, IconButton, styles as s, green} from './ui';
+import {CatalogSkeleton} from './Skeleton';
 import type {Point} from './shopLocations';
 
 type Role = 'seller' | 'customer';
@@ -101,9 +102,9 @@ export function LocationGate({children}: {children: React.ReactNode}) {
 
   return <>
     {started && <View style={[s.fill, status !== 'ready' && {display:'none'}]}>{children}</View>}
-    {status !== 'ready' && <ScrollView contentContainerStyle={[s.content, {flexGrow:1, justifyContent:'center'}]}>
+    {status !== 'ready' && <ScrollView contentContainerStyle={[s.content, status !== 'checking' && {flexGrow:1, justifyContent:'center'}]}>
       <Brand />
-      {status === 'checking' ? <ActivityIndicator color={green} /> : <>
+      {status === 'checking' ? <CatalogSkeleton/> : <>
         <View style={{alignSelf:'flex-start', backgroundColor:'#E3F1E9', borderRadius:34, padding:17}}>
           <Icon name="pin" size={32} />
         </View>

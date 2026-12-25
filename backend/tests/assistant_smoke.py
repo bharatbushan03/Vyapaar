@@ -59,6 +59,8 @@ def run(directory: Path):
                 Product(shop_id=near, name="Whole Milk", price=50, unit="ltr", verified=True, quantity=1.5),
                 Product(shop_id=near, name="Apple Juice", price=20, verified=True, quantity=3),
                 Product(shop_id=near, name="Aloo Bhujia", category="Snacks", price=15, verified=True, quantity=10),
+                Product(shop_id=near, name="Carot", price=10, verified=True, quantity=5),
+                Product(shop_id=far, name="Carrots", price=20, verified=True, quantity=5),
                 Product(shop_id=far, name="Potatoes", category="Vegetables", unit="kg", price=40, verified=True, quantity=10),
             ])
 
@@ -159,6 +161,8 @@ def run(directory: Path):
             assert call("POST", route, buyer, dict(request, text="मुझे साबुन चाहिए")) == result
             model.assert_not_called()
         batch_route = "/assistant/search-batch"
+        carrot = call("POST", batch_route, buyer, dict(pin, items=["carrot"]))["results"][0]["offer"]
+        assert carrot["shop_id"] == far and carrot["product"]["name"] == "Carrots"
         batch = call("POST", batch_route, buyer, dict(pin, items=["soap", "milk", "2 kg potatoes"]))
         assert [item["status"] for item in batch["results"]] == ["found", "found", "missing"]
         assert all(item["offer"]["shop_id"] == near for item in batch["results"][:2])
@@ -171,18 +175,22 @@ def run(directory: Path):
         ]), 422)
         with patch.object(settings, "gemini_api_key", SecretStr("mock")), \
                 patch("app.routers.assistant.generate_json") as model:
+            local = call("POST", batch_route, buyer, dict(pin, items=["मुझे साबुन चाहिए", "मुझे दूध चाहिए"]))
+            assert [row["offer"]["product"]["name"] for row in local["results"]] == ["Bath Soap", "Whole Milk"]
+            model.assert_not_called()
+            needs_translation = dict(pin, items=["नहाने का साबुन", "गाय का दूध"])
             model.return_value = {"items":[
                 {"index":0, "item":"soap", "quantity":1, "unit":"count"},
                 {"index":1, "item":"milk", "quantity":1, "unit":"count"},
             ]}
-            translated = call("POST", batch_route, buyer, dict(pin, items=["मुझे साबुन चाहिए", "मुझे दूध चाहिए"]))
+            translated = call("POST", batch_route, buyer, needs_translation)
             assert [item["status"] for item in translated["results"]] == ["found", "found"]
             model.assert_called_once()
             model.return_value = {"items":[
                 {"index":0, "item":"soap", "quantity":1, "unit":"count"},
                 {"index":0, "item":"milk", "quantity":1, "unit":"count"},
             ]}
-            invalid_model = call("POST", batch_route, buyer, dict(pin, items=["मुझे साबुन चाहिए", "मुझे दूध चाहिए"]))
+            invalid_model = call("POST", batch_route, buyer, needs_translation)
             assert [item["status"] for item in invalid_model["results"]] == ["invalid", "invalid"]
         for phrase in ("I need to buy a soap.", "I need to buy a saop", "sope", "soapp", "sop", "sopa", "soep",
                        "I neeed to by a saop", "I need a bar of soap"):

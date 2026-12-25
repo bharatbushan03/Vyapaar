@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { Alert, BackHandler, Image, Linking, ScrollView, Text, View } from 'react-native';
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { api, ApiError, errorMessage, Order, orderStatus, paymentLabel, Product, rupees, Session, Shop, ShopPaymentAccount } from './api';
 import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
@@ -8,6 +8,7 @@ import { quantityStep } from './Products';
 import { MobileSignIn } from './auth';
 import {clearStoredSession, loadStoredSession, saveStoredSession, usePickupAlerts} from './Assistant';
 import {PickupPin, ShopAssistant} from './ShopAssistant';
+import {RowsSkeleton} from './Skeleton';
 
 type Draft = {
   name: string; brand: string; category: string; quantity: string; unit: string; quality_note: string;
@@ -46,7 +47,7 @@ function stockFlags(product: Product, today: string, week: string) {
   return flags;
 }
 
-export default function Shopkeeper({active}: {active: boolean}) {
+export default function Shopkeeper({active, onCustomer}: {active: boolean; onCustomer: () => void}) {
   const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
   useEffect(() => {
     api<{url:string | null}>('/auth/dashboard-url').then(result => {
@@ -75,6 +76,7 @@ export default function Shopkeeper({active}: {active: boolean}) {
   const [restoring, setRestoring] = useState(true);
   const [savedSession, setSavedSession] = useState<Session>();
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [audio, setAudio] = useState(true);
@@ -84,9 +86,21 @@ export default function Shopkeeper({active}: {active: boolean}) {
   }, () => handleError(new ApiError('Sign in again for pickup updates.', 401)), audio);
 
   useEffect(() => {
-    if (!key || !shopId || tab === 'Add product') return;
+    if (!active) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (busy) return true;
+      if (orderToComplete) setOrderToComplete(undefined);
+      else if (key && tab !== 'Inventory') setTab('Inventory');
+      else onCustomer();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [active, busy, key, onCustomer, orderToComplete, tab]);
+
+  useLayoutEffect(() => {
+    if (!active || !key || !shopId || tab === 'Add product') return;
     const controller = new AbortController();
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setLoadFailed(false);
     const suffix = `?shop_id=${shopId}`;
     const options = { signal: controller.signal };
     async function load() {
@@ -105,18 +119,24 @@ export default function Shopkeeper({active}: {active: boolean}) {
         }
       }
     }
-    load().catch(failure => { if (!controller.signal.aborted) handleError(failure); })
+    load().catch(failure => {
+      if (!controller.signal.aborted) { setLoadFailed(true); handleError(failure); }
+    })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [key, shopId, tab, refresh, orderFilter, orderPage]);
+  }, [active, key, shopId, tab, refresh, orderFilter, orderPage]);
+
+  function endSession() {
+    setSavedSession(undefined);
+    void clearStoredSession('shopkeeper').catch(failure => setError(errorMessage(failure)));
+    setKey(''); setShopId(undefined); setShops([]); setProducts([]); setOrders([]); setAccount(undefined);
+    setOrderPage(0); setHasMoreOrders(false); setOrderFilter('Active'); setOrderToComplete(undefined);
+    setTab('Inventory'); setStockFilter('All'); setShown(25); setQuery(''); setError('');
+    setLoadFailed(false); setLoading(false); resetCapture();
+  }
 
   function handleError(failure: unknown) {
-    if (failure instanceof ApiError && failure.status === 401) {
-      setSavedSession(undefined);
-      void clearStoredSession('shopkeeper').catch(storageFailure => setError(errorMessage(storageFailure)));
-      setKey(''); setShops([]); setOrders([]); setProducts([]); setAccount(undefined); setOrderToComplete(undefined);
-      resetCapture();
-    }
+    if (failure instanceof ApiError && failure.status === 401) endSession();
     setError(errorMessage(failure));
   }
 
@@ -162,6 +182,10 @@ export default function Shopkeeper({active}: {active: boolean}) {
 
   function resetCapture() {
     setImages([]); setDraft(initial); setAnalysis(undefined); setEditing(undefined);
+  }
+
+  function changeOrderPage(index: number) {
+    setOrders([]); setOrderToComplete(undefined); setHasMoreOrders(false); setOrderPage(index);
   }
 
   function editProduct(product: Product) {
@@ -291,7 +315,7 @@ export default function Shopkeeper({active}: {active: boolean}) {
   const duplicate = draft.barcode.trim() && products.find(item => item.barcode === draft.barcode.trim() && item.id !== editing?.id);
 
   if (!key) return <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-    {busy || restoring ? <ActivityIndicator color="#224733" /> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
+    {busy || restoring ? <RowsSkeleton label="Loading your shops" photo/> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
     {!busy && !restoring && savedSession && <Button secondary label="Retry saved sign-in" onPress={() => void unlock(savedSession, false)} />}
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
   </ScrollView>;
@@ -302,30 +326,34 @@ export default function Shopkeeper({active}: {active: boolean}) {
       if (shopId !== id) {
         setShopId(id); setProducts([]); setAccount(undefined); resetCapture();
       }
-      setOrders([]); setOrderToComplete(undefined); setOrderFilter('Placed'); setOrderPage(0);
+      changeOrderPage(0); setOrderFilter('Placed');
       setTab('Pickup orders'); setRefresh(value => value + 1);
     })}
-    <ScrollView key={tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <ScrollView key={tab === 'Pickup orders' ? tab + orderPage : tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.row}><Text style={s.title}>{editing && tab === 'Add product' ? 'Edit product' : tab}</Text><Button secondary label="Sign out" disabled={busy} onPress={() => {
       void api('/auth/logout', { method:'POST' }, key).catch(() => undefined);
-      setKey(''); setShopId(undefined); setProducts([]); setOrders([]); setAccount(undefined); setError('');
-      setOrderPage(0); setOrderToComplete(undefined); setTab('Inventory'); setStockFilter('All'); setQuery(''); resetCapture();
+      endSession();
     }} /></View>
     <StorePicker shops={shops} shopId={shopId} onChange={id => {
       if (busy) return;
-      setShopId(id); setOrders([]); setProducts([]); setAccount(undefined); setOrderPage(0); setOrderToComplete(undefined);
+      setShopId(id); setProducts([]); setAccount(undefined); changeOrderPage(0);
       setQuery(''); setStockFilter('All'); setShown(25); resetCapture();
     }} />
     <View style={s.wrapRow}>
       {tabs.map(choice => <Button key={choice} secondary={choice !== tab} disabled={busy} label={choice}
-        onPress={() => { setError(''); setTab(choice); }} />)}
+        onPress={() => {
+          if (choice === tab) return;
+          setOrderToComplete(undefined); setError(''); setTab(choice);
+        }} />)}
     </View>
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-    {loading && tab !== 'Add product' && <ActivityIndicator color="#224733" />}
+    {loadFailed && tab !== 'Add product' && <Button secondary label="Retry" icon="refresh"
+      disabled={busy || loading} onPress={() => setRefresh(value => value + 1)}/>}
     {tab === 'Inventory' && <>
       {selected && <PickupPin key={selected.id} shop={selected} token={key}
         saved={point => setShops(current => current.map(shop => shop.id === selected.id ? {...shop,...point} : shop))} />}
       {dashboardUrl && <Button secondary label="Open web dashboard" onPress={() => void Linking.openURL(dashboardUrl)} />}
+      {loading && !products.length ? <RowsSkeleton label="Loading inventory" photo/> : <>
       <View style={s.panel}>
         <View style={s.inline}><Icon name="box"/><Text style={s.subtitle}>Stock check</Text></View>
         <Text style={s.muted}>{inventory.filter(item => item.flags.length).length} of {products.length} products need attention</Text>
@@ -357,6 +385,7 @@ export default function Shopkeeper({active}: {active: boolean}) {
         </View>
       </View>)}
       {!filtered.length && !loading && !error && <Text style={s.notice}>No products match.</Text>}
+      </>}
       {filtered.length > shown && <Button secondary label="Show more products" onPress={() => setShown(value => value + 25)} />}
       <Button secondary label="Refresh inventory" onPress={() => setRefresh(value => value + 1)} />
     </>}
@@ -399,9 +428,10 @@ export default function Shopkeeper({active}: {active: boolean}) {
         setAudio={setAudio} onReady={() => { setRefresh(value => value + 1); setOrderToComplete(undefined); }} />}
       <Options options={Object.keys(filters)} value={orderFilter} onChange={choice => {
         if (!busy && choice !== orderFilter) {
-          setOrderFilter(choice as keyof typeof filters); setOrderPage(0); setOrders([]); setOrderToComplete(undefined);
+          setOrderFilter(choice as keyof typeof filters); changeOrderPage(0);
         }
       }} />
+      {loading && !orders.length && <RowsSkeleton label="Loading pickup orders"/>}
       {orders.map(order => <View style={s.panel} key={order.id}>
         <View style={s.row}><Text style={s.subtitle}>{order.customer_name}</Text><Text style={s.badge}>{orderStatus(order)}</Text></View>
         <Text style={s.label}>{order.code} · {rupees(order.total)}</Text>
@@ -425,7 +455,7 @@ export default function Shopkeeper({active}: {active: boolean}) {
           ])} />}
         </View>}
         {orderToComplete?.id === order.id && <View style={s.wrapRow}>
-          {(['cash','upi','card'] as const).map(method => <Button key={method} secondary disabled={busy}
+          {(['cash','upi','card'] as const).map(method => <Button key={method} secondary disabled={busy || loading}
             label={method === 'upi' ? 'UPI' : method === 'cash' ? 'Cash' : 'Card'}
             onPress={() => { setOrderToComplete(undefined); void updateOrder(order, 'completed', method); }} />)}
           <Button secondary disabled={busy} label="Back" onPress={() => setOrderToComplete(undefined)} />
@@ -433,11 +463,12 @@ export default function Shopkeeper({active}: {active: boolean}) {
       </View>)}
       {!orders.length && !loading && !error && <Text style={s.notice}>No pickups match.</Text>}
       <View style={s.wrapRow}>
-        {orderPage > 0 && <Button secondary disabled={loading || busy} label="Previous page" onPress={() => setOrderPage(value => value - 1)} />}
-        {hasMoreOrders && <Button secondary disabled={loading || busy} label="Next page" onPress={() => setOrderPage(value => value + 1)} />}
+        {orderPage > 0 && <Button secondary disabled={loading || busy} label="Previous page" onPress={() => changeOrderPage(orderPage - 1)} />}
+        {hasMoreOrders && <Button secondary disabled={loading || busy} label="Next page" onPress={() => changeOrderPage(orderPage + 1)} />}
         <Button secondary disabled={loading || busy} label="Refresh orders" onPress={() => setRefresh(value => value + 1)} />
       </View>
     </>}
+    {tab === 'Payments' && loading && !account && <RowsSkeleton label="Loading payout setup" count={1}/>}
     {tab === 'Payments' && account && <>
       <View style={s.panel}>
         <Text style={s.subtitle}>{account.online_payments ? 'Online payments enabled' : 'Online payments unavailable'}</Text>

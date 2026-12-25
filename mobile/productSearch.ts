@@ -128,7 +128,7 @@ export function validateOfferBatch(value: unknown): OfferBatch {
         !(typeof product.category === 'string' || product.category === null) ||
         typeof product.price !== 'number' || !Number.isFinite(product.price) || product.price < 0 ||
         typeof product.unit !== 'string' || !product.unit.trim() ||
-        !(typeof product.image_url === 'string' || product.image_url === null) ||
+        !(typeof product.image_url === 'string' || product.image_url == null) ||
         product.available !== true) {
       throw new Error('The product search returned an invalid result.');
     }
@@ -213,28 +213,64 @@ export function missingSearchRoute(status: number, message: string) {
 // Compatibility for servers that only expose the public catalog. Checkout still validates stock.
 export async function catalogOffer(text: string, point: Point, shops: Shop[], basket: Record<number, number>,
   basketShop: number | undefined, products: (shopId: number) => Promise<CatalogProduct[]>): Promise<Offer | undefined> {
-  const request = parseRequest(text);
-  if (!request) return;
+  const batch = await catalogBatch([text], point, shops, basket, basketShop, products);
+  return batch.results[0].offer ?? undefined;
+}
+
+function shopMatch(request: NonNullable<ReturnType<typeof parseRequest>>, listings: CatalogProduct[],
+  basket: Record<number, number>, shop: Shop, km: number | null) {
   const {terms, quantity, measure} = request;
-  let best: Offer | undefined;
+  let best: Offer | null = null;
   let bestCost = Infinity;
-  const candidates = shops.filter(shop => basketShop === undefined || shop.id === basketShop)
-    .map(shop => ({shop, km:distance(point, shop)})).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
-  for (const {shop, km} of candidates) {
-    for (const product of await products(shop.id)) {
-      if (!product.available) continue;
-      const unit = product.unit.trim().toLowerCase();
-      const bulk = ['kg','l','litre','liter','ltr'].includes(unit);
-      if (measure !== 'count' && (!bulk || (measure === 'kg') !== (unit === 'kg'))) continue;
-      const total = (basket[product.id] ?? 0) + quantity;
-      if (total > 99 || total % (bulk ? 0.25 : 1)) continue;
-      const cost = matchCost(product, terms);
-      if (!Number.isFinite(cost) || cost > bestCost) continue;
-      if (best && cost === bestCost && (best.shop_id !== shop.id || product.price >= best.product.price)) continue;
-      bestCost = cost;
-      best = {shop_id:shop.id, shop_name:shop.name, distance_km:km, product, quantity};
-    }
-    if (bestCost === 0) break;
+  for (const product of listings) {
+    if (!product.available) continue;
+    const unit = product.unit.trim().toLowerCase();
+    const bulk = ['kg','l','litre','liter','ltr'].includes(unit);
+    if (measure !== 'count' && (!bulk || (measure === 'kg') !== (unit === 'kg'))) continue;
+    const total = (basket[product.id] ?? 0) + quantity;
+    if (total > 99 || total % (bulk ? 0.25 : 1)) continue;
+    const cost = matchCost(product, terms);
+    if (!Number.isFinite(cost) || cost > bestCost) continue;
+    if (best && cost === bestCost && product.price >= best.product.price) continue;
+    bestCost = cost;
+    best = {shop_id:shop.id, shop_name:shop.name, distance_km:km, product, quantity};
   }
-  return best;
+  return {offer:best, cost:bestCost};
+}
+
+// Search each shop for the entire list. Picking the nearest match per item first
+// can discard a shop that carries everything the customer asked for.
+export async function catalogBatch(texts: string[], point: Point, shops: Shop[], basket: Record<number, number>,
+  basketShop: number | undefined, products: (shopId: number) => Promise<CatalogProduct[]>): Promise<OfferBatch> {
+  const requests = texts.map(requested => ({requested, request:parseRequest(requested)}));
+  const candidates = shops.filter(shop => basketShop === undefined || shop.id === basketShop)
+    .map(shop => ({shop, km:distance(point, shop)}))
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.shop.id - b.shop.id);
+  let results: BatchSearchResult[] = texts.map(requested => ({requested, status:'missing', offer:null}));
+  if (!requests.some(item => item.request)) return {results};
+  let bestCount = 0;
+  let bestCost = Infinity;
+  for (const {shop, km} of candidates) {
+    const listings = await products(shop.id);
+    const reserved = {...basket};
+    const batch: BatchSearchResult[] = [];
+    let count = 0;
+    let cost = 0;
+    for (const {requested, request} of requests) {
+      const {offer, cost:edits} = request ? shopMatch(request, listings, reserved, shop, km) : {offer:null, cost:0};
+      if (offer) {
+        count++;
+        cost += edits;
+        reserved[offer.product.id] = (reserved[offer.product.id] ?? 0) + offer.quantity;
+      }
+      batch.push({requested, status:offer ? 'found' : 'missing', offer});
+    }
+    if (count > bestCount || (count === bestCount && cost < bestCost)) {
+      results = batch;
+      bestCount = count;
+      bestCost = cost;
+      if (count === texts.length && cost === 0) break;
+    }
+  }
+  return {results};
 }

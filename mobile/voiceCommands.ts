@@ -45,7 +45,8 @@ export function hasBatchActionIntent(text: string) {
 }
 
 export function batchBasketActions(text: string, results: BatchSearchResult[]): BatchBasketAction[] | undefined {
-  const phrase = normalize(text);
+  // Consume a negated verb before looking for positive commands inside the same phrase.
+  const phrase = normalize(text).replace(/\b(?:dont|do not|never) (?:add|include|put in|remove|delete|take out)\b/g, 'skip');
   const offers = results.flatMap((result, index) => result.offer ? [{offer:result.offer, index}] : []);
   if (!offers.length) return undefined;
   if (offers.length === 2 && /^(leave|skip) this (item|one) and add this (item|one)$/.test(phrase)) {
@@ -109,13 +110,9 @@ export function batchBasketActions(text: string, results: BatchSearchResult[]): 
     if (offers.some(item => item.index === index)) targets.push({index, position:ordinalMatch.index, length:ordinalMatch[0].length});
   }
 
-  const actionPatterns: {action: BatchBasketAction['action']; pattern: RegExp}[] = [
-    {action:'skip', pattern:/(?:^| )(?:dont add|do not add|skip|leave)(?= |$)|(?:छोड़|छोड|वगळ|বাধ|বাদ|છોડ|ਛੱਡ|தவிர்|விடு|వదిలి|ಬೇಡ|ഒഴിവാക്ക)/g},
-    {action:'remove', pattern:/(?:^| )(?:remove|delete|take out)(?= |$)|(?:हटा|निकाल|काढ|সরান|કાઢી|ਹਟਾ|அகற்று|நீக்கு|తొలగించు|ತೆಗೆದು|ನೀಕಿ|നീക്കു)/g},
-    {action:'add', pattern:/(?:^| )(?:add|include|put in)(?= |$)|(?:जोड़|जोड|डाल|ઉમેર|ਜੋੜ|যোগ|রাখ|சேர|చేర్చ|ಸೇರಿಸ|ചേർക്ക)/g},
-  ];
   const actions: {action: BatchBasketAction['action']; position: number}[] = [];
-  for (const entry of actionPatterns) {
+  for (const entry of batchActionPatterns) {
+    entry.pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = entry.pattern.exec(phrase))) {
       actions.push({action:entry.action, position:match.index + match[0].length - match[0].trimStart().length});

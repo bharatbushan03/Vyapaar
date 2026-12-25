@@ -55,6 +55,8 @@ test('voice batch commands add, remove or leave named and numbered results', () 
   const labels = text => batchBasketActions(text, results)?.map(({offer, action}) => [offer.product.name, action]);
   assert.deepEqual(labels('leave this item and add this one'), [['Rice', 'skip'], ['Potatoes', 'add']]);
   assert.deepEqual(labels('leave rice and add potatoes'), [['Rice', 'skip'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels("don't add rice and add potatoes"), [['Rice', 'skip'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels('do not add the first and never remove potatoes'), [['Rice','skip'], ['Potatoes','skip']]);
   assert.deepEqual(labels('add item 2 and remove first'), [['Rice', 'remove'], ['Potatoes', 'add']]);
   assert.deepEqual(labels('add item two and remove first'), [['Rice', 'remove'], ['Potatoes', 'add']]);
   assert.deepEqual(labels('add all'), [['Rice', 'add'], ['Potatoes', 'add']]);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {catalogOffer, isPreparedSubstitute, matches, matchList, missingSearchRoute, splitShoppingRequest, validateOfferBatch} from '../productSearch.ts';
+import {catalogBatch, catalogOffer, isPreparedSubstitute, matches, matchList, missingSearchRoute, splitShoppingRequest, validateOfferBatch} from '../productSearch.ts';
 import {nearestShops} from '../shopLocations.ts';
 
 const point = {latitude:32.7, longitude:74.85};
@@ -72,6 +72,18 @@ test('voice shopping splits multi-item requests without dropping quantities or n
   assert.deepEqual(splitShoppingRequest('నాకు బియ్యం మరియు పాలు కావాలి'), ['నాకు బియ్యం', 'పాలు కావాలి']);
   assert.deepEqual(splitShoppingRequest('tea with milk'), ['tea with milk']);
   assert.deepEqual(splitShoppingRequest('rice and'), ['rice and']);
+});
+
+test('catalog fallback searches for a single shop with the whole list and reserves repeated quantities', async () => {
+  const near = {...market, id:1, ...point};
+  const products = async id => id === near.id ? [soap] : [{...soap, id:19}, potatoes];
+  const search = (texts, basket={}, shop) => catalogBatch(texts, point, [near, market], basket, shop, products);
+  const all = validateOfferBatch(await search(['soap','potatoes']));
+  assert.deepEqual(all.results.map(r => r.offer?.shop_id), [market.id, market.id]);
+  const locked = await search(['soap','potatoes'], {7:1}, near.id);
+  assert.deepEqual(locked.results.map(r => r.status), ['found','missing']);
+  const duplicate = await search(['soap','soap'], {7:98}, near.id);
+  assert.deepEqual(duplicate.results.map(r => r.status), ['found','missing']);
 });
 
 test('voice batch responses require a valid offer schema and status relationship', () => {

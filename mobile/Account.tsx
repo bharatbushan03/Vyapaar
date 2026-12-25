@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {ProfileSkeleton} from './Skeleton';
 import {rupees, type Shop} from './api';
 import {Button, Field, green, Icon, type IconName, ink, styles as s} from './ui';
 
@@ -44,15 +45,14 @@ export function Account({name, profile, loading, shop, savedCount, basketCount, 
   ];
   return <>
     <View style={a.identity}>
-      <View style={a.hero}>
+      {loading && !profile ? <ProfileSkeleton/> : <View style={a.hero}>
         <View style={a.avatar}>
           {signedIn ? <Text style={a.initials} numberOfLines={1} adjustsFontSizeToFit>{initials}</Text> :
             <Icon name="user" size={27}/>}
         </View>
         <View style={s.fill}>
           <Text accessibilityRole="header" style={a.name} numberOfLines={2}>{displayName}</Text>
-          {loading ? <ActivityIndicator color="#fff" style={{alignSelf:'flex-start'}}/> :
-            !signedIn ? <Pressable accessibilityRole="button" onPress={signIn} style={a.signIn}>
+          {!signedIn ? <Pressable accessibilityRole="button" onPress={signIn} style={a.signIn}>
               <Text style={a.signInText}>Sign in or register</Text><Icon name="arrow" size={16} color="#FFE0A9"/>
             </Pressable> :
             <Text style={a.contact} numberOfLines={2}>{profile?.complete ?
@@ -61,7 +61,7 @@ export function Account({name, profile, loading, shop, savedCount, basketCount, 
         </View>
         {profile && <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={edit}
           style={({pressed}) => [a.edit, pressed && s.pressed]}><Icon name="edit" color="#fff" size={19}/></Pressable>}
-      </View>
+      </View>}
       <AccountRow icon="store" title={shop?.name || 'Choose a pickup shop'}
         detail={shop ? 'Pickup shop · ' + shop.city : 'Find nearby shops on the map'} onPress={() => open('Map')}/>
     </View>

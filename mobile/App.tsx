@@ -24,7 +24,7 @@ export default function App() {
           <Icon name="basket" size={18}/><Text style={s.label}>Shop as customer</Text>
         </Pressable>
       </View>
-      <Shopkeeper active={seller} />
+      <Shopkeeper active={seller} onCustomer={() => setSeller(false)} />
     </View>}
     </LocationGate>
   </SafeAreaView></SafeAreaProvider>;

@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, AppState, BackHandler, Easing, Image, Keyboard, Linking, Pressable,
-  NativeScrollEvent, NativeSyntheticEvent, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, Animated, AppState, BackHandler, Image, Keyboard, Linking, Pressable,
+  RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { v4 as randomUUID } from 'uuid';
 import { api, ApiError, CatalogProduct, errorMessage, Order, orderStatus, paymentLabel, rupees, Session, Shop } from './api';
 import { Brand, Button, Icon, IconButton, Field, styles as s, green, ink, orange } from './ui';
 import { MobileSignIn } from './auth';
 import { Account, ProfileEditor, type Profile } from './Account';
+import { CatalogSkeleton, MapSkeleton, RowsSkeleton } from './Skeleton';
+import { useBottomBar } from './motion';
 import { Basket, ListBuilder, Quantity, Shelves } from './Products';
 import { productPicture, shopOrder } from './catalog';
 import { ShopMap } from './ShopMap';
@@ -23,9 +25,13 @@ type Tab = typeof nav[number][0];
 type Page = Tab | 'Saved' | 'Login' | 'Receipt' | 'List' | 'Voice' | 'Profile';
 type Popup = 'profile' | 'notifications';
 const ORDER_PAGE = 20;
+const NAV_HEIGHT = 64;
+const CART_HEIGHT = 68;
 
 export default function CustomerMarket({ active, onSeller }: { active: boolean; onSeller: () => void }) {
   const [page, setPage] = useState<Page>('Shop');
+  const {width, fontScale} = useWindowDimensions();
+  const voiceOrigin = useRef<Page>('Shop');
   const [returnTo, setReturnTo] = useState<Tab | 'Saved' | 'Voice'>('Shop');
   const [shops, setShops] = useState<Shop[]>([]);
   const [availability, setAvailability] = useState<Record<number, number>>({});
@@ -60,11 +66,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   const profileSave = useRef<AbortController | null>(null);
   const requestId = useRef('');
   const busyRef = useRef(false);
-  const lastScrollY = useRef(0);
-  const chromeVisibleRef = useRef(true);
-  const chromeProgress = useRef(new Animated.Value(1)).current;
   const returningFromPayment = useRef<string | undefined>(undefined);
-  const [chromeVisible, setChromeVisible] = useState(true);
   const [popup, setPopup] = useState<Popup>();
   const selected = shops.find(shop => shop.id === shopId);
   const lines = products.filter(product => basket[product.id] > 0);
@@ -193,7 +195,6 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
 
   function togglePopup(next: Popup) {
     Keyboard.dismiss();
-    transitionChrome(true);
     setPopup(current => current === next ? undefined : next);
   }
 
@@ -223,26 +224,19 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     setPopup(undefined);
     if (busyRef.current) return;
     setError('');
-    lastScrollY.current = 0;
-    transitionChrome(true);
+    if (target === 'History' && page === 'History') setOrderRevision(value => value + 1);
     setPage(target);
   }
 
-  function transitionChrome(visible: boolean) {
-    if (chromeVisibleRef.current === visible) return;
-    chromeVisibleRef.current = visible;
-    setChromeVisible(visible);
-    Animated.timing(chromeProgress, {
-      toValue:visible ? 1 : 0, duration:480, easing:Easing.inOut(Easing.ease), useNativeDriver:false,
-    }).start();
-  }
-
-  function onContentScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    const offset = event.nativeEvent.contentOffset.y;
-    const delta = offset - lastScrollY.current;
-    if (offset < 12 || delta < -10) transitionChrome(true);
-    else if (delta > 10) transitionChrome(false);
-    lastScrollY.current = offset;
+  function showOrders(index = 0) {
+    if (index !== orderPage) {
+      setOrders([]);
+      setHasMoreOrders(false);
+      setOrdersLoading(true);
+      setOrderPage(index);
+    }
+    if (session) go('History');
+    else login('History');
   }
 
   function login(back: Tab | 'Saved' | 'Voice') {
@@ -286,6 +280,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (popup) setPopup(undefined);
       else if (page === 'Profile') go('Account');
+      else if (page === 'Voice') go(voiceOrigin.current);
       else go(page === 'Login' && returnTo !== 'History' && returnTo !== 'Voice' ? returnTo : 'Shop');
       return true;
     });
@@ -313,6 +308,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     const {signal} = controller;
     setLoading(true);
@@ -364,7 +360,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         if (!signal.aborted) setLoading(false);
       });
     return () => { clearTimers(); controller.abort(); };
-  }, [refresh]);
+  }, [refresh, active]);
 
   function updatePaymentOrder(order: Order) {
     setReceipt(current => current?.id === order.id ? order : current);
@@ -396,7 +392,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     return () => { controller.abort(); subscription.remove(); };
   }, [session]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (page !== 'History' || !session || busy || !active) return;
     const controller = new AbortController();
     setOrdersLoading(true);
@@ -424,7 +420,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
 
   function adjust(productId: number, delta: number) {
     if (busyRef.current) return;
-    if (delta > 0 && !basket[productId] && lines.length >= 25) {
+    if (delta > 0 && !basket[productId] && Object.values(basket).filter(Boolean).length >= 25) {
       setError('A basket supports up to 25 different products.');
       return;
     }
@@ -518,6 +514,8 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       setPaymentMode('');
       setBasket({});
       setPage('Receipt');
+      setOrders([]);
+      setHasMoreOrders(false);
       setRefresh(value => value + 1);
       requestId.current = '';
       setOrderPage(0); setOrderRevision(value => value + 1);
@@ -645,19 +643,22 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         <IconButton name="refresh" label="Refresh order history" disabled={ordersLoading || busy}
           onPress={() => setOrderRevision(value => value + 1)} />
       </View>
-      {ordersLoading && <ActivityIndicator color={green} />}
+      {ordersLoading && !orders.length && <RowsSkeleton label="Loading your orders"/>}
       {orders.map(orderCard)}
       {!orders.length && !ordersLoading && !error && <Text style={s.notice}>You haven’t placed an order yet.</Text>}
       <View style={s.wrapRow}>
         {orderPage > 0 && <Button secondary disabled={ordersLoading || busy} label="Previous page"
-          onPress={() => { setOrders([]); setOrderPage(value => value - 1); }} />}
+          onPress={() => showOrders(orderPage - 1)} />}
         {hasMoreOrders && <Button secondary disabled={ordersLoading || busy} label="Next page"
-          onPress={() => { setOrders([]); setOrderPage(value => value + 1); }} />}
+          onPress={() => showOrders(orderPage + 1)} />}
       </View>
     </>;
   }
 
   function basketView() {
+    if (loading && !products.length) return <>
+      <Text style={s.title}>Your basket</Text><RowsSkeleton label="Loading your basket" photo/>
+    </>;
     return <>
       <Text style={s.title}>Your basket</Text>
       {selected && <View style={s.inline}><Icon name="pin" size={17} />
@@ -683,7 +684,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
           <Text style={s.label}>{rupees(basket[product.id] * product.price)}</Text>
         </View>
       </View>)}
-      {!lines.length ? <>
+      {!lines.length ? !missingItems && <>
         <Text style={s.notice}>Your basket is empty.</Text>
         <Button label="Browse products" onPress={() => go('Shop')} />
       </> : <>
@@ -714,7 +715,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
             <Button label="Log in to order" icon="login" onPress={() => login('Basket')} />}
         </View>
         <Button label="Keep shopping" secondary disabled={busy} onPress={() => go('Shop')} />
-        <Button label="Add more by voice" secondary icon="mic" disabled={busy} onPress={() => session ? go('Voice') : login('Voice')} />
+        <Button label="Add more by voice" secondary icon="mic" disabled={busy} onPress={startVoice} />
       </>}
     </>;
   }
@@ -728,7 +729,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         </View>
         <Button secondary label="Change shop" icon="map" onPress={() => go('Map')} />
       </View>}
-      {loading && <ActivityIndicator color={green} />}
+      {loading && !products.length && <CatalogSkeleton/>}
       {!products.length && !loading && !catalogError && <View style={s.panel}>
         <Text style={s.subtitle}>{selected ? 'No products listed yet' : 'No pickup shops available'}</Text>
         <Text style={s.muted}>{selected ? 'Try another shop to see what’s in stock.' : 'Pull down to check again.'}</Text>
@@ -744,10 +745,11 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     switch (page) {
       case 'Voice': return active && session && <VoiceShop token={session.access_token} shop={selected} basket={basket}
         language={language} onLanguage={setLanguage}
-        onChangeBasket={changeVoiceBasket} onClose={() => go('Shop')} onExpired={() => { endSession(false); login('Voice'); }}
+        onChangeBasket={changeVoiceBasket} onClose={() => go(voiceOrigin.current)} onExpired={() => { endSession(false); login('Voice'); }}
         onCheckout={() => { setPaymentMode(''); go('Basket'); }} />;
       case 'Login': return <>
         <MobileSignIn role="customer" onSignedIn={account => {
+          setProfileLoading(true);
           setSession(account);
           void saveStoredSession('customer', account).catch(failure =>
             setError('Signed in, but the session could not be saved securely: ' + errorMessage(failure)));
@@ -760,25 +762,20 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         loading={!sessionReady || profileLoading} shop={selected} unread={pickupAlerts.notifications.length}
         savedCount={products.filter(product => saved.includes(product.id)).length}
         basketCount={itemCount} total={total}
-        open={target => {
-          if (target === 'History') {
-            setOrderPage(0);
-            if (!session) { login('History'); return; }
-          }
-          go(target);
-        }}
+        open={target => target === 'History' ? showOrders() : go(target)}
         retry={() => { setError(''); setProfileRevision(value => value + 1); }}
         edit={() => { setAfterEdit('Account'); go('Profile'); }}
         notifications={() => togglePopup('notifications')} seller={openShopkeeper}
         signIn={() => login('Account')} signOut={confirmSignOut}/>;
       case 'Profile': return profile && <ProfileEditor profile={profile} busy={busy}
         onSave={saveProfile} cancel={() => go('Account')}/>;
-      case 'List': return <ListBuilder products={products} onAdd={addList} />;
+      case 'List': return loading && !products.length ? <RowsSkeleton label="Loading shopping list products" photo/> :
+        <ListBuilder products={products} onAdd={addList} />;
       case 'History': return ordersView();
       case 'Receipt': return <>
         <Text style={s.title}>Order details</Text>
         {receipt && orderCard(receipt)}
-        <Button label="Track my orders" onPress={() => go('History')} />
+        <Button label="Track my orders" onPress={() => showOrders()} />
       </>;
       case 'Basket': return basketView();
       case 'Shop': case 'Saved': return browse(page === 'Saved');
@@ -791,9 +788,18 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   const showCatalogError = browsing || page === 'Basket' || page === 'Map' || page === 'List';
   const unread = pickupAlerts.notifications.length;
   const loginTarget = page === 'Basket' || page === 'Saved' || page === 'Map' || page === 'Account' ? page : 'Shop';
-  const chromeHeight = chromeProgress.interpolate({inputRange:[0,1], outputRange:[0,70]});
-  const navHeight = chromeProgress.interpolate({inputRange:[0,1], outputRange:[0,64]});
-  const chromeTranslate = chromeProgress.interpolate({inputRange:[0,1], outputRange:[34,0]});
+  const hasNav = !voiceCall && page !== 'Login' && page !== 'Profile';
+  const showCart = browsing && !!itemCount;
+  const autoHide = hasNav && !accountPage && page !== 'Map';
+  const bottomSpace = (hasNav ? NAV_HEIGHT : 0) + (showCart ? CART_HEIGHT : 0);
+  const bar = useBottomBar(page, active && autoHide && !popup);
+  const translateY = bar.progress.interpolate({inputRange:[0,1], outputRange:[bottomSpace,0]});
+  function startVoice() {
+    Keyboard.dismiss();
+    voiceOrigin.current = page;
+    if (session) go('Voice');
+    else login('Voice');
+  }
   return <View style={s.fill}>
     {!voiceCall && <Pressable accessible={false} style={s.header} onPress={() => setPopup(undefined)}>
       {page === 'Profile' && <IconButton name="back" label="Back to account" disabled={busy} onPress={() => go('Account')}/>}
@@ -802,6 +808,12 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       </Text> : <Brand/>}
       <View style={s.fill}/>
       {page !== 'Profile' && <>
+        {hasNav && !accountPage && <Pressable accessibilityRole="button"
+          accessibilityLabel={session ? 'Shop by voice' : 'Sign in to shop by voice'}
+          style={({pressed}) => [m.aiButton, pressed && s.pressed]} disabled={busy} onPress={startVoice}>
+          <Icon name="mic" color="#fff" size={19}/>
+          {width / fontScale >= 360 && <Text style={m.aiLabel}>Speak</Text>}
+        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unread ? ', ' + unread + ' unread' : ''}`}
           disabled={busy} accessibilityState={{expanded:popup === 'notifications'}}
           onPress={() => togglePopup('notifications')} style={[m.headerIcon, popup === 'notifications' && s.active]}>
@@ -821,7 +833,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     </Pressable>}
     <View style={s.fill}>
     <View style={s.fill} importantForAccessibility={popup ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!popup}>
-    {!voiceCall && pickupAlerts.render(() => { setOrderPage(0); go('History'); })}
+    {!voiceCall && pickupAlerts.render(() => showOrders())}
     {!voiceCall && showCatalogError && loading && slowCatalog && <Text accessibilityLiveRegion="polite" style={s.notice}>
       Still loading shops and products. This can take a minute after a period of inactivity.
     </Text>}
@@ -832,31 +844,20 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     {!voiceCall && checkingPayment && <Text accessibilityLiveRegion="polite" style={s.notice}>Checking payment status with Cashfree…</Text>}
     {!voiceCall && !!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
     {voiceCall ? <View style={s.fill}>{screen()}</View> : page === 'Map' ?
-      <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} onScroll={onContentScroll} /> :
-      <ScrollView key={page} contentContainerStyle={[s.content, !accountPage && {paddingBottom:150}]}
-        keyboardShouldPersistTaps="handled" onScroll={accountPage ? undefined : onContentScroll} scrollEventThrottle={100}
+      <View style={[s.fill, {marginBottom:NAV_HEIGHT}]}>
+        {loading && !shops.length ? <MapSkeleton/> : !shops.length && catalogError ? null :
+          <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop}/>}
+      </View> :
+      <ScrollView key={page === 'History' ? page + orderPage : page}
+        contentContainerStyle={[s.content, {paddingBottom:bottomSpace + 28}]}
+        keyboardShouldPersistTaps="handled" onScroll={autoHide ? bar.onScroll : undefined}
+        onScrollBeginDrag={autoHide ? bar.beginDrag : undefined} scrollEventThrottle={16}
         refreshControl={browsing || page === 'Basket' ? <RefreshControl refreshing={loading && products.length > 0}
           enabled={!busy} onRefresh={() => setRefresh(value => value + 1)} colors={[green]} /> : undefined}>
         {screen()}
       </ScrollView>}
-    {!voiceCall && page !== 'Login' && !accountPage && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
-      style={[m.aiDock, browsing && !!itemCount && m.aiAboveCart,
-        {opacity:chromeProgress, transform:[{translateY:chromeTranslate}]}]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={session ? 'Shop by voice' : 'Sign in to shop by voice'}
-        style={m.aiButton} onPress={() => session ? go('Voice') : login('Voice')}>
-        <Icon name="mic" color="#fff" size={21}/><Text style={m.aiLabel}>Speak</Text>
-      </Pressable>
-    </Animated.View>}
-    {!voiceCall && browsing && !!itemCount && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
-      style={{height:chromeHeight, opacity:chromeProgress, overflow:'hidden'}}>
-      <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
-        <Icon name="basket" color="#fff" />
-        <Text style={[s.fill, m.cartLabel]}>View basket · {itemCount}</Text>
-        <Text style={m.cartLabel}>{rupees(total)}</Text><Icon name="arrow" color="#fff" size={17} />
-      </Pressable>
-    </Animated.View>}
     </View>
-    {popup && <View style={m.overlay} onAccessibilityEscape={() => setPopup(undefined)}>
+    {popup && <View style={[m.overlay, {bottom:hasNav ? NAV_HEIGHT : 0}]} onAccessibilityEscape={() => setPopup(undefined)}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close popup" style={m.scrim} onPress={() => setPopup(undefined)}/>
       <ScrollView style={[m.menu, popup === 'profile' && m.profileMenu]} contentContainerStyle={m.menuContent}
         keyboardShouldPersistTaps="handled">
@@ -884,22 +885,27 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
             {pickupAlerts.notifications.map(item => <View key={item.id} style={m.notificationRow}>
               <Pressable accessibilityRole="button" style={s.fill} onPress={() => {
                 pickupAlerts.dismissNotification(item.id);
-                setOrderPage(0);
-                go('History');
+                showOrders();
               }}>
                 <Text style={s.label}>{item.body}</Text>
                 <Text style={m.notificationLink}>View orders</Text>
               </Pressable>
               <IconButton name="close" label="Dismiss notification" onPress={() => pickupAlerts.dismissNotification(item.id)}/>
             </View>)}
-            {!unread && <Button label="View orders" icon="box" secondary onPress={() => { setOrderPage(0); go('History'); }}/>}
+            {!unread && <Button label="View orders" icon="box" secondary onPress={() => showOrders()}/>}
           </>}
         </>}
       </ScrollView>
     </View>}
     </View>
-    {!voiceCall && page !== 'Login' && page !== 'Profile' && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
-      style={{height:navHeight, opacity:chromeProgress, overflow:'hidden'}}>
+    {hasNav && <Animated.View pointerEvents={bar.visible ? 'box-none' : 'none'}
+      importantForAccessibility={bar.visible ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!bar.visible}
+      style={[m.bottomBar, {opacity:bar.progress, transform:[{translateY}]}]}>
+      {!popup && showCart && <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
+        <Icon name="basket" color="#fff" />
+        <Text style={[s.fill, m.cartLabel]}>View basket · {itemCount}</Text>
+        <Text style={m.cartLabel}>{rupees(total)}</Text><Icon name="arrow" color="#fff" size={17} />
+      </Pressable>}
       <View style={m.nav}>
         {nav.map(([tab, icon]) => {
           const current = tab === page;
@@ -942,15 +948,14 @@ const m = StyleSheet.create({
     borderColor:'#EDF1ED', paddingVertical:8},
   notificationLink: {color:green, fontWeight:'700', fontSize:12, marginTop:4},
   shopHeader: {flexDirection:'row', alignItems:'center', gap:10, paddingVertical:3},
-  aiDock: {position:'absolute', right:16, bottom:14, zIndex:8, elevation:8},
-  aiAboveCart: {bottom:81},
-  aiButton: {height:52, minWidth:112, paddingHorizontal:16, borderRadius:27, backgroundColor:green,
-    flexDirection:'row', alignItems:'center', justifyContent:'center', gap:8, borderWidth:2, borderColor:'#fff'},
-  aiLabel: {color:'#fff', fontWeight:'800', fontSize:15},
+  bottomBar: {position:'absolute', left:0, right:0, bottom:0, zIndex:8},
+  aiButton: {minHeight:44, minWidth:44, paddingHorizontal:12, borderRadius:22, backgroundColor:green,
+    flexDirection:'row', alignItems:'center', justifyContent:'center', gap:6},
+  aiLabel: {color:'#fff', fontWeight:'800', fontSize:14},
   cartBar: { marginHorizontal:15, marginVertical:7, backgroundColor:green, paddingHorizontal:18,
-    minHeight:54, flexDirection:'row', alignItems:'center', gap:10, borderRadius:17 },
+    minHeight:CART_HEIGHT - 14, flexDirection:'row', alignItems:'center', gap:10, borderRadius:17 },
   cartLabel: { color:'#fff', fontSize:16, fontWeight:'700' },
-  nav: {height:64, flexDirection:'row', borderTopWidth:1, borderColor:'#E3EAE3', backgroundColor:'white',
+  nav: {height:NAV_HEIGHT, flexDirection:'row', borderTopWidth:1, borderColor:'#E3EAE3', backgroundColor:'white',
     paddingHorizontal:3, paddingVertical:3},
   tab: { flex:1, alignItems:'center', justifyContent:'center', gap:3 },
   tabIcon: { width:38, height:28, alignItems:'center', justifyContent:'center', borderRadius:16 },

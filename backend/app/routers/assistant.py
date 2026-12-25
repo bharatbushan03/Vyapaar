@@ -352,7 +352,7 @@ def search_batch(payload: BatchSearch, db: Session = Depends(get_db), account: A
         if terms is None:
             continue
         candidates = catalog_search.candidates(terms, payload.shop_id)
-        source = [product for product in products if candidates is None or product.id in candidates]
+        source = products if candidates is None else [product for product in products if product.id in candidates]
         matches = ranked_offers(source, request, terms, nearby, amounts)
         if not matches and candidates is not None:
             source = products
@@ -368,8 +368,8 @@ def search_batch(payload: BatchSearch, db: Session = Depends(get_db), account: A
                 shops_with_offers,
                 key=lambda shop_id: (
                     -sum(shop_id in matches for matches in options.values()),
-                    nearby[shop_id][0] if nearby[shop_id][0] is not None else math.inf,
                     sum(matches[shop_id][0][0] for matches in options.values() if shop_id in matches),
+                    nearby[shop_id][0] if nearby[shop_id][0] is not None else math.inf,
                     shop_id,
                 ),
             )
@@ -389,7 +389,7 @@ def search_batch(payload: BatchSearch, db: Session = Depends(get_db), account: A
             continue
         source = sources.get(index, products)
         matches = ranked_offers(source, request, terms, nearby, reserved)
-        if not matches and index in sources:
+        if selected_shop not in matches and source is not products:
             matches = ranked_offers(products, request, terms, nearby, reserved)
         selected = matches.get(selected_shop)
         if selected is None:

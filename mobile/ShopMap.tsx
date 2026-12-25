@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Linking, NativeScrollEvent, NativeSyntheticEvent, PanResponder, Pressable, ScrollView,
+import { Animated, Image, Linking, PanResponder, Pressable, ScrollView,
   StyleSheet, Text, View } from 'react-native';
 import type { Shop } from './api';
 import { nearestShops, shopDistance, shopLocation, type Point } from './shopLocations';
@@ -98,9 +98,8 @@ function StreetMap({ shops, selected, customer, radiusKm, onSelect }: {
   </View>;
 }
 
-export function ShopMap({ shops, shopId, availability, onChoose, onScroll }: {
+export function ShopMap({ shops, shopId, availability, onChoose }: {
   shops: Shop[]; shopId?: number; availability: Record<number, number>; onChoose: (id: number) => void;
-  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const [id, setId] = useState(shopId);
   const [customer, setCustomer] = useState<Point>();
@@ -128,7 +127,7 @@ export function ShopMap({ shops, shopId, availability, onChoose, onScroll }: {
     <StreetMap key={selected.id} shops={nearby} selected={selected} customer={customer} radiusKm={radiusKm}
       onSelect={shop => setId(shop.id)} />
     {locationUnavailable && <Text style={s.notice}>Your location is unavailable. Showing shops around the selected pickup point.</Text>}
-    <ScrollView style={m.list} contentContainerStyle={{gap:8}} onScroll={onScroll} scrollEventThrottle={100}>
+    <ScrollView style={m.list} contentContainerStyle={{gap:8}}>
       {nearby.map((shop, index) => {
         const active = shop.id === selected.id;
         const point = shopLocation(shop);
