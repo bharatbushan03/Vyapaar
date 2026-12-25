@@ -297,7 +297,7 @@ export default function Shopkeeper({active}: {active: boolean}) {
   </ScrollView>;
 
   return <>
-    {pickupAlerts(id => {
+    {pickupAlerts.render(id => {
       if (busy) return;
       if (shopId !== id) {
         setShopId(id); setProducts([]); setAccount(undefined); resetCapture();

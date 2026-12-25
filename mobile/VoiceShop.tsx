@@ -3,23 +3,24 @@ import {ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View}
 import {api, ApiError, CatalogProduct, errorMessage, rupees, Shop} from './api';
 import {assistant, useVoice} from './Assistant';
 import {productPicture} from './catalog';
-import {catalogOffer, missingSearchRoute, type Offer} from './productSearch';
+import {catalogOffer, missingSearchRoute, splitShoppingRequest, validateOfferBatch, type BatchSearchResult, type Offer} from './productSearch';
 import type {Basket} from './Products';
-import {shoppingCommand} from './voiceCommands';
+import {batchBasketActions, hasBatchActionIntent, normalize, shoppingCommand, type BatchBasketAction} from './voiceCommands';
 import {fill, Language, phrases} from './voiceLanguage';
 import {Button, Field, green, Icon, styles as s} from './ui';
 
 export type {Offer} from './productSearch';
+export type BasketChange = {offer: Offer; action: 'add' | 'remove'};
 type ConversationMessage = {id: number; speaker: 'you' | 'assistant'; text: string};
 type Props = {
-  token: string; shop?: Shop; basket: Basket; onAdd: (offer: Offer) => void;
+  token: string; shop?: Shop; basket: Basket; onChangeBasket: (changes: BasketChange[]) => boolean;
   language?: Language; onLanguage: (language: Language) => void;
   onCheckout: () => void; onClose: () => void; onExpired: () => void;
 };
 
-export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onExpired, language, onLanguage}: Props) {
+export function VoiceShop({token, shop, basket, onChangeBasket, onCheckout, onClose, onExpired, language, onLanguage}: Props) {
   const copy = phrases[language ?? 'en-IN'];
-  const [offer, setOffer] = useState<Offer>();
+  const [results, setResults] = useState<BatchSearchResult[]>([]);
   const [request, setRequest] = useState('');
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [working, setWorking] = useState('');
@@ -60,6 +61,122 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
     setMessages(previous => [...previous, {id:++messageId.current, speaker, text}]);
   }
 
+  function batchSummary(batch: BatchSearchResult[], locale: Language) {
+    const t = phrases[locale];
+    const found = batch.filter(item => item.offer);
+    if (!found.length) return t.missing;
+    const listed = batch.map((item, index) => {
+      if (!item.offer) return `${index + 1}. ${item.requested}: ${t.missing}`;
+      const {product, quantity} = item.offer;
+      const amount = quantity === 1 ? `${product.name} (${product.unit})` : `${quantity} ${product.unit} ${product.name}`;
+      return `${index + 1}. ${amount}, ${rupees(quantity * product.price)}`;
+    });
+    const shopName = found[0].offer?.shop_name;
+    return fill(t.batchPrompt, {items:`${listed.join('; ')}${shopName ? ' · ' + shopName : ''}`});
+  }
+
+  async function searchBatch(texts: string[], locale: Language) {
+    const t = phrases[locale];
+    function ask(body: string) {
+      addMessage('assistant', body);
+      void announce(body, locale);
+    }
+    const controller = new AbortController();
+    search.current = controller;
+    const {signal} = controller;
+    setWorking(t.thinking);
+    try {
+      const {latitude, longitude} = await assistant.locate();
+      if (signal.aborted) return;
+      const items = Object.entries(basket).filter(([, amount]) => amount > 0);
+      const hasBasket = items.length > 0;
+      const basketShop = hasBasket ? shop?.id : undefined;
+      if (hasBasket && !basketShop) throw new Error('Check the shop in your basket and try again.');
+      let response: unknown;
+      try {
+        response = await api<unknown>('/assistant/search-batch', {method:'POST', signal, body: JSON.stringify({
+          items:texts, latitude, longitude, shop_id:basketShop,
+          basket:items.map(([id, quantity]) => ({product_id:Number(id), quantity})),
+        })}, token);
+      } catch (failure) {
+        if (signal.aborted || !(failure instanceof ApiError) || !missingSearchRoute(failure.status, failure.message)) throw failure;
+        const account = await api<{role:string}>('/auth/me', {signal}, token);
+        if (account.role !== 'customer') { onExpired(); return; }
+        const shops = await api<Shop[]>('/storefront/shops', {signal});
+        const productCache = new Map<number, Promise<CatalogProduct[]>>();
+        const products = (id: number) => {
+          let list = productCache.get(id);
+          if (!list) {
+            list = api<CatalogProduct[]>(`/storefront/shops/${id}/products`, {signal});
+            productCache.set(id, list);
+          }
+          return list;
+        };
+        const offers = await Promise.all(texts.map(text =>
+          catalogOffer(text, {latitude, longitude}, shops, basket, basketShop, products)));
+        let selectedShop = basketShop;
+        if (!selectedShop) {
+          const counts = new Map<number, number>();
+          for (const offer of offers) if (offer) counts.set(offer.shop_id, (counts.get(offer.shop_id) ?? 0) + 1);
+          selectedShop = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+        }
+        response = {results:texts.map((requested, index) => {
+          const offer = offers[index];
+          return offer && offer.shop_id === selectedShop
+            ? {requested, status:'found', offer}
+            : {requested, status:'missing', offer:null};
+        })};
+      }
+      if (signal.aborted) return;
+      const batch = validateOfferBatch(response);
+      setResults(batch.results);
+      ask(batchSummary(batch.results, locale));
+    } catch (failure) {
+      if (signal.aborted) return;
+      if (failure instanceof ApiError && failure.status === 401) { onExpired(); return; }
+      const detail = errorMessage(failure);
+      const body = locale === 'en-IN' && detail !== 'Not Found' ? detail : t.retry;
+      addMessage('assistant', body);
+      void announce(t.retry, locale);
+    } finally {
+      if (!signal.aborted && search.current === controller) {
+        search.current = null;
+        setWorking('');
+      }
+    }
+  }
+
+  function applyBatchActions(actions: BatchBasketAction[], locale: Language) {
+    const t = phrases[locale];
+    const changes: BasketChange[] = actions.flatMap(({offer, action}) =>
+      action === 'skip' ? [] : [{offer, action}]);
+    if (changes.length && !onChangeBasket(changes)) return false;
+    const updates = actions.map(({offer, action}) => action === 'add'
+      ? fill(t.added, {item:offer.product.name})
+      : action === 'remove' ? fill(t.removed, {item:offer.product.name}) : '');
+    const message = updates.filter(Boolean).join(' ') || t.skipped;
+    addMessage('assistant', message);
+    void announce(message, locale);
+    return true;
+  }
+
+  function respondToBatch(text: string, locale: Language, ask: (message: string) => void) {
+    const t = phrases[locale];
+    const action = batchBasketActions(text, results);
+    if (action !== undefined) {
+      if (!applyBatchActions(action, locale)) ask(t.retry);
+      return true;
+    }
+    const yesNo = shoppingCommand(text, 'confirm', false);
+    if (yesNo === 'add') {
+      const all = results.flatMap(result => result.offer ? [{offer:result.offer, action:'add' as const}] : []);
+      if (!applyBatchActions(all, locale)) ask(t.retry);
+      return true;
+    }
+    if (yesNo === 'skip') { ask(t.skipped); return true; }
+    return false;
+  }
+
   async function respond(raw: string, detected?: Language) {
     const text = raw.trim();
     if (!text || search.current) return;
@@ -72,65 +189,30 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
     voice.stop();
     addMessage('you', text);
     setRequest('');
-    const command = shoppingCommand(text, offer ? 'confirm' : hasBasket ? 'more' : 'search', hasBasket);
-    if (command === 'add' && offer) {
-      setOffer(undefined);
-      onAdd(offer);
-      ask(fill(t.added, {item:offer.product.name}) + ' ' + t.more);
+    const hasBasket = Object.values(basket).some(amount => amount > 0);
+    if (results.length && respondToBatch(text, locale, ask)) return;
+    if (results.length && hasBatchActionIntent(text)) { ask(t.batchHelp); return; }
+    if (results.length && /\b(?:this|that) (?:item|one)\b/.test(normalize(text))) { ask(t.batchHelp); return; }
+    if (hasBasket && shoppingCommand(text, 'more', true) === 'checkout') { onCheckout(); return; }
+    if (results.length && shoppingCommand(text, 'search', hasBasket) !== 'search') {
+      ask(t.batchHelp);
       return;
     }
-    if (command === 'skip') {
-      setOffer(undefined);
-      ask(t.skipped + ' ' + (hasBasket ? t.more : t.intro));
-      return;
-    }
-    if (command === 'clarify') { ask(t.clarify); return; }
+    const command = shoppingCommand(text, hasBasket ? 'more' : 'search', hasBasket);
     if (command === 'checkout') { onCheckout(); return; }
+    if (command === 'clarify') { ask(t.clarify); return; }
     if (command === 'prompt') { ask(t.intro); return; }
-    const controller = new AbortController();
-    search.current = controller;
-    const {signal} = controller;
-    setWorking(t.thinking);
-    try {
-      const {latitude, longitude} = await assistant.locate();
-      if (signal.aborted) return;
-      if (hasBasket && !shop) throw new Error('Check the shop in your basket and try again.');
-      const basketShop = hasBasket ? shop?.id : undefined;
-      let result: Offer | undefined;
-      try {
-        result = await api<Offer>('/assistant/search', {method:'POST', signal, body: JSON.stringify({
-          text, latitude, longitude, shop_id:basketShop,
-          basket:items.map(([id, quantity]) => ({product_id:Number(id), quantity})),
-        })}, token);
-      } catch (failure) {
-        if (signal.aborted || !(failure instanceof ApiError) || !missingSearchRoute(failure.status, failure.message)) throw failure;
-        const account = await api<{role:string}>('/auth/me', {signal}, token);
-        if (account.role !== 'customer') { onExpired(); return; }
-        const shops = await api<Shop[]>('/storefront/shops', {signal});
-        result = await catalogOffer(text, {latitude, longitude}, shops, basket, basketShop,
-          id => api<CatalogProduct[]>(`/storefront/shops/${id}/products`, {signal}));
-      }
-      if (signal.aborted) return;
-      if (!result) { ask(t.missing); return; }
-      const {product, quantity} = result;
-      if (items.length >= 25 && !basket[product.id]) throw new Error('Your basket holds 25 different items. Review it to continue.');
-      setOffer(result);
-      const amount = quantity === 1 ? product.name : `${quantity} × ${product.name}`;
-      ask(fill(t.offer, {shop:result.shop_name, item:amount, price:rupees(quantity * product.price)}));
-    } catch (failure) {
-      if (signal.aborted) return;
-      if (failure instanceof ApiError && failure.status === 401) { onExpired(); return; }
-      const noStock = failure instanceof ApiError && failure.status === 404 && failure.message.startsWith('No in-stock');
-      if (noStock) ask(t.missing);
-      else {
-        const detail = errorMessage(failure);
-        const body = locale === 'en-IN' && detail !== 'Not Found' ? detail : t.retry;
-        addMessage('assistant', body);
-        void announce(t.retry, locale);
-      }
-    } finally {
-      if (!signal.aborted) { search.current = null; setWorking(''); }
-    }
+    setResults([]);
+    void searchBatch(splitShoppingRequest(text), locale);
+  }
+
+  function changeOffer(offer: Offer, action: BasketChange['action'], locale: Language) {
+    if (!onChangeBasket([{offer, action}])) return;
+    const message = action === 'add'
+      ? fill(phrases[locale].added, {item:offer.product.name})
+      : fill(phrases[locale].removed, {item:offer.product.name});
+    addMessage('assistant', message);
+    void announce(message, locale);
   }
 
   function switchMode() {
@@ -196,22 +278,32 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
         <Text style={v.heardLabel}>{item.speaker === 'you' ? 'You' : 'Vyapaar AI'}</Text>
         <Text style={s.label} accessibilityLiveRegion={item.speaker === 'you' ? 'polite' : undefined}>{item.text}</Text>
       </View>)}
-      {offer && <View style={v.offer}>
-        <View style={s.row}>
-          <Image style={v.product} source={productPicture(offer.product)} />
-          <View style={s.fill}>
-            <Text style={s.label}>{offer.product.brand} {offer.product.name}</Text>
-            <Text style={s.muted}>{offer.product.unit} · {rupees(offer.product.price)} each</Text>
-            <Text style={s.muted}>{offer.distance_km === null ? 'Distance unknown · Check the pickup location before ordering' :
-              offer.distance_km < 0.05 ? 'Within 50 m' :
-              'About ' + (offer.distance_km < 1 ? Math.round(offer.distance_km * 1000) + ' m' : offer.distance_km.toFixed(1) + ' km') + ' away'}</Text>
+      {results.map((result,index) => {
+        const offer = result.offer;
+        return <View key={index + ':' + result.requested} style={v.offer}>
+        <Text style={s.muted}>Item {index + 1} · {result.requested}</Text>
+        {offer ? <>
+          <View style={s.row}>
+            <Image style={v.product} source={productPicture(offer.product)} />
+            <View style={s.fill}>
+              <Text style={s.label}>{offer.product.brand} {offer.product.name}</Text>
+              <Text style={s.muted}>{offer.quantity === 1 ? offer.product.unit : `${offer.quantity} × ${offer.product.unit}`} · {rupees(offer.product.price)} each</Text>
+              <Text style={s.muted}>From {offer.shop_name} · {rupees(offer.quantity * offer.product.price)} total</Text>
+              <Text style={s.muted}>{offer.distance_km === null ? 'Distance unknown · Check the pickup location before ordering' :
+                offer.distance_km < 0.05 ? 'Within 50 m' :
+                'About ' + (offer.distance_km < 1 ? Math.round(offer.distance_km * 1000) + ' m' : offer.distance_km.toFixed(1) + ' km') + ' away'}</Text>
+              {!!basket[offer.product.id] && <Text style={s.label}>In basket: {basket[offer.product.id]}</Text>}
+            </View>
           </View>
-        </View>
-        <View style={s.wrapRow}>
-          <Button label={copy.yes} icon="plus" disabled={!!working} onPress={() => void respond(copy.yes)}/>
-          <Button secondary label={copy.no} disabled={!!working} onPress={() => void respond(copy.no)}/>
-        </View>
-      </View>}
+          <View style={s.wrapRow}>
+            <Button label={copy.addItem} icon="plus" disabled={!!working}
+              onPress={() => changeOffer(offer, 'add', language ?? 'en-IN')} />
+            <Button secondary label={copy.removeItem} icon="minus" disabled={!!working || !basket[offer.product.id]}
+              onPress={() => changeOffer(offer, 'remove', language ?? 'en-IN')} />
+          </View>
+        </> : <Text style={s.muted}>{result.status === 'invalid' ? copy.retry : copy.missing}</Text>}
+      </View>;
+      })}
       {!!voice.error && <Text style={s.notice}>{voice.error}</Text>}
     </ScrollView>
 
@@ -222,7 +314,7 @@ export function VoiceShop({token, shop, basket, onAdd, onCheckout, onClose, onEx
       <Button label="Send" disabled={!!working || !request.trim()} onPress={() => void respond(request)} />
     </View>}
 
-    {!typing && hasBasket && !offer && !working && <Button label={copy.done + ' · ' + copy.checkout}
+    {!typing && hasBasket && !working && <Button label={copy.done + ' · ' + copy.checkout}
       icon="basket" onPress={() => void respond(copy.done)} />}
     <Pressable accessibilityRole="button" accessibilityLabel={typing ? 'Switch to voice' : 'Switch to text'}
       onPress={switchMode} style={v.mode}>

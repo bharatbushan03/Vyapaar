@@ -58,8 +58,8 @@ def run(directory: Path):
                 Product(shop_id=sold, name="Unverified Soap", price=1, verified=False, quantity=5),
                 Product(shop_id=near, name="Whole Milk", price=50, unit="ltr", verified=True, quantity=1.5),
                 Product(shop_id=near, name="Apple Juice", price=20, verified=True, quantity=3),
-                Product(shop_id=near, name="Potatoes", price=40, verified=True, quantity=10),
-                Product(shop_id=near, name="Aloo Bhujia", price=25, verified=True, quantity=10),
+                Product(shop_id=near, name="Aloo Bhujia", category="Snacks", price=15, verified=True, quantity=10),
+                Product(shop_id=far, name="Potatoes", category="Vegetables", unit="kg", price=40, verified=True, quantity=10),
             ])
 
         def register(name):
@@ -144,11 +144,46 @@ def run(directory: Path):
         assert result["product"]["name"] == "Bath Soap" and result["quantity"] == 1
         with patch.object(settings, "gemini_api_key", SecretStr("mock")), \
                 patch("app.routers.assistant.generate_json") as model:
-            for phrase in ("alu", "aloo"):
+            for phrase in ("potato", "potatoes", "search for potatoes", "I am searching for potatoes",
+                           "potatoe", "alu", "aloo", "मुझे आलू चाहिए", "મને બટાકા જોઈએ છે",
+                           "எனக்கு உருளைக்கிழங்கு வேண்டும்"):
                 potato = call("POST", route, buyer, dict(request, text=phrase))
-                assert potato["product"]["name"] == "Potatoes", phrase
+                assert potato["product"]["name"] == "Potatoes" and potato["shop_id"] == far, phrase
+            assert call("POST", route, buyer, dict(request, text="2 kg potatoes"))["quantity"] == 2
+            call("POST", route, buyer, dict(request, text="potatoes", shop_id=near), 404)
+            for phrase in ("aloo bhujia", "bhujia", "aloo bhujiya", "आलू भुजिया"):
+                snack = call("POST", route, buyer, dict(request, text=phrase))
+                assert snack["product"]["name"] == "Aloo Bhujia", phrase
+            with patch.object(catalog_search, "candidates", return_value={snack["product"]["id"]}):
+                assert call("POST", route, buyer, dict(request, text="aloo"))["shop_id"] == far
             assert call("POST", route, buyer, dict(request, text="मुझे साबुन चाहिए")) == result
             model.assert_not_called()
+        batch_route = "/assistant/search-batch"
+        batch = call("POST", batch_route, buyer, dict(pin, items=["soap", "milk", "2 kg potatoes"]))
+        assert [item["status"] for item in batch["results"]] == ["found", "found", "missing"]
+        assert all(item["offer"]["shop_id"] == near for item in batch["results"][:2])
+        call("POST", batch_route, buyer, dict(pin, items=[]), 422)
+        call("POST", batch_route, buyer, dict(pin, items=[" "]), 422)
+        call("POST", batch_route, buyer, dict(pin, items=["soap"] * 11), 422)
+        call("POST", batch_route, buyer, dict(pin, items=["soap"], basket=[
+            {"product_id":result["product"]["id"], "quantity":1},
+            {"product_id":result["product"]["id"], "quantity":1},
+        ]), 422)
+        with patch.object(settings, "gemini_api_key", SecretStr("mock")), \
+                patch("app.routers.assistant.generate_json") as model:
+            model.return_value = {"items":[
+                {"index":0, "item":"soap", "quantity":1, "unit":"count"},
+                {"index":1, "item":"milk", "quantity":1, "unit":"count"},
+            ]}
+            translated = call("POST", batch_route, buyer, dict(pin, items=["मुझे साबुन चाहिए", "मुझे दूध चाहिए"]))
+            assert [item["status"] for item in translated["results"]] == ["found", "found"]
+            model.assert_called_once()
+            model.return_value = {"items":[
+                {"index":0, "item":"soap", "quantity":1, "unit":"count"},
+                {"index":0, "item":"milk", "quantity":1, "unit":"count"},
+            ]}
+            invalid_model = call("POST", batch_route, buyer, dict(pin, items=["मुझे साबुन चाहिए", "मुझे दूध चाहिए"]))
+            assert [item["status"] for item in invalid_model["results"]] == ["invalid", "invalid"]
         for phrase in ("I need to buy a soap.", "I need to buy a saop", "sope", "soapp", "sop", "sopa", "soep",
                        "I neeed to by a saop", "I need a bar of soap"):
             assert call("POST", route, buyer, dict(request, text=phrase)) == result, phrase
@@ -191,12 +226,15 @@ def run(directory: Path):
         call("POST", route, buyer, dict(request, text="10 soap", basket=[line], shop_id=near), 404)
         call("POST", route, buyer, dict(request, shop_id=private), 404)
         call("POST", route, buyer, dict(request, shop_id=unpinned), 404)
+        translated = dict(request, text="मुझे सामान चाहिए")
         with patch.object(settings, "gemini_api_key", "mock"), patch("app.routers.assistant.generate_json") as model:
             model.return_value = {"item": "soap", "price": 1, "shop_id": private, "payment": "online"}
-            assert call("POST", route, buyer, request) == result
-            assert model.call_args.args[1] == [{"text": request["text"]}]
+            assert call("POST", route, buyer, translated) == result
+            assert model.call_args.args[1] == [{"text": translated["text"]}]
             model.side_effect = RuntimeError()
-            assert call("POST", route, buyer, request) == result
+            # Without translation, an unspecified product must not default to the previous offer.
+            call("POST", route, buyer, translated, 404)
+            assert call("POST", route, buyer, dict(request, text="मुझे साबुन चाहिए")) == result
 
         feed = "/pickup/updates"
         assert call("GET", feed, seller) == []

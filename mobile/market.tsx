@@ -1,30 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Pressable, useWindowDimensions,
-  RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, BackHandler, Easing, Image, Keyboard, Linking, Pressable,
+  NativeScrollEvent, NativeSyntheticEvent, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { v4 as randomUUID } from 'uuid';
 import { api, ApiError, CatalogProduct, errorMessage, Order, orderStatus, paymentLabel, rupees, Session, Shop } from './api';
 import { Brand, Button, Icon, IconButton, Field, styles as s, green, ink, orange } from './ui';
 import { MobileSignIn } from './auth';
+import { Account, ProfileEditor, type Profile } from './Account';
 import { Basket, ListBuilder, Quantity, Shelves } from './Products';
 import { productPicture, shopOrder } from './catalog';
 import { ShopMap } from './ShopMap';
 import { shopLocation } from './shopLocations';
 import { assistant, clearStoredSession, enableNotifications, loadStoredSession, saveStoredSession, speak, usePickupAlerts } from './Assistant';
 import { Language, phrases } from './voiceLanguage';
-import { VoiceShop, type Offer } from './VoiceShop';
+import { VoiceShop, type BasketChange } from './VoiceShop';
 import { CFPaymentGatewayService } from 'react-native-cashfree-pg-sdk';
 import { CFEnvironment, CFSession, CFUPIIntentCheckoutPayment } from 'cashfree-pg-api-contract';
 
 const nav = [
-  ['Shop', 'home'], ['Map', 'map'], ['Saved', 'heart'], ['Basket', 'basket'], ['Orders', 'receipt'],
+  ['Shop', 'home'], ['Map', 'map'], ['Basket', 'basket'], ['History', 'receipt'], ['Account', 'user'],
 ] as const;
 type Tab = typeof nav[number][0];
-type Page = Tab | 'Login' | 'Account' | 'Receipt' | 'List' | 'Voice';
+type Page = Tab | 'Saved' | 'Login' | 'Receipt' | 'List' | 'Voice' | 'Profile';
+type Popup = 'profile' | 'notifications';
 const ORDER_PAGE = 20;
 
 export default function CustomerMarket({ active, onSeller }: { active: boolean; onSeller: () => void }) {
   const [page, setPage] = useState<Page>('Shop');
-  const [returnTo, setReturnTo] = useState<Tab | 'Voice'>('Shop');
+  const [returnTo, setReturnTo] = useState<Tab | 'Saved' | 'Voice'>('Shop');
   const [shops, setShops] = useState<Shop[]>([]);
   const [availability, setAvailability] = useState<Record<number, number>>({});
   const [shopId, setShopId] = useState<number>();
@@ -50,12 +52,20 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   const [catalogError, setCatalogError] = useState('');
   const [paymentMode, setPaymentMode] = useState('');
   const [phone, setPhone] = useState('');
-  const [profile, setProfile] = useState({full_name:'', phone:'', address:'', city:'', complete:false});
+  const [profile, setProfile] = useState<Profile>();
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileRevision, setProfileRevision] = useState(0);
+  const [afterEdit, setAfterEdit] = useState<Tab | 'Saved'>('Account');
+  const restoreRequest = useRef<AbortController | null>(null);
+  const profileSave = useRef<AbortController | null>(null);
   const requestId = useRef('');
   const busyRef = useRef(false);
+  const lastScrollY = useRef(0);
+  const chromeVisibleRef = useRef(true);
+  const chromeProgress = useRef(new Animated.Value(1)).current;
   const returningFromPayment = useRef<string | undefined>(undefined);
-  const { width, fontScale } = useWindowDimensions();
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const [popup, setPopup] = useState<Popup>();
   const selected = shops.find(shop => shop.id === shopId);
   const lines = products.filter(product => basket[product.id] > 0);
   const itemCount = lines.length;
@@ -66,46 +76,47 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     && (payOnline || paymentMode === 'Pay on collection');
   const pickupAlerts = usePickupAlerts('customer', session?.access_token,
     () => setOrderRevision(value => value + 1),
-    () => { endSession(false); login('Orders'); }, false, receipt?.id);
+    () => { endSession(false); login('History'); }, false, receipt?.id);
 
   useEffect(() => {
     if (page !== 'Voice' && !Object.values(basket).some(amount => amount > 0)) setLanguage(undefined);
   }, [basket, page]);
 
   useEffect(() => {
-    let disposed = false;
+    const controller = new AbortController();
+    restoreRequest.current = controller;
+    const {signal} = controller;
     async function restore() {
       try {
         const saved = await loadStoredSession('customer');
-        if (disposed) return;
+        if (signal.aborted) return;
         setSessionReady(true);
         if (!saved) return;
         setSession(saved);
         try {
-          const account = await api<Session['account']>('/auth/me', {}, saved.access_token);
-          if (disposed) return;
+          const account = await api<Session['account']>('/auth/me', {signal}, saved.access_token);
+          if (signal.aborted) return;
           if (account.role !== 'customer') throw new ApiError('Customer account required.', 403);
           const restored = {...saved, account};
           setSession(restored);
           await saveStoredSession('customer', restored);
         } catch (failure) {
-          if (disposed) return;
+          if (signal.aborted) return;
           if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
-            setSession(undefined);
-            await clearStoredSession('customer');
+            endSession(false);
           } else {
             setError('Could not verify your saved sign-in. Check your connection and try again.');
           }
         }
       } catch (failure) {
-        if (!disposed) {
+        if (!signal.aborted) {
           setError(errorMessage(failure));
           setSessionReady(true);
         }
       }
     }
     void restore();
-    return () => { disposed = true; };
+    return () => { controller.abort(); profileSave.current?.abort(); };
   }, []);
 
   useEffect(() => {
@@ -118,16 +129,19 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     if (!session) return;
     const controller = new AbortController();
     setProfileLoading(true);
-    api<typeof profile>('/auth/profile', {signal:controller.signal}, session.access_token)
+    api<Profile>('/auth/profile', {signal:controller.signal}, session.access_token)
       .then(data => {
         if (controller.signal.aborted) return;
         setProfile(data);
-        if (!data.complete && returnTo !== 'Voice') setPage('Account');
+        if (!data.complete && returnTo !== 'Voice' && !profileRevision) {
+          setAfterEdit(returnTo);
+          setPage(current => current === returnTo ? 'Profile' : current);
+        }
       })
-      .catch(failure => { if (!controller.signal.aborted) setError(errorMessage(failure)); })
+      .catch(failure => { if (!controller.signal.aborted) profileError(failure); })
       .finally(() => { if (!controller.signal.aborted) setProfileLoading(false); });
     return () => controller.abort();
-  }, [session]);
+  }, [session?.access_token, profileRevision]);
 
   useEffect(() => {
     if (!session) return;
@@ -137,33 +151,101 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       setCheckingPayment(true);
       void api<Order>(`/payments/orders/${id}/refresh`, {method:'POST'}, session.access_token)
         .then(updatePaymentOrder)
-        .catch(() => setError('Could not check payment. Open Orders to check the existing payment.'))
+        .catch(() => setError('Could not check payment. Open order history to check the existing payment.'))
         .finally(() => setCheckingPayment(false));
     };
     CFPaymentGatewayService.setCallback({onVerify:verify, onError:(_error, id) => verify(id)});
     return () => CFPaymentGatewayService.removeCallback();
   }, [session]);
 
-  async function saveProfile() {
-    if (!session || busy) return;
+  function profileError(failure: unknown) {
+    if (failure instanceof ApiError && failure.status === 401) {
+      endSession(false);
+      setReturnTo('Account');
+      setPage('Login');
+    }
+    setError(errorMessage(failure));
+  }
+
+  async function saveProfile(draft: Profile) {
+    if (!session || busy || busyRef.current) return;
+    const controller = new AbortController();
+    profileSave.current = controller;
+    busyRef.current = true;
     setBusy(true);
     setError('');
     try {
-      const data = await api<typeof profile>('/auth/profile', {method:'PUT', body:JSON.stringify(profile)}, session.access_token);
+      const {full_name, phone, address, city} = draft;
+      const data = await api<Profile>('/auth/profile', {method:'PUT', signal:controller.signal,
+        body:JSON.stringify({full_name, phone, address, city})}, session.access_token);
+      if (controller.signal.aborted) return;
+      // A slow startup check must not overwrite a newly saved name.
+      restoreRequest.current?.abort();
       setProfile(data);
-      setSession(current => current ? {...current, account:{...current.account, full_name:data.full_name}} : current);
-      go(returnTo);
-    } catch (failure) { setError(errorMessage(failure)); }
-    finally { setBusy(false); }
+      const updated = {...session, account:{...session.account, full_name:data.full_name}};
+      setSession(updated);
+      void saveStoredSession('customer', updated).catch(failure => setError(errorMessage(failure)));
+      busyRef.current = false;
+      go(afterEdit);
+    } catch (failure) { if (!controller.signal.aborted) profileError(failure); }
+    finally { profileSave.current = null; busyRef.current = false; setBusy(false); }
+  }
+
+  function togglePopup(next: Popup) {
+    Keyboard.dismiss();
+    transitionChrome(true);
+    setPopup(current => current === next ? undefined : next);
+  }
+
+  useEffect(() => { setPopup(undefined); }, [page, active, session?.access_token]);
+
+  useEffect(() => {
+    if (!popup) return;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active') setPopup(undefined);
+    });
+    return () => subscription.remove();
+  }, [popup]);
+
+  function openShopkeeper() {
+    setPopup(undefined);
+    onSeller();
+  }
+
+  function confirmSignOut() {
+    setPopup(undefined);
+    Alert.alert('Sign out?', 'Your basket and saved items will be cleared on this device.', [
+      {text:'Cancel', style:'cancel'}, {text:'Sign out', style:'destructive', onPress:() => endSession(true)},
+    ]);
   }
 
   function go(target: Page) {
+    setPopup(undefined);
     if (busyRef.current) return;
     setError('');
+    lastScrollY.current = 0;
+    transitionChrome(true);
     setPage(target);
   }
 
-  function login(back: Tab | 'Voice') {
+  function transitionChrome(visible: boolean) {
+    if (chromeVisibleRef.current === visible) return;
+    chromeVisibleRef.current = visible;
+    setChromeVisible(visible);
+    Animated.timing(chromeProgress, {
+      toValue:visible ? 1 : 0, duration:480, easing:Easing.inOut(Easing.ease), useNativeDriver:false,
+    }).start();
+  }
+
+  function onContentScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const offset = event.nativeEvent.contentOffset.y;
+    const delta = offset - lastScrollY.current;
+    if (offset < 12 || delta < -10) transitionChrome(true);
+    else if (delta > 10) transitionChrome(false);
+    lastScrollY.current = offset;
+  }
+
+  function login(back: Tab | 'Saved' | 'Voice') {
     if (!sessionReady) {
       setError('Checking for a saved sign-in. Please try again in a moment.');
       return;
@@ -173,6 +255,9 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   function endSession(explicit: boolean) {
+    setPopup(undefined);
+    restoreRequest.current?.abort();
+    profileSave.current?.abort();
     void clearStoredSession('customer').catch(failure => setError(errorMessage(failure)));
     if (session) {
       if (explicit) void api('/auth/logout', { method:'POST' }, session.access_token).catch(() => undefined);
@@ -182,7 +267,8 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     }
     setSession(undefined);
     setLanguage(undefined);
-    setProfile({full_name:'', phone:'', address:'', city:'', complete:false});
+    setProfile(undefined);
+    setProfileRevision(0);
     setProfileLoading(false);
     setCheckingPayment(false);
     setOrders([]);
@@ -196,13 +282,15 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }
 
   useEffect(() => {
-    if (!active || page === 'Shop') return;
+    if (!active || (page === 'Shop' && !popup)) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      go(page === 'Login' && returnTo !== 'Orders' && returnTo !== 'Voice' ? returnTo : 'Shop');
+      if (popup) setPopup(undefined);
+      else if (page === 'Profile') go('Account');
+      else go(page === 'Login' && returnTo !== 'History' && returnTo !== 'Voice' ? returnTo : 'Shop');
       return true;
     });
     return () => back.remove();
-  }, [page, active, returnTo]);
+  }, [page, active, returnTo, popup]);
 
   function changeShop(id: number) {
     if (id === shopId) { go('Shop'); return; }
@@ -302,14 +390,14 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       setCheckingPayment(true);
       void api<Order>(`/payments/orders/${id}/refresh`, { method:'POST', signal:controller.signal }, session.access_token)
         .then(order => { if (!controller.signal.aborted) updatePaymentOrder(order); })
-        .catch(() => { if (!controller.signal.aborted) setError('Payment status could not be checked. Open Orders and check the existing payment before trying again.'); })
+        .catch(() => { if (!controller.signal.aborted) setError('Payment status could not be checked. Open order history and check the existing payment before trying again.'); })
         .finally(() => { if (!controller.signal.aborted) setCheckingPayment(false); });
     });
     return () => { controller.abort(); subscription.remove(); };
   }, [session]);
 
   useEffect(() => {
-    if (page !== 'Orders' || !session || busy || !active) return;
+    if (page !== 'History' || !session || busy || !active) return;
     const controller = new AbortController();
     setOrdersLoading(true);
     api<Order[]>(`/storefront/me/orders?offset=${orderPage * ORDER_PAGE}&limit=${ORDER_PAGE + 1}`,
@@ -326,7 +414,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   }, [page, session, orderRevision, orderPage, busy, active]);
 
   useEffect(() => {
-    if (page !== 'Orders' || !active || !session || !orders.some(order =>
+    if (page !== 'History' || !active || !session || !orders.some(order =>
       ['placed', 'ready', 'awaiting_payment'].includes(order.status))) return;
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') setOrderRevision(value => value + 1);
@@ -345,15 +433,50 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     setBasket(items => ({ ...items, [productId]: Math.max(0, Math.min(99, (items[productId] ?? 0) + delta)) }));
   }
 
-  function addVoiceItem(offer: Offer) {
-    const {product, shop_id, quantity} = offer;
+  function changeVoiceBasket(changes: BasketChange[]) {
+    if (busyRef.current) return false;
+    const next = {...basket};
+    let nextShopId = Object.values(next).some(quantity => quantity > 0) ? shopId : undefined;
+    for (const {offer, action} of changes) {
+      const {product, shop_id, quantity} = offer;
+      if (action === 'add') {
+        if (Object.values(next).some(amount => amount > 0) && nextShopId !== shop_id) {
+          setError('A basket can contain items from only one shop.');
+          return false;
+        }
+        nextShopId = shop_id;
+        const amount = (next[product.id] ?? 0) + quantity;
+        if (amount > 99) {
+          setError('The limit is 99 per product. Check ' + product.name + '.');
+          return false;
+        }
+        next[product.id] = amount;
+      } else {
+        next[product.id] = Math.max(0, (next[product.id] ?? 0) - quantity);
+      }
+    }
+    if (Object.values(next).filter(Boolean).length > 25) {
+      setError('A basket supports up to 25 different products.');
+      return false;
+    }
     setPaymentMode('');
     requestId.current = '';
-    setShopId(shop_id);
-    setBasket(current => ({...current, [product.id]:(current[product.id] ?? 0) + quantity}));
-    setProducts(current => [...(shop_id === shopId ? current.filter(item => item.id !== product.id) : []), product].sort(shopOrder));
-    setLoading(true);
-    setRefresh(value => value + 1);
+    setError('');
+    setShopId(nextShopId);
+    setBasket(next);
+    const added = changes.filter(change => change.action === 'add');
+    if (added.length) {
+      setProducts(current => {
+        const selectedShop = added[0].offer.shop_id;
+        const products = selectedShop === shopId ? current : [];
+        const byId = new Map(products.map(product => [product.id, product]));
+        for (const change of added) byId.set(change.offer.product.id, change.offer.product);
+        return [...byId.values()].sort(shopOrder);
+      });
+      setLoading(true);
+      setRefresh(value => value + 1);
+    }
+    return true;
   }
 
   function addList(items: CatalogProduct[], quantities: Basket = {}) {
@@ -416,7 +539,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
 
   function handlePaymentError(failure: unknown) {
     if (failure instanceof ApiError && failure.status === 401) {
-      setReturnTo(page === 'Basket' ? 'Basket' : 'Orders');
+      setReturnTo(page === 'Basket' ? 'Basket' : 'History');
       endSession(false);
       setPage('Login');
     }
@@ -518,8 +641,8 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
   function ordersView() {
     return <>
       <View style={s.row}>
-        <Text style={s.title}>My orders</Text>
-        <IconButton name="refresh" label="Refresh orders" disabled={ordersLoading || busy}
+        <Text style={s.title}>Order history</Text>
+        <IconButton name="refresh" label="Refresh order history" disabled={ordersLoading || busy}
           onPress={() => setOrderRevision(value => value + 1)} />
       </View>
       {ordersLoading && <ActivityIndicator color={green} />}
@@ -572,12 +695,12 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
           {session && <Text style={s.muted}>Pickup name · {session.account.full_name}</Text>}
           <Text style={s.label}>{copy.checkout}</Text>
           {(selected?.online_payments ? ['Pay on collection','Pay online'] : ['Pay on collection']).map(mode =>
-            <Pressable key={mode} accessibilityRole="radio" accessibilityState={{checked:paymentMode === mode}}
+            <Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:paymentMode === mode}}
               disabled={busy} style={[s.inline,m.payment, paymentMode === mode && m.chosen]}
               onPress={() => {
-                if (mode === paymentMode || busyRef.current) return;
-                setPaymentMode(mode); requestId.current = ''; setError('');
-                if (!phone && /^[6-9][0-9]{9}$/.test(profile.phone)) setPhone(profile.phone);
+                if (busyRef.current) return;
+                setPaymentMode(current => current === mode ? '' : mode); requestId.current = ''; setError('');
+                if (!phone && profile && /^[6-9][0-9]{9}$/.test(profile.phone)) setPhone(profile.phone);
               }}>
               <View style={[m.radio, paymentMode === mode && s.active]}>
                 {paymentMode === mode && <Icon name="check" size={15} color="#fff"/>}
@@ -598,30 +721,13 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
 
   function browse(savedOnly: boolean) {
     return <>
-      {savedOnly ? <Text style={s.title}>Saved at this shop</Text> : <View style={m.hero}>
-        <Image source={require('./assets/market.png')} style={[StyleSheet.absoluteFill, {width:'100%',height:'100%'}]} />
-        <View style={m.shade}>
-          <View style={s.inline}>
-            <Icon name="pin" color={orange} size={15} />
-            <Text style={m.city}>{selected ? 'PICKUP IN ' + selected.city.toUpperCase() : 'LOCAL PICKUP'}</Text>
-          </View>
-          <Text style={m.shopName} numberOfLines={3}>{selected?.name || 'Choose your market'}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Choose shop on map" onPress={() => go('Map')}
-            style={({pressed}) => [m.mapButton, pressed && s.pressed]}>
-            <Text style={s.label}>Change shop</Text><Icon name="arrow" size={16} color={ink}/>
-          </Pressable>
-        </View>
-      </View>}
-      {!savedOnly && <Pressable accessibilityRole="button" accessibilityLabel="Shop by voice"
-        style={({pressed}) => [s.row, m.voice, pressed && s.pressed]}
-        onPress={() => session ? go('Voice') : login('Voice')}>
-        <View style={m.mic}><Icon name="mic" color="#fff" size={23} /></View>
+      {savedOnly ? <Text style={s.title}>Saved at this shop</Text> : <View style={m.shopHeader}>
         <View style={s.fill}>
-          <Text style={s.subtitle}>Shop by voice</Text>
-          <Text style={s.muted}>{session ? 'Ask for an item near you' : 'Log in to find items nearby'}</Text>
+          <Text style={s.subtitle}>Shop groceries</Text>
+          <Text style={s.muted} numberOfLines={1}>{selected ? selected.name + ' · ' + selected.city : 'Choose a nearby pickup shop'}</Text>
         </View>
-        <Icon name="arrow" size={19} />
-      </Pressable>}
+        <Button secondary label="Change shop" icon="map" onPress={() => go('Map')} />
+      </View>}
       {loading && <ActivityIndicator color={green} />}
       {!products.length && !loading && !catalogError && <View style={s.panel}>
         <Text style={s.subtitle}>{selected ? 'No products listed yet' : 'No pickup shops available'}</Text>
@@ -638,7 +744,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     switch (page) {
       case 'Voice': return active && session && <VoiceShop token={session.access_token} shop={selected} basket={basket}
         language={language} onLanguage={setLanguage}
-        onAdd={addVoiceItem} onClose={() => go('Shop')} onExpired={() => { endSession(false); login('Voice'); }}
+        onChangeBasket={changeVoiceBasket} onClose={() => go('Shop')} onExpired={() => { endSession(false); login('Voice'); }}
         onCheckout={() => { setPaymentMode(''); go('Basket'); }} />;
       case 'Login': return <>
         <MobileSignIn role="customer" onSignedIn={account => {
@@ -650,25 +756,29 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         }}/>
         <Button secondary label="Continue browsing" onPress={() => go('Shop')} />
       </>;
-      case 'Account': return <>
-        <Text style={s.title}>My profile</Text>
-        <View style={s.panel}>
-          <Text style={s.muted}>{profile.complete ? 'Update your contact details.' : 'Complete your profile to make pickup easier.'}</Text>
-          <Field label="Full name" value={profile.full_name} onChangeText={full_name => setProfile(p => ({...p, full_name}))} maxLength={100} />
-          <Field label="Contact number" keyboardType="phone-pad" value={profile.phone} onChangeText={phone => setProfile(p => ({...p, phone}))} maxLength={30} />
-          <Field label="Address" value={profile.address} onChangeText={address => setProfile(p => ({...p, address}))} maxLength={300} />
-          <Field label="City" value={profile.city} onChangeText={city => setProfile(p => ({...p, city}))} maxLength={100} />
-          <Button label={profileLoading || busy ? 'Please wait…' : 'Save profile'} disabled={profileLoading || busy} onPress={() => void saveProfile()} />
-          <Button label="My orders" icon="receipt" onPress={() => go('Orders')} />
-          <Button secondary label="Sign out" onPress={() => endSession(true)} />
-        </View>
-      </>;
+      case 'Account': return <Account name={session?.account.full_name} profile={profile}
+        loading={!sessionReady || profileLoading} shop={selected} unread={pickupAlerts.notifications.length}
+        savedCount={products.filter(product => saved.includes(product.id)).length}
+        basketCount={itemCount} total={total}
+        open={target => {
+          if (target === 'History') {
+            setOrderPage(0);
+            if (!session) { login('History'); return; }
+          }
+          go(target);
+        }}
+        retry={() => { setError(''); setProfileRevision(value => value + 1); }}
+        edit={() => { setAfterEdit('Account'); go('Profile'); }}
+        notifications={() => togglePopup('notifications')} seller={openShopkeeper}
+        signIn={() => login('Account')} signOut={confirmSignOut}/>;
+      case 'Profile': return profile && <ProfileEditor profile={profile} busy={busy}
+        onSave={saveProfile} cancel={() => go('Account')}/>;
       case 'List': return <ListBuilder products={products} onAdd={addList} />;
-      case 'Orders': return ordersView();
+      case 'History': return ordersView();
       case 'Receipt': return <>
         <Text style={s.title}>Order details</Text>
         {receipt && orderCard(receipt)}
-        <Button label="Track my orders" onPress={() => go('Orders')} />
+        <Button label="Track my orders" onPress={() => go('History')} />
       </>;
       case 'Basket': return basketView();
       case 'Shop': case 'Saved': return browse(page === 'Saved');
@@ -677,22 +787,41 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
 
   const browsing = page === 'Shop' || page === 'Saved';
   const voiceCall = page === 'Voice';
-  const showCatalogError = browsing || page === 'Basket' || page === 'Map';
+  const accountPage = page === 'Account' || page === 'Profile';
+  const showCatalogError = browsing || page === 'Basket' || page === 'Map' || page === 'List';
+  const unread = pickupAlerts.notifications.length;
+  const loginTarget = page === 'Basket' || page === 'Saved' || page === 'Map' || page === 'Account' ? page : 'Shop';
+  const chromeHeight = chromeProgress.interpolate({inputRange:[0,1], outputRange:[0,70]});
+  const navHeight = chromeProgress.interpolate({inputRange:[0,1], outputRange:[0,64]});
+  const chromeTranslate = chromeProgress.interpolate({inputRange:[0,1], outputRange:[34,0]});
   return <View style={s.fill}>
-    {!voiceCall && <View style={s.header}>
-      <Brand />
-      <View style={s.fill} />
-      <Pressable disabled={busy} accessibilityLabel="Shopkeeper" accessibilityRole="button" onPress={onSeller} style={m.seller}>
-        <Icon name="store" size={18}/>{width / fontScale >= 354 && <Text style={m.sellerText}>Shopkeeper</Text>}
-      </Pressable>
-      {page === 'Login' || page === 'Account'
-        ? <IconButton name="close" disabled={busy} label="Close" onPress={() => go(page === 'Login' && returnTo !== 'Orders' && returnTo !== 'Voice' ? returnTo : 'Shop')} />
-        : <Pressable accessibilityRole="button" disabled={busy} style={m.login}
-          onPress={() => session ? go('Account') : login(page === 'Basket' || page === 'Saved' || page === 'Map' ? page : 'Shop')}>
-          <Icon name="user" size={16} color="#fff" /><Text style={m.loginText}>{session ? 'Account' : 'Log in'}</Text>
-        </Pressable>}
-    </View>}
-    {!voiceCall && pickupAlerts(() => { setOrderPage(0); go('Orders'); })}
+    {!voiceCall && <Pressable accessible={false} style={s.header} onPress={() => setPopup(undefined)}>
+      {page === 'Profile' && <IconButton name="back" label="Back to account" disabled={busy} onPress={() => go('Account')}/>}
+      {accountPage ? <Text accessibilityRole="header" style={s.title}>
+        {page === 'Account' ? 'My account' : profile?.complete ? 'Edit profile' : 'Complete profile'}
+      </Text> : <Brand/>}
+      <View style={s.fill}/>
+      {page !== 'Profile' && <>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unread ? ', ' + unread + ' unread' : ''}`}
+          disabled={busy} accessibilityState={{expanded:popup === 'notifications'}}
+          onPress={() => togglePopup('notifications')} style={[m.headerIcon, popup === 'notifications' && s.active]}>
+          <Icon name="bell" size={21} color={popup === 'notifications' ? '#fff' : green}/>
+          {!!unread && <Text style={m.notificationCount}>{unread > 9 ? '9+' : unread}</Text>}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open profile menu" disabled={busy}
+          accessibilityState={{expanded:popup === 'profile'}} onPress={() => togglePopup('profile')}
+          style={[m.headerIcon, popup === 'profile' && s.active]}>
+          {profile?.full_name.trim()
+            ? <Text style={[m.profileInitial, popup === 'profile' && {color:'#fff'}]}>{profile.full_name.trim().charAt(0).toUpperCase()}</Text>
+            : <Icon name="user" color={popup === 'profile' ? '#fff' : green} size={19}/>}
+        </Pressable>
+        {page === 'Login' && <IconButton name="close" disabled={busy} label="Close"
+          onPress={() => go(returnTo !== 'History' && returnTo !== 'Voice' ? returnTo : 'Shop')}/>}
+      </>}
+    </Pressable>}
+    <View style={s.fill}>
+    <View style={s.fill} importantForAccessibility={popup ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!popup}>
+    {!voiceCall && pickupAlerts.render(() => { setOrderPage(0); go('History'); })}
     {!voiceCall && showCatalogError && loading && slowCatalog && <Text accessibilityLiveRegion="polite" style={s.notice}>
       Still loading shops and products. This can take a minute after a period of inactivity.
     </Text>}
@@ -702,31 +831,90 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     </View>}
     {!voiceCall && checkingPayment && <Text accessibilityLiveRegion="polite" style={s.notice}>Checking payment status with Cashfree…</Text>}
     {!voiceCall && !!error && <Text accessibilityRole="alert" style={[s.error, m.warning]}>{error}</Text>}
-    {voiceCall ? <View style={s.fill}>{screen()}</View> : page === 'Map' ? <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} /> :
-      <ScrollView key={page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
+    {voiceCall ? <View style={s.fill}>{screen()}</View> : page === 'Map' ?
+      <ShopMap shops={shops} shopId={shopId} availability={availability} onChoose={changeShop} onScroll={onContentScroll} /> :
+      <ScrollView key={page} contentContainerStyle={[s.content, !accountPage && {paddingBottom:150}]}
+        keyboardShouldPersistTaps="handled" onScroll={accountPage ? undefined : onContentScroll} scrollEventThrottle={100}
         refreshControl={browsing || page === 'Basket' ? <RefreshControl refreshing={loading && products.length > 0}
           enabled={!busy} onRefresh={() => setRefresh(value => value + 1)} colors={[green]} /> : undefined}>
         {screen()}
       </ScrollView>}
-    {!voiceCall && browsing && !!itemCount && <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
-      <Icon name="basket" color="#fff" />
-      <Text style={[s.fill, m.cartLabel]}>View basket · {itemCount}</Text>
-      <Text style={m.cartLabel}>{rupees(total)}</Text><Icon name="arrow" color="#fff" size={17} />
-    </Pressable>}
-    {!voiceCall && page !== 'Login' && <View style={m.nav}>
-      {nav.map(([tab, icon]) => {
-        const current = tab === page;
-        return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={tab} disabled={busy}
-          accessibilityState={{selected:current}} style={m.tab}
-          onPress={() => tab === 'Orders' && !session ? login('Orders') : go(tab)}>
-          <View style={[m.tabIcon, current && {backgroundColor:'#DAEFE2'}]}>
-            <Icon name={icon} size={21} color={current ? green : '#66796E'}/>
-            {tab === 'Basket' && itemCount > 0 && <Text style={m.counter}>{itemCount}</Text>}
-          </View>
-          <Text style={[m.tabLabel, current && {color:green}]}>{tab}</Text>
-        </Pressable>;
-      })}
+    {!voiceCall && page !== 'Login' && !accountPage && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
+      style={[m.aiDock, browsing && !!itemCount && m.aiAboveCart,
+        {opacity:chromeProgress, transform:[{translateY:chromeTranslate}]}]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={session ? 'Shop by voice' : 'Sign in to shop by voice'}
+        style={m.aiButton} onPress={() => session ? go('Voice') : login('Voice')}>
+        <Icon name="mic" color="#fff" size={21}/><Text style={m.aiLabel}>Speak</Text>
+      </Pressable>
+    </Animated.View>}
+    {!voiceCall && browsing && !!itemCount && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
+      style={{height:chromeHeight, opacity:chromeProgress, overflow:'hidden'}}>
+      <Pressable style={m.cartBar} accessibilityRole="button" onPress={() => go('Basket')}>
+        <Icon name="basket" color="#fff" />
+        <Text style={[s.fill, m.cartLabel]}>View basket · {itemCount}</Text>
+        <Text style={m.cartLabel}>{rupees(total)}</Text><Icon name="arrow" color="#fff" size={17} />
+      </Pressable>
+    </Animated.View>}
+    </View>
+    {popup && <View style={m.overlay} onAccessibilityEscape={() => setPopup(undefined)}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close popup" style={m.scrim} onPress={() => setPopup(undefined)}/>
+      <ScrollView style={[m.menu, popup === 'profile' && m.profileMenu]} contentContainerStyle={m.menuContent}
+        keyboardShouldPersistTaps="handled">
+        {popup === 'profile' ? <>
+          <Text style={m.menuName} numberOfLines={2}>{session?.account.full_name || 'Welcome to Vyapaar'}</Text>
+          {!session && <Pressable accessibilityRole="button" onPress={() => login(loginTarget)} style={m.menuAction}>
+            <Icon name="login" size={18}/><Text style={s.label}>Sign in</Text>
+          </Pressable>}
+          <Pressable accessibilityRole="button" onPress={() => go('Account')} style={m.menuAction}>
+            <Icon name="user" size={18}/><Text style={s.label}>My account</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={openShopkeeper} style={m.menuAction}>
+            <Icon name="store" size={18}/><Text style={s.label}>Shopkeeper</Text>
+          </Pressable>
+          {session && <Pressable accessibilityRole="button" onPress={confirmSignOut} style={m.menuAction}>
+            <Icon name="logout" color="#A23D26" size={18}/><Text style={m.signOutText}>Sign out</Text>
+          </Pressable>}
+        </> : <>
+          <Text style={m.menuName}>Notifications</Text>
+          {!session ? <>
+            <Text style={s.muted}>Sign in to see your pickup updates.</Text>
+            <Button label="Sign in" icon="login" onPress={() => login('History')}/>
+          </> : <>
+            {!unread && <Text style={s.muted}>No new pickup updates.</Text>}
+            {pickupAlerts.notifications.map(item => <View key={item.id} style={m.notificationRow}>
+              <Pressable accessibilityRole="button" style={s.fill} onPress={() => {
+                pickupAlerts.dismissNotification(item.id);
+                setOrderPage(0);
+                go('History');
+              }}>
+                <Text style={s.label}>{item.body}</Text>
+                <Text style={m.notificationLink}>View orders</Text>
+              </Pressable>
+              <IconButton name="close" label="Dismiss notification" onPress={() => pickupAlerts.dismissNotification(item.id)}/>
+            </View>)}
+            {!unread && <Button label="View orders" icon="box" secondary onPress={() => { setOrderPage(0); go('History'); }}/>}
+          </>}
+        </>}
+      </ScrollView>
     </View>}
+    </View>
+    {!voiceCall && page !== 'Login' && page !== 'Profile' && <Animated.View pointerEvents={chromeVisible ? 'auto' : 'none'}
+      style={{height:navHeight, opacity:chromeProgress, overflow:'hidden'}}>
+      <View style={m.nav}>
+        {nav.map(([tab, icon]) => {
+          const current = tab === page;
+          return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={tab} disabled={busy}
+            accessibilityState={{selected:current}} style={m.tab}
+            onPress={() => tab === 'History' && !session ? login(tab) : go(tab)}>
+            <View style={[m.tabIcon, current && {backgroundColor:'#DAEFE2'}]}>
+              <Icon name={icon} size={19} color={current ? green : '#66796E'}/>
+              {tab === 'Basket' && itemCount > 0 && <Text style={m.counter}>{itemCount}</Text>}
+            </View>
+            <Text style={[m.tabLabel, current && {color:green}]}>{tab}</Text>
+          </Pressable>;
+        })}
+      </View>
+    </Animated.View>}
   </View>;
 }
 
@@ -734,27 +922,39 @@ const m = StyleSheet.create({
   payment: {borderWidth:1, borderColor:'#D8E3DB', padding:12, borderRadius:14, minHeight:48},
   chosen: {backgroundColor:'#EAF6EB', borderColor:green},
   radio: {width:22, height:22, borderRadius:11, borderWidth:1, borderColor:green, alignItems:'center', justifyContent:'center'},
-  voice: {backgroundColor:'#E3F1E9', borderRadius:19, padding:13},
-  mic: {backgroundColor:green, width:46, height:46, borderRadius:23, alignItems:'center', justifyContent:'center'},
-  login: { backgroundColor:green, borderRadius:22, paddingHorizontal:14, minHeight:42, flexDirection:'row',
-    alignItems:'center', justifyContent:'center', gap:6 },
-  loginText: { color:'white', fontSize:14, fontWeight:'700' },
-  seller: { flexDirection:'row', justifyContent:'center', gap:5, alignItems:'center', minWidth:40, minHeight:42, paddingHorizontal:4 },
-  sellerText: { color:green, fontSize:13, fontWeight:'700' },
-  hero: { borderRadius:22, overflow:'hidden' },
-  shade: { backgroundColor:'rgba(9,36,24,0.43)', padding:19, gap:10, minHeight:172, justifyContent:'center' },
-  city: { color:'white', fontSize:11, fontWeight:'800', letterSpacing:1.4 },
-  shopName: { color:'white', fontSize:28, lineHeight:31, letterSpacing:-.8, fontWeight:'900', maxWidth:'72%',
-    textShadowColor:'#192D1A99', textShadowOffset:{width:0, height:1}, textShadowRadius:5 },
-  mapButton: { flexDirection:'row', alignItems:'center', alignSelf:'flex-start', borderRadius:20, gap:9,
-    backgroundColor:'#FFE2A1', minHeight:39, paddingHorizontal:15, marginTop:2 },
+  headerIcon: {width:44, height:44, borderRadius:22, backgroundColor:'#E8F1EA', alignItems:'center',
+    justifyContent:'center'},
+  profileInitial: {color:green, fontWeight:'800', fontSize:17},
+  notificationCount: {position:'absolute', right:-3, top:-3, color:'#fff', backgroundColor:'#A23D26',
+    minWidth:18, height:18, textAlign:'center', textAlignVertical:'center', borderRadius:10, overflow:'hidden',
+    fontSize:10, fontWeight:'800', paddingHorizontal:3},
+  overlay: {...StyleSheet.absoluteFill, zIndex:12, elevation:12, alignItems:'flex-end', padding:12},
+  scrim: {...StyleSheet.absoluteFill, backgroundColor:'rgba(15, 42, 33, 0.24)'},
+  menu: {flexGrow:0, width:'100%', maxWidth:360, maxHeight:'90%', borderRadius:18,
+    backgroundColor:'#fff', borderWidth:1, borderColor:'#DFE8E0', elevation:6},
+  profileMenu: {maxWidth:245},
+  menuContent: {padding:14, gap:6},
+  menuName: {fontSize:17, color:ink, fontWeight:'800', paddingVertical:5},
+  menuAction: {minHeight:46, flexDirection:'row', alignItems:'center', gap:12, paddingHorizontal:4,
+    borderTopWidth:1, borderColor:'#EDF1ED'},
+  signOutText: {color:'#A23D26', fontSize:14, fontWeight:'700'},
+  notificationRow: {flexDirection:'row', alignItems:'center', gap:8, borderTopWidth:1,
+    borderColor:'#EDF1ED', paddingVertical:8},
+  notificationLink: {color:green, fontWeight:'700', fontSize:12, marginTop:4},
+  shopHeader: {flexDirection:'row', alignItems:'center', gap:10, paddingVertical:3},
+  aiDock: {position:'absolute', right:16, bottom:14, zIndex:8, elevation:8},
+  aiAboveCart: {bottom:81},
+  aiButton: {height:52, minWidth:112, paddingHorizontal:16, borderRadius:27, backgroundColor:green,
+    flexDirection:'row', alignItems:'center', justifyContent:'center', gap:8, borderWidth:2, borderColor:'#fff'},
+  aiLabel: {color:'#fff', fontWeight:'800', fontSize:15},
   cartBar: { marginHorizontal:15, marginVertical:7, backgroundColor:green, paddingHorizontal:18,
     minHeight:54, flexDirection:'row', alignItems:'center', gap:10, borderRadius:17 },
   cartLabel: { color:'#fff', fontSize:16, fontWeight:'700' },
-  nav: { flexDirection:'row', borderTopWidth:1, borderColor:'#E3EAE3', backgroundColor:'white', paddingHorizontal:7, paddingVertical:8 },
+  nav: {height:64, flexDirection:'row', borderTopWidth:1, borderColor:'#E3EAE3', backgroundColor:'white',
+    paddingHorizontal:3, paddingVertical:3},
   tab: { flex:1, alignItems:'center', justifyContent:'center', gap:3 },
-  tabIcon: { width:48, height:32, alignItems:'center', justifyContent:'center', borderRadius:20 },
-  tabLabel: { fontSize:12, fontWeight:'700', color:'#62756B' },
+  tabIcon: { width:38, height:28, alignItems:'center', justifyContent:'center', borderRadius:16 },
+  tabLabel: { fontSize:10, fontWeight:'700', color:'#62756B' },
   counter: { position:'absolute', paddingHorizontal:5, right:-3, top:-2, color:ink,
     backgroundColor:orange, fontWeight:'900', fontSize:11, borderRadius:10, minWidth:18, textAlign:'center' },
   warning: { marginHorizontal:16, marginVertical:4 },

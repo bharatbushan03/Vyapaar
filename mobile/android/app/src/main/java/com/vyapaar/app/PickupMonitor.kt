@@ -175,18 +175,21 @@ internal class PickupMonitor(
             }
             if (seller && w.audio) speech.speak(w.url.substringBeforeLast("/pickup/updates") + "/assistant",
                 w.token, row.optString("language", "en-IN"), shop + ". " + body)
-            emit(w, "alert", body, row.optInt("shop_id"))
+            emit(w, "alert", body, row.optInt("shop_id"), id, row.optString("language", "en-IN"))
         }
         (w.notified - current).forEach { notifications.cancel(w.role + it, 2) }
         w.notified = current
     }
 
-    private fun emit(w: Watch, event: String, body: String = "", shop: Int = 0) {
+    private fun emit(w: Watch, event: String, body: String = "", shop: Int = 0,
+                     id: String = "", language: String = "en-IN") {
         context.emitDeviceEvent("pickupUpdate", Arguments.createMap().apply {
             putString("role", w.role)
             putString("event", event)
             putString("body", body)
             putInt("shopId", shop)
+            putString("id", id)
+            putString("language", language)
         })
     }
 

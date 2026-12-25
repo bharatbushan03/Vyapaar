@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readyMatches, shoppingCommand} from '../voiceCommands.ts';
+import {batchBasketActions, hasBatchActionIntent, readyMatches, shoppingCommand} from '../voiceCommands.ts';
 import {fill, phrases, transactionLanguage} from '../voiceLanguage.ts';
 
 test('every supported locale has actionable prompts and stays fixed for one transaction', () => {
@@ -10,6 +10,8 @@ test('every supported locale has actionable prompts and stays fixed for one tran
     assert.equal(transactionLanguage(chosen, 'en-IN'), language);
     assert.equal(shoppingCommand(t.yes, 'confirm', false), 'add', language);
     assert.equal(shoppingCommand(t.no, 'confirm', false), 'skip', language);
+    assert.ok(t.batchPrompt.includes('{items}'), language);
+    assert.ok(t.batchHelp && t.addItem && t.removeItem && t.removed, language);
     assert.equal(shoppingCommand(t.done, 'more', true), 'checkout', language);
     assert.notEqual(shoppingCommand(t.done, 'confirm', true), 'add', language);
     const offer = fill(t.offer, {shop:'Fresh', item:'Bath Soap', price:'₹42'});
@@ -42,6 +44,22 @@ test('search, explicit confirmation, more items, then user checkout', () => {
     assert.notEqual(shoppingCommand(text, 'search', false), 'checkout');
   }
   assert.equal(shoppingCommand('Pay online', 'confirm', true), 'clarify');
+});
+
+test('voice batch commands add, remove or leave named and numbered results', () => {
+  const results = ['Rice', 'Potatoes'].map(name => ({
+    requested:name.toLowerCase(), status:'found',
+    offer:{shop_id:2, shop_name:'Market', distance_km:0.2, quantity:1,
+      product:{id:name === 'Rice' ? 1 : 2, name, brand:'', category:'Food', price:40, unit:'1 pack', available:true}},
+  }));
+  const labels = text => batchBasketActions(text, results)?.map(({offer, action}) => [offer.product.name, action]);
+  assert.deepEqual(labels('leave this item and add this one'), [['Rice', 'skip'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels('leave rice and add potatoes'), [['Rice', 'skip'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels('add item 2 and remove first'), [['Rice', 'remove'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels('add item two and remove first'), [['Rice', 'remove'], ['Potatoes', 'add']]);
+  assert.deepEqual(labels('add all'), [['Rice', 'add'], ['Potatoes', 'add']]);
+  assert.equal(batchBasketActions('maybe', results), undefined);
+  assert.ok(hasBatchActionIntent('add this item'));
 });
 
 test('shop commands match only placed orders at the chosen shop and preserve ambiguities', () => {

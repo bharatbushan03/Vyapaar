@@ -8,7 +8,9 @@ import {Brand, Button, Icon, IconButton, styles as s, green} from './ui';
 import type {Point} from './shopLocations';
 
 type Role = 'seller' | 'customer';
-type Update = {role: Role; body: string; shopId: number; event: 'alert' | 'expired' | 'offline' | 'connected' | 'changed'};
+type Update = {role: Role; body: string; shopId: number; id?: string; language?: Language;
+  event: 'alert' | 'expired' | 'offline' | 'connected' | 'changed'};
+export type PickupNotice = {id: string; body: string; shopId: number; language: Language};
 export const assistant = NativeModules.VyapaarAssistant as {
   locationEnabled(): Promise<boolean>;
   locate(): Promise<Point & {accuracy: number}>;
@@ -127,19 +129,28 @@ export async function enableNotifications() {
 export function usePickupAlerts(role: Role, token: string | undefined, onChange: () => void,
   onExpired: () => void, audio = false, orderId?: string) {
   const [alert, setAlert] = useState<Update>();
+  const [notifications, setNotifications] = useState<PickupNotice[]>([]);
   const [offline, setOffline] = useState(false);
   const [denied, setDenied] = useState(false);
   const callbacks = useRef({onChange, onExpired});
   callbacks.current = {onChange, onExpired};
   useEffect(() => {
-    setAlert(undefined); setOffline(false); setDenied(false);
+    setAlert(undefined); setNotifications([]); setOffline(false); setDenied(false);
     if (!token) return;
     const events = DeviceEventEmitter.addListener('pickupUpdate', (event: Update) => {
       if (event.role !== role) return;
-      if (event.event === 'alert') setAlert(event);
+      if (event.event === 'alert') {
+        setAlert(event);
+        if (event.id && event.body) {
+          const notice = {id:event.id, body:event.body, shopId:event.shopId, language:event.language ?? 'en-IN'};
+          setNotifications(previous => [notice, ...previous.filter(item => item.id !== notice.id)]);
+          if (role === 'customer' && AppState.currentState === 'active') {
+            void speak(token, notice.language, notice.body).catch(() => undefined);
+          }
+        }
+      }
       if (event.event === 'expired') callbacks.current.onExpired();
       if (event.event === 'changed') {
-        setAlert(undefined);
         callbacks.current.onChange();
       }
       if (event.event === 'offline' || event.event === 'connected') setOffline(event.event === 'offline');
@@ -165,19 +176,23 @@ export function usePickupAlerts(role: Role, token: string | undefined, onChange:
     void start();
     return () => { disposed = true; };
   }, [role, token, audio, orderId]);
-  return (open: (shopId: number) => void) => <>
+  return {
+    notifications,
+    dismissNotification: (id: string) => setNotifications(previous => previous.filter(item => item.id !== id)),
+    render: (open: (shopId: number) => void) => <>
     {offline && <Text style={s.notice}>Live alerts unavailable. Retrying automatically. Refresh Orders to check.</Text>}
     {denied && <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button">
       <Text style={s.notice}>Phone alerts are off. Tap to allow notifications in Settings.</Text>
     </Pressable>}
-    {alert && <View style={[s.row, {paddingHorizontal:14, paddingVertical:7, backgroundColor:'#E3F1E9'}]}>
+    {role === 'seller' && alert && <View style={[s.row, {paddingHorizontal:14, paddingVertical:7, backgroundColor:'#E3F1E9'}]}>
       <Pressable style={s.fill} accessibilityRole="button" onPress={() => { open(alert.shopId); setAlert(undefined); }}>
         <Text accessibilityLiveRegion="polite" style={s.label} numberOfLines={3}>{alert.body}</Text>
         <Text style={{color:green, fontWeight:'700'}}>View orders →</Text>
       </Pressable>
       <IconButton name="close" label="Dismiss alert" onPress={() => setAlert(undefined)} />
     </View>}
-  </>;
+    </>,
+  };
 }
 
 const speechBase = BACKEND_URL.replace(/\/+$/, '') + '/api/v1/assistant';

@@ -1,3 +1,5 @@
+import type {BatchSearchResult, Offer} from './productSearch';
+
 export type Stage = 'search' | 'confirm' | 'more';
 
 export function normalize(text: string) {
@@ -24,6 +26,113 @@ export function shoppingCommand(text: string, stage: Stage, hasBasket: boolean) 
   if (hasBasket && (finish || (stage === 'more' && (negative.has(phrase) || okay.has(phrase) || /^(no|no thanks|nope|ok|okay)$/.test(phrase))))) return 'checkout';
   if (agree || decline || finish || /^(more|more items|yes more|add more|something else)$/.test(phrase)) return 'prompt';
   return 'search';
+}
+
+export type BatchBasketAction = {offer: Offer; action: 'add' | 'remove' | 'skip'};
+
+const batchActionPatterns: {action: BatchBasketAction['action']; pattern: RegExp}[] = [
+  {action:'skip', pattern:/(?:^| )(?:dont add|do not add|skip|leave)(?= |$)|(?:छोड़|छोड|वगळ|বাধ|বাদ|છોડ|ਛੱਡ|தவிர்|விடு|వదిలి|ಬೇಡ|ഒഴിവാക്ക)/g},
+  {action:'remove', pattern:/(?:^| )(?:remove|delete|take out)(?= |$)|(?:हटा|निकाल|काढ|সরান|કાઢી|ਹટਾ|அகற்று|நீக்கு|తొలగించు|ತೆಗೆದು|ನೀಕಿ|നീക്കു)/g},
+  {action:'add', pattern:/(?:^| )(?:add|include|put in)(?= |$)|(?:जोड़|जोड|डाल|ઉમેર|ટાકો|ਜੋੜ|যোগ|রাখ|சேர|చేర్చ|ಸೇರಿಸ|ചേർക്ക)/g},
+];
+
+export function hasBatchActionIntent(text: string) {
+  const phrase = normalize(text);
+  return batchActionPatterns.some(({pattern}) => {
+    pattern.lastIndex = 0;
+    return pattern.test(phrase);
+  });
+}
+
+export function batchBasketActions(text: string, results: BatchSearchResult[]): BatchBasketAction[] | undefined {
+  const phrase = normalize(text);
+  const offers = results.flatMap((result, index) => result.offer ? [{offer:result.offer, index}] : []);
+  if (!offers.length) return undefined;
+  if (offers.length === 2 && /^(leave|skip) this (item|one) and add this (item|one)$/.test(phrase)) {
+    return [{offer:offers[0].offer, action:'skip'}, {offer:offers[1].offer, action:'add'}];
+  }
+  if (/^(add all|add everything|all of them)$/.test(phrase)) {
+    return offers.map(({offer}) => ({offer, action:'add'}));
+  }
+  if (/^(remove all|remove everything)$/.test(phrase)) {
+    return offers.map(({offer}) => ({offer, action:'remove'}));
+  }
+
+  const targets: {index: number; position: number; length: number}[] = [];
+  const variants = new Map<string, Set<number>>();
+  for (const {offer, index} of offers) {
+    const name = normalize(offer.product.name);
+    const brand = normalize(offer.product.brand);
+    const values = [name, brand ? `${brand} ${name}` : '', ...name.split(' ').filter(word => word.length > 2)];
+    for (const value of values) {
+      if (!value) continue;
+      if (!variants.has(value)) variants.set(value, new Set());
+      variants.get(value)?.add(index);
+    }
+  }
+  for (const [value, indexes] of variants) {
+    if (indexes.size !== 1) continue;
+    const index = [...indexes][0];
+    let position = phrase.indexOf(value);
+    while (position >= 0) {
+      const before = position === 0 || phrase[position - 1] === ' ';
+      const after = position + value.length === phrase.length || phrase[position + value.length] === ' ';
+      if (before && after) targets.push({index, position, length:value.length});
+      position = phrase.indexOf(value, position + value.length);
+    }
+  }
+  const ordinal = new Map([
+    ['first',1], ['second',2], ['third',3], ['fourth',4], ['fifth',5],
+    ['sixth',6], ['seventh',7], ['eighth',8], ['ninth',9], ['tenth',10],
+  ]);
+  const numbered = /\b(?:item|number) (\d+)\b/g;
+  let numberMatch: RegExpExecArray | null;
+  while ((numberMatch = numbered.exec(phrase))) {
+    const index = Number(numberMatch[1]) - 1;
+    if (offers.some(item => item.index === index)) targets.push({index, position:numberMatch.index, length:numberMatch[0].length});
+  }
+  const numberWords = new Map([
+    ['one',1], ['two',2], ['three',3], ['four',4], ['five',5],
+    ['six',6], ['seven',7], ['eight',8], ['nine',9], ['ten',10],
+  ]);
+  const spokenNumber = new RegExp(`(?:^| )(?:item|number) (${[...numberWords.keys()].join('|')})(?= |$)`, 'g');
+  let spokenMatch: RegExpExecArray | null;
+  while ((spokenMatch = spokenNumber.exec(phrase))) {
+    const index = (numberWords.get(spokenMatch[1]) ?? 0) - 1;
+    if (offers.some(item => item.index === index)) targets.push({index, position:spokenMatch.index, length:spokenMatch[0].length});
+  }
+  const ordinalWords = [...ordinal.keys()].join('|');
+  const ordinalPattern = new RegExp(`\\b(${ordinalWords})\\b`, 'g');
+  let ordinalMatch: RegExpExecArray | null;
+  while ((ordinalMatch = ordinalPattern.exec(phrase))) {
+    const index = (ordinal.get(ordinalMatch[1]) ?? 0) - 1;
+    if (offers.some(item => item.index === index)) targets.push({index, position:ordinalMatch.index, length:ordinalMatch[0].length});
+  }
+
+  const actionPatterns: {action: BatchBasketAction['action']; pattern: RegExp}[] = [
+    {action:'skip', pattern:/(?:^| )(?:dont add|do not add|skip|leave)(?= |$)|(?:छोड़|छोड|वगळ|বাধ|বাদ|છોડ|ਛੱਡ|தவிர்|விடு|వదిలి|ಬೇಡ|ഒഴിവാക്ക)/g},
+    {action:'remove', pattern:/(?:^| )(?:remove|delete|take out)(?= |$)|(?:हटा|निकाल|काढ|সরান|કાઢી|ਹਟਾ|அகற்று|நீக்கு|తొలగించు|ತೆಗೆದು|ನೀಕಿ|നീക്കു)/g},
+    {action:'add', pattern:/(?:^| )(?:add|include|put in)(?= |$)|(?:जोड़|जोड|डाल|ઉમેર|ਜੋੜ|যোগ|রাখ|சேர|చేర్చ|ಸೇರಿಸ|ചേർക്ക)/g},
+  ];
+  const actions: {action: BatchBasketAction['action']; position: number}[] = [];
+  for (const entry of actionPatterns) {
+    let match: RegExpExecArray | null;
+    while ((match = entry.pattern.exec(phrase))) {
+      actions.push({action:entry.action, position:match.index + match[0].length - match[0].trimStart().length});
+    }
+  }
+  actions.sort((a, b) => a.position - b.position);
+  const selected = new Map<number, BatchBasketAction['action']>();
+  for (const target of targets.sort((a, b) => a.position - b.position || b.length - a.length)) {
+    const applicable = actions.filter(item => item.position <= target.position);
+    const action = applicable[applicable.length - 1]?.action;
+    if (action) selected.set(target.index, action);
+  }
+  if (!selected.size) return undefined;
+  return offers.flatMap(({offer, index}) => {
+    const action = selected.get(index);
+    return action ? [{offer, action}] : [];
+  });
 }
 
 export type PendingPickup = {

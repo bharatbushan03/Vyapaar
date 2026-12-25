@@ -18,29 +18,34 @@ Returning from Android Settings rechecks location. If a fix is unavailable, move
 
 ## Shop as a customer
 
-1. **Choose a shop.** Browse first or select **Log in** to create a customer account. In **Map**, choose a shop and confirm **Shop at …**. A shop marked **Pin pending** can still have a catalog. Switching shops asks before clearing an existing basket.
+1. **Choose a shop.** Browse first or select **Sign in** from the profile menu to create a customer account. In **Map**, see shops around your location, choose one and confirm **Shop at …**. A shop marked **Pin pending** can still have a catalog. Switching shops asks before clearing an existing basket.
 2. **Find products.** Search by name, brand or category. The heart saves a product for this session. Use **List** to enter several items separated by commas or new lines. Review the matches, skipped items and quantities before adding them.
 3. **Review the basket.** Each order belongs to one shop. A listing can sell out before checkout. Check the selling units, quantity and total. Sign in to place an order.
 4. **Choose payment yourself.** Select payment on collection or online UPI when the shop supports it. For UPI, supply the requested phone number and use a compatible UPI app. Return to Vyapaar to check the result.
-5. **Collect the order.** Watch **Orders** for the ready status. Check the pickup location and show the pickup code at the shop. An online order awaiting verification is still pending. Use **Check payment status** on that order after an interrupted payment.
+5. **Manage your account and orders.** Open **Account** for orders, saved items at the current shop, your basket and shopping list. Tap the pencil or **Address & contact** to edit your profile. **Save profile** applies changes and **Cancel** discards them. Guests can browse these shortcuts and sign in to see their order history.
+6. **Collect the order.** Watch **History** for the ready status. Check the pickup location and show the pickup code at the shop. An online order awaiting verification is still pending. Use **Check payment status** on that order after an interrupted payment.
 
 The app keeps customer and shopkeeper sign-ins encrypted on the device and checks them with the server when reopened. Server sessions expire after 12 hours, so an expired session requires signing in again.
+
+The bell opens pickup notifications. The profile button opens sign-in, account and shopkeeper options. Tap outside a popup, choose another tab or press Android Back to close it. Signing out clears your basket and saved items on this device.
 
 A basket can contain up to 25 distinct items, with at most 99 units per item. Loose `kg` and litre units support quarter-unit steps. Pieces, grams, millilitres and packaged units use whole steps.
 
 ## Voice shopping and pickup alerts
 
-Open **Shop by voice** and sign in as a customer. The call starts listening when it opens. Ask for one item at a time; the assistant speaks its reply and listens again. Use **Mute** to stop microphone capture, **Speaker** to silence or restore AI replies, and **End** when finished. **Switch to text** replaces the voice controls with a text field; switch back to voice to resume listening.
+Open the floating **Speak** button and sign in as a customer. The call starts listening when it opens. Name several items in one request and the assistant searches them together, then displays and reads all matches at once. Nothing is added automatically. Tap **Add** or **Remove**, say “yes” to add all, or name/number items to add, remove or leave—for example, “leave this item and add this one.” All selected items must be from the same shop. The assistant speaks its reply and listens again. Use **Mute** to stop microphone capture, **Speaker** to silence or restore AI replies, and **End** when finished. **Switch to text** replaces the voice controls with a text field. Switch back to voice to resume listening.
 
 | You say or type | What happens |
 | --- | --- |
 | “I need to buy a soap.” | The assistant checks for an available product and offers a shop, item and price. |
-| “Yes.” | The app adds the offered item and asks whether you need more. |
-| “Two packs of rice.” | The app checks the basket’s shop and asks for confirmation again. |
-| “No.” while reviewing an offer | The app skips that offer. Items already in the basket stay there. |
+| “Rice, potatoes and milk.” | All matching items appear together, with each shop, unit and price. |
+| “Potatoes” or “aloo” | The assistant looks for potatoes, including baby potatoes. Ask for “aloo bhujia” to find the snack. |
+| “Yes.” | The app adds all found items to the basket. |
+| “Leave rice and add potatoes.” | The app skips rice and adds potatoes. Say “remove rice” to remove it from the basket. |
+| “Two packs of rice.” | The app checks the basket’s shop and shows the matching offer. |
 | “That’s all.” after adding an item | The basket opens so you can choose payment and place the order. |
 
-A spelling such as “saop” can match Bath Soap. Check the product, unit and shop before answering yes. Exact matches take priority over spelling corrections. Distance is calculated from pickup pins. **Distance unknown** means the shop has no usable coordinates. Confirm the pickup address before ordering.
+A spelling such as “saop” can match Bath Soap. Common product names spoken in Indian languages can match their catalog spelling, such as “आलू” for Potatoes. Check the product, unit and shop before answering yes. Exact matches take priority over spelling corrections. Distance is calculated from pickup pins. **Distance unknown** means the shop has no usable coordinates. Confirm the pickup address before ordering.
 
 ### Language and privacy
 
@@ -68,7 +73,7 @@ For loose rice at ₹80 per kilogram, enter `kg` with a price of `80`. A 0.5 kg 
 
 ## Prepare and hand over an order
 
-Open **Pickup orders** on the assigned shopkeeper account. A placed customer order can trigger a notification and a spoken summary. Use **Read new pickups aloud** to control announcements. Online orders enter preparation after payment verification.
+Open **Pickup orders** on the assigned shopkeeper account. A placed customer order can trigger a notification and a spoken summary. Customers see ready-for-pickup updates in the bell menu and hear the announcement while the app is open. Use **Read new pickups aloud** to control shopkeeper announcements. Online orders enter preparation after payment verification.
 
 1. Prepare the listed products. Say “Priya’s order is ready, notify her” or select **Mark ready**. If two names match, identify the correct order by its code. Confirm the choice.
 2. The customer’s app detects the ready status and can show a pickup notification. At handover, match the customer’s code to the order.
@@ -97,7 +102,7 @@ adb devices
 adb reverse tcp:8081 tcp:8081
 ```
 
-Authorize the computer on the phone. With several devices, specify the target with `adb -s SERIAL`. If **Vyapaar Debug** is already installed, open it and use Fast Refresh for TypeScript changes. Press `r` in Metro to reload.
+Authorize the computer on the phone. With several devices, specify the target with `adb -s SERIAL`. If **Vyapaar** is already installed, open it and use Fast Refresh for TypeScript changes. Press `r` in Metro to reload.
 
 ## Connect a phone to the API
 

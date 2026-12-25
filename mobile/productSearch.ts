@@ -5,12 +5,17 @@ export type Offer = {
   shop_id: number; shop_name: string; distance_km: number | null;
   product: CatalogProduct; quantity: number;
 };
+export type BatchSearchResult = {
+  requested: string; status: 'found' | 'missing' | 'invalid'; offer: Offer | null;
+};
+export type OfferBatch = {results: BatchSearchResult[]};
 
 const aliases: Record<string, string> = {
   doodh:'milk', dudh:'milk', dahi:'curd', anda:'egg', ande:'egg', tamatar:'tomato',
   seb:'apple', kela:'banana', kele:'banana', pyaz:'onion', pyaaz:'onion', chawal:'rice',
   aata:'atta', adrak:'ginger', alu:'potato', aloo:'potato', dhaniya:'coriander', gajar:'carrot',
   palak:'spinach', mirch:'chilli', haldi:'turmeric', daal:'dal', sabun:'soap', saboon:'soap', sope:'soap',
+  bhujiya:'bhujia', 'भुजिया':'bhujia', fries:'fry',
 };
 for (const [english, names] of Object.entries({
   soap:'साबुन साबण সাবান સાબુ ਸਾਬਣ சோப்பு సబ్బు ಸಾಬೂನು സോപ്പ്',
@@ -22,7 +27,21 @@ for (const [english, names] of Object.entries({
   for (const word of names.split(' ')) aliases[word] = english;
 }
 
-const prepared = new Set('juice drink shake soda chip cookie biscuit jam sauce ketchup powder flour oil candy pickle syrup cake paste'.split(' '));
+for (const [english, names] of Object.entries({
+  potato:'आलू बटाटा আলু બટાકા ਆਲੂ உருளைக்கிழங்கு బంగాళాదుంప ಆಲೂಗಡ್ಡೆ ഉരുളക്കിഴങ്ങ്',
+  tomato:'टमाटर टोमॅटो টমেটো ટામેટાં ਟਮਾਟર தக்காளி టమాటా ಟೊಮೇಟೊ തക്കാളി',
+  onion:'प्याज कांदा পেঁয়াজ ડુંગળી ਪਿਆਜ਼ வெங்காயம் ఉల్లిపాయ ಈರುಳ್ಳಿ സവാള',
+  egg:'अंडा अंडी ডিম ઈંડું ਅੰਡਾ முட்டை గుడ్డు ಮೊಟ್ಟೆ മുട്ട',
+  coriander:'धनिया कोथिंबीर ধনিয়া ધાણા ਧਨੀਆ கொத்தமல்லி కొత్తిమీర ಕೊತ್ತಂಬరి മല്ലി',
+  carrot:'गाजर গাজর ગાજર ਗਾਜર கேரட் క్యారెట్ കാരറ്റ്',
+  banana:'केला केळी কলা કેળું ਕੇਲਾ வாழைப்பழம் అరటిపండు ಬಾಳೆಹಣ್ಣು വാഴപ്പഴം',
+  spinach:'पालक পালং শাক પાલક ਪਾਲਕ கீரை పాలకూర ಪಾಲಕ್ ചീര',
+})) {
+  for (const word of names.split(' ')) aliases[word] = english;
+}
+
+const prepared = new Set(('juice drink shake soda chip cookie biscuit jam sauce ketchup powder flour oil candy pickle syrup ' +
+  'cake paste bhujia namkeen sev fry wafer tikki').split(' '));
 
 function words(value: string) {
   return (value.normalize('NFC').toLowerCase().match(/[a-z0-9\u0900-\u0963\u0966-\u0d7f]+/g) ?? [])
@@ -58,10 +77,84 @@ function matchCost(product: CatalogProduct, terms: string[]) {
   return edits;
 }
 
+// Older servers can match an ingredient alias inside a snack (e.g. aloo in Aloo Bhujia).
+function unrequestedPreparation(name: string[], terms: string[]) {
+  return terms.some(term => !prepared.has(term) && name.some(word => term === word || typo(term, word))) &&
+    name.some(word => prepared.has(word) && !terms.some(term => term === word || typo(term, word)));
+}
+
+export function isPreparedSubstitute(text: string, product: CatalogProduct) {
+  const request = parseRequest(text);
+  return !!request && unrequestedPreparation(words(product.name), request.terms);
+}
+
+export function splitShoppingRequest(text: string) {
+  const separators = /\s*(?:,|;|&|\+)\s*|\s+(?:and|aur|और|तथा|आणि|এবং|અને|ਅਤੇ|மற்றும்|మరియు|ಮತ್ತು|കൂടാതെ)\s+/iu;
+  const parts = text.trim().split(separators);
+  if (parts.length < 2 || parts.some(part => !part.trim())) return [text.trim()];
+  return parts.map(part => part.trim());
+}
+
+export function validateOfferBatch(value: unknown): OfferBatch {
+  if (!value || typeof value !== 'object' || !Array.isArray((value as {results?: unknown}).results)) {
+    throw new Error('The product search returned an invalid result.');
+  }
+  const results = (value as {results: unknown[]}).results;
+  if (results.length < 1 || results.length > 10) throw new Error('The product search returned an invalid result.');
+  return {results: results.map(result => {
+    if (!result || typeof result !== 'object') throw new Error('The product search returned an invalid result.');
+    const item = result as Record<string, unknown>;
+    const status = item.status;
+    if (typeof item.requested !== 'string' || !item.requested.trim() || item.requested.length > 250 ||
+        (status !== 'found' && status !== 'missing' && status !== 'invalid')) {
+      throw new Error('The product search returned an invalid result.');
+    }
+    if (status !== 'found') {
+      if (item.offer !== null) throw new Error('The product search returned an invalid result.');
+      return {requested:item.requested, status, offer:null};
+    }
+    const offer = item.offer as Record<string, unknown> | null;
+    const product = offer?.product as Record<string, unknown> | null;
+    if (!offer || !product ||
+        !Number.isInteger(offer.shop_id) || Number(offer.shop_id) < 1 ||
+        typeof offer.shop_name !== 'string' || !offer.shop_name.trim() ||
+        !(offer.distance_km === null || (typeof offer.distance_km === 'number' &&
+          Number.isFinite(offer.distance_km) && offer.distance_km >= 0)) ||
+        typeof offer.quantity !== 'number' || !Number.isFinite(offer.quantity) ||
+        offer.quantity <= 0 || offer.quantity > 99 ||
+        !Number.isInteger(product.id) || Number(product.id) < 1 ||
+        typeof product.name !== 'string' || !product.name.trim() ||
+        !(typeof product.brand === 'string' || product.brand === null) ||
+        !(typeof product.category === 'string' || product.category === null) ||
+        typeof product.price !== 'number' || !Number.isFinite(product.price) || product.price < 0 ||
+        typeof product.unit !== 'string' || !product.unit.trim() ||
+        !(typeof product.image_url === 'string' || product.image_url === null) ||
+        product.available !== true) {
+      throw new Error('The product search returned an invalid result.');
+    }
+    return {
+      requested:item.requested, status:'found',
+      offer:{
+        shop_id:Number(offer.shop_id), shop_name:offer.shop_name,
+        distance_km:offer.distance_km as number | null,
+        quantity:offer.quantity,
+        product:{
+          id:Number(product.id), name:product.name, brand:product.brand ?? '',
+          category:product.category ?? '', price:product.price, unit:product.unit,
+          image_url:product.image_url, available:true,
+        },
+      },
+    };
+  })};
+}
+
 export function matches(product: CatalogProduct, query: string) {
   const haystack = [product.name, product.brand, product.category].join(' ').toLowerCase();
   const term = query.trim().toLowerCase();
-  return haystack.includes(term) || Number.isFinite(matchCost(product, words(term)));
+  if (!term) return true;
+  const terms = words(term);
+  if (haystack.includes(term)) return !unrequestedPreparation(words(product.name), terms);
+  return Number.isFinite(matchCost(product, terms));
 }
 
 export function matchList(text: string, catalog: CatalogProduct[]) {
@@ -87,7 +180,8 @@ function parseRequest(text: string) {
     .filter(word => !fillers.has(word)).join(' ')
     .replace(/^i (?:ne+d+|wnat) /, 'i need ')
     .replace(/^i (?:need|want) (?:to )?(?:by|biy|bui|buyy) /, 'buy ')
-    .replace(/^(?:(?:please|can you|could you|i would like|i['’]d like|i need|i want|to|buy|get|add|find|me|some|a|an|also|more) )+/, '')
+    .replace(/^i(?: am|['’]m) (?:looking|searching) for /, '')
+    .replace(/^(?:(?:please|can you|could you|i would like|i['’]d like|i need|i want|to|buy|get|add|search for|show|find|me|some|a|an|also|more) )+/, '')
     .replace(/^(?:bar|piece|pack) of /, '')
     .replace(/ (?:please|to my (?:cart|basket))$/, '');
   if (/\b(?:and|or|not|don['’]?t|cancel|pay)\b|[,;]|^[-+]/.test(phrase)) return;

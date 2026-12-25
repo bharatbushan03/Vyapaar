@@ -15,8 +15,9 @@ const glyphs = {
   heart: 57586, search: 57681, checklist: 57808, receipt: 58796, plus: 57661, minus: 57628,
   close: 57778, check: 57452, arrow: 57417, sort: 58237, eye: 57530, hidden: 57531,
   center: 57516, directions: 57635, done: 57894,
-  sparkles: 58386, box: 57641, camera: 57444, image: 57590, refresh: 57669, login: 57613,
+  sparkles: 58386, bell: 57433, box: 57641, camera: 57444, image: 57590, refresh: 57669, login: 57613,
   trash: 57742, repeat: 57672, mic: 57624,
+  chevron: 57455, down: 57453, up: 57456, edit: 57849, logout: 57614, help: 57474, back: 57416,
 };
 export type IconName = keyof typeof glyphs;
 
