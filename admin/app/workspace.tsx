@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from '../lib/api';
+import { ApiError, api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
 import PlatformOverview from './platform';
 
@@ -16,6 +16,19 @@ const navigation = [
 ] as const;
 type Section = typeof navigation[number][0] | 'Shops' | 'Platform overview';
 const PAGE_SIZE = 25;
+const SESSION_KEY = 'vyapaar.management.session.v1';
+
+function isSession(value: unknown): value is Session {
+  if (!value || typeof value !== 'object') return false;
+  const session = value as Record<string, unknown>;
+  const account = session.account;
+  if (!account || typeof account !== 'object') return false;
+  const identity = account as Record<string, unknown>;
+  return typeof session.access_token === 'string' && session.access_token.length > 0 &&
+    session.access_token.length <= 128 && typeof identity.id === 'number' &&
+    typeof identity.full_name === 'string' &&
+    (identity.role === 'platform_admin' || identity.role === 'shopkeeper');
+}
 
 function editorFor(product: Partial<Product> = {}, productId?: number, analysisId?: number): Editor {
   return {
@@ -31,6 +44,9 @@ function Badge({ status }: { status: string }) {
 
 export default function Workspace() {
   const [session, setSession] = useState<Session>();
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState('');
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [directoryRevision, setDirectoryRevision] = useState(0);
@@ -56,6 +72,63 @@ export default function Workspace() {
   const [editor, setEditor] = useState<Editor>(editorFor());
   const productDialog = useRef<HTMLDialogElement>(null);
 
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    async function restoreSession() {
+      setRestoring(true);
+      setRestoreError('');
+      let stored: string | null;
+      try {
+        stored = window.localStorage.getItem(SESSION_KEY);
+      } catch {
+        setRestoreError('Browser storage is unavailable. Enable site storage, then retry.');
+        setRestoring(false);
+        return;
+      }
+      if (!stored) { setRestoring(false); return; }
+
+      let saved: unknown;
+      try {
+        saved = JSON.parse(stored);
+      } catch {
+        window.localStorage.removeItem(SESSION_KEY);
+        setError('Your saved sign-in was invalid. Please sign in again.');
+        setRestoring(false);
+        return;
+      }
+      if (!isSession(saved)) {
+        window.localStorage.removeItem(SESSION_KEY);
+        setError('Your saved sign-in was invalid. Please sign in again.');
+        setRestoring(false);
+        return;
+      }
+      try {
+        const identity = await api<Session['account']>('/auth/me', {signal: controller.signal}, saved.access_token);
+        const available = await api<Shop[]>('/shops', {signal: controller.signal}, saved.access_token);
+        if (!active) return;
+        const restored = {...saved, account: identity};
+        setSession(restored);
+        setShops(available);
+        setShopId(identity.role === 'platform_admin' ? undefined : available[0]?.id);
+        setSection(identity.role === 'platform_admin' ? 'Platform overview' : 'Overview');
+        setPassword('');
+      } catch (failure) {
+        if (!active || controller.signal.aborted) return;
+        if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
+          window.localStorage.removeItem(SESSION_KEY);
+          setError('Your saved session expired. Please sign in again.');
+        } else {
+          setRestoreError(message(failure));
+        }
+      } finally {
+        if (active) setRestoring(false);
+      }
+    }
+    void restoreSession();
+    return () => { active = false; controller.abort(); };
+  }, [restoreAttempt]);
+
   const shop = shops.find(item => item.id === shopId);
   const pending = orders.filter(order => order.status === 'placed' || order.status === 'ready');
   const lowStock = products.filter(product => product.quantity !== null && product.quantity <= 5);
@@ -78,6 +151,11 @@ export default function Workspace() {
       setSection(admin ? 'Platform overview' : 'Overview');
       setSession(signedIn);
       setPassword('');
+      try {
+        window.localStorage.setItem(SESSION_KEY, JSON.stringify(signedIn));
+      } catch {
+        setError('Signed in, but browser storage is unavailable. Your session will not survive a page refresh.');
+      }
     } catch (failure) {
       setError(message(failure));
     } finally {
@@ -177,8 +255,39 @@ export default function Workspace() {
 
   function signOut() {
     void api('/auth/logout', { method: 'POST' }, key).catch(() => undefined);
-    setSession(undefined); setShops([]); setShopId(undefined); setError(''); resetData();
+    let storageError = '';
+    try {
+      window.localStorage.removeItem(SESSION_KEY);
+    } catch {
+      storageError = 'Signed out, but browser storage could not be cleared.';
+    }
+    setSession(undefined); setShops([]); setShopId(undefined); setError(storageError); resetData();
   }
+
+  if (restoring) return <main className="wrap access-page"><div className="access-form">
+    <span className="brand-mark" aria-hidden="true">v<span>.</span></span>
+    <h2>Restoring your session…</h2>
+  </div></main>;
+
+  if (!session && restoreError) return <main className="wrap access-page"><div className="access-form">
+    <span className="brand-mark" aria-hidden="true">v<span>.</span></span>
+    <h2>Could not restore your session</h2>
+    <p className="notice error" role="alert">{restoreError}</p>
+    <button className="button primary" onClick={() => setRestoreAttempt(value => value + 1)}>Retry</button>
+    <button className="text-button" onClick={() => {
+      try {
+        const stored = window.localStorage.getItem(SESSION_KEY);
+        if (stored) {
+          const saved: unknown = JSON.parse(stored);
+          if (isSession(saved)) void api('/auth/logout', {method: 'POST'}, saved.access_token).catch(() => undefined);
+        }
+        window.localStorage.removeItem(SESSION_KEY);
+        setRestoreError('');
+      } catch {
+        setRestoreError('Could not clear the saved session. Enable browser storage and retry.');
+      }
+    }}>Use another account</button>
+  </div></main>;
 
   if (!session) return (
     <main className="wrap access-page">

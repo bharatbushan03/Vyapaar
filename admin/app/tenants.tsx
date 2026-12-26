@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { api, message, rupees, Shop, ShopRollup } from '../lib/api';
 
 type Member = { id: number; full_name: string; email: string };
-type Application = { id:number; full_name:string; email:string; shop_name:string; shop_type:string; address:string; city:string; phone:string };
+type Application = { id:number; full_name:string; email:string; shop_name:string; shop_type:string; address:string; city:string; phone:string; latitude?:number | null; longitude?:number | null };
 const empty = { name: '', city: '', is_public: false };
 
 export function PlatformShops({ token, revision, openShop, onChanged }: {
@@ -78,6 +78,9 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
         <strong>{application.shop_name} · {application.shop_type}</strong>
         <p>{application.full_name} · {application.email} · {application.phone}</p>
         <p>{application.address}, {application.city}</p>
+        {application.latitude != null && application.longitude != null && <a className="text-button"
+          href={`https://www.google.com/maps/search/?api=1&query=${application.latitude},${application.longitude}`}
+          target="_blank" rel="noreferrer">Review shop pin in Maps ↗</a>}
         <button className="button primary" disabled={busy} onClick={() => void approve(application)}>Approve application</button>
       </div>)}
       {creating && <form className="tenant-form" onSubmit={submit}>

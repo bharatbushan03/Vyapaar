@@ -10,7 +10,7 @@ Use `GET /health` at the origin. All other routes below start with **`/api/v1`**
 | --- | --- |
 | `GET /auth/dashboard-url` | Public. Returns `url` or `null`. |
 | `POST /auth/register` | Public. Supply `email`, `full_name` and `password`. Creates a customer and returns a mobile session with HTTP 201. |
-| `POST /auth/shop-applications` | Public. Add `shop_name`, `shop_type`, `city`, `address` and `phone` to the registration fields. Returns a pending application with HTTP 201. |
+| `POST /auth/shop-applications` | Public. Add `shop_name`, `shop_type`, `city`, `address`, `phone`, `latitude` and `longitude` to the registration fields. Mobile registration selects a map pin and derives the city/address. Approval saves the pin as the shop pickup location. Returns a pending application with HTTP 201. |
 | `POST /auth/login` | Public. Email, password and channel determine the session. |
 | `GET /auth/me` | Signed-in account. Returns ID, name, email and role. |
 | `GET /auth/profile` | Customer. Returns contact details and profile completeness. |

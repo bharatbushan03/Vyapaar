@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -44,6 +44,10 @@ async def lifespan(app: FastAPI):
         if connection.dialect.name == "postgresql":
             connection.execute(text("SELECT pg_advisory_xact_lock(689433122)"))
         Base.metadata.create_all(bind=connection)
+        columns = {column["name"] for column in inspect(connection).get_columns("shop_applications")}
+        for name in ("latitude", "longitude"):
+            if name not in columns:
+                connection.execute(text(f"ALTER TABLE shop_applications ADD COLUMN {name} FLOAT"))
         with Session(bind=connection) as db:
             if db.scalar(select(Shop.id).limit(1)) is None:
                 db.add(Shop(name="My Vyapaar Store", city="Jammu"))

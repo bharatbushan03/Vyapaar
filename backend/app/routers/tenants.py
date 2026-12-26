@@ -24,7 +24,8 @@ DB = Annotated[Session, Depends(get_db)]
 def list_applications(_account: Admin, db: DB):
     applications = db.scalars(select(ShopApplication).where(ShopApplication.status == "pending").order_by(ShopApplication.id))
     return [{"id": a.id, "email": a.email, "full_name": a.full_name, "shop_name": a.shop_name,
-             "shop_type": a.shop_type, "city": a.city, "address": a.address, "phone": a.phone} for a in applications]
+             "shop_type": a.shop_type, "city": a.city, "address": a.address, "phone": a.phone,
+             "latitude": a.latitude, "longitude": a.longitude} for a in applications]
 
 @router.post("/platform/shop-applications/{application_id}/approve")
 def approve_application(application_id: int, _account: Admin, db: DB):
@@ -42,6 +43,8 @@ def approve_application(application_id: int, _account: Admin, db: DB):
                 ShopSettings(shop_id=shop.id, is_public=False),
                 ShopRegistration(shop_id=shop.id, shop_type=application.shop_type,
                                  address=application.address, phone=application.phone)])
+    if application.latitude is not None and application.longitude is not None:
+        db.add(PickupLocation(shop_id=shop.id, latitude=application.latitude, longitude=application.longitude))
     application.status = "approved"
     application.password_hash = ""
     db.commit()

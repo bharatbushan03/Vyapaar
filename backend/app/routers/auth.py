@@ -43,6 +43,8 @@ class ShopApplicationInput(Register):
     city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
     address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
     phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=30)]
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
 
 class ProfileInput(BaseModel):
     full_name: Name
@@ -92,7 +94,8 @@ def apply_for_shop(payload: ShopApplicationInput, db: Session = Depends(get_db))
         raise HTTPException(409, "An account already uses this email.")
     application = ShopApplication(email=payload.email, full_name=payload.full_name,
         password_hash=hash_password(payload.password), shop_name=payload.shop_name,
-        shop_type=payload.shop_type, city=payload.city, address=payload.address, phone=payload.phone)
+        shop_type=payload.shop_type, city=payload.city, address=payload.address, phone=payload.phone,
+        latitude=payload.latitude, longitude=payload.longitude)
     db.add(application)
     try:
         db.commit()

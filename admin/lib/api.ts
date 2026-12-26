@@ -4,6 +4,12 @@ export type ShopRollup = Shop & {
   active_orders: number; sales_count: number; sales_revenue: number;
 };
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'platform_admin' | 'shopkeeper' } };
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number | null; quantity: number | null; expiry_date: string | null; verified: boolean };
 export type Order = {
   id: string; code: string; customer_name: string; status: string; total: number; created_at: string;
@@ -26,7 +32,7 @@ export async function api<T>(path: string, options: RequestInit = {}, key?: stri
     const detail = data?.detail;
     const error = typeof detail === 'string' ? detail : Array.isArray(detail)
       ? detail.map(item => item.msg).join(' ') : `Request failed (${response.status}).`;
-    throw new Error(error);
+    throw new ApiError(error, response.status);
   }
   return data as T;
 }
