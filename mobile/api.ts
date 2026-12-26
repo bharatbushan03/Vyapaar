@@ -2,6 +2,7 @@ import { BACKEND_URL } from './backend';
 import type {Language} from './voiceLanguage';
 
 export type Shop = {
+  whatsapp_enabled?:boolean;
   id: number; name: string; city: string; online_payments?: boolean;
   latitude?: number | null; longitude?: number | null; address?: string;
 };
@@ -11,6 +12,7 @@ export type Product = Omit<CatalogProduct, 'available' | 'price'> & {
   batch_number: string; barcode: string;
 };
 export type Order = {
+  source?:'app'|'whatsapp'; pickup_at?:string|null;
   voice_language?: Language | null;
   id: string; shop_id: number; code: string; status: string; customer_name: string; total: number;
   payment_mode?: 'pickup' | 'online';

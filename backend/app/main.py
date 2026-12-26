@@ -21,6 +21,7 @@ from .routers.storefront import storefront, fulfillment
 from .routers.payments import router as payments_router
 from .routers.assistant import router as assistant_router, catalog_snapshot
 from .routers.speech import router as speech_router
+from .routers.whatsapp import router as whatsapp_router
 from .services import cashfree
 from .services.catalog_search import maintain_index
 from .services.pickup_payments import reconcile_pending
@@ -44,6 +45,11 @@ async def lifespan(app: FastAPI):
         if connection.dialect.name == "postgresql":
             connection.execute(text("SELECT pg_advisory_xact_lock(689433122)"))
         Base.metadata.create_all(bind=connection)
+        pickup_columns = {column["name"] for column in inspect(connection).get_columns("pickup_orders")}
+        if "source" not in pickup_columns:
+            connection.execute(text("ALTER TABLE pickup_orders ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'app'"))
+        if "pickup_at" not in pickup_columns:
+            connection.execute(text("ALTER TABLE pickup_orders ADD COLUMN pickup_at TIMESTAMP"))
         columns = {column["name"] for column in inspect(connection).get_columns("shop_applications")}
         for name in ("latitude", "longitude"):
             if name not in columns:
@@ -78,6 +84,7 @@ app.include_router(fulfillment)
 app.include_router(payments_router)
 app.include_router(assistant_router)
 app.include_router(speech_router)
+app.include_router(whatsapp_router)
 
 
 @app.exception_handler(RequestValidationError)

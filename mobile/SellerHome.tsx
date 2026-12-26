@@ -15,7 +15,7 @@ const tabs = [
   ['Home','home','Home'], ['Inventory','box','Stock'], ['Add product','plus','Add'],
   ['Pickup orders','receipt','Orders'], ['Shop','store','Shop'],
 ] as const;
-export type Page = typeof tabs[number][0] | 'Payments' | 'Sales' | 'Assistant' | 'Restock list' | 'Label drafts';
+export type Page = typeof tabs[number][0] | 'Payments' | 'Sales' | 'Assistant' | 'Restock list' | 'Label drafts' | 'WhatsApp requests';
 export const navHeight = 70;
 
 export function SellerHeader({shop, unread, disabled, onMenu}:{
@@ -39,7 +39,7 @@ export function SellerHeader({shop, unread, disabled, onMenu}:{
 }
 
 export function SellerNav({page, go, disabled}: {page:Page; go:(page:Page)=>void; disabled:boolean}) {
-  const selected = page === 'Restock list' ? 'Inventory' : page === 'Payments' || page === 'Label drafts' ? 'Shop' : page === 'Sales' ? 'Home' : page;
+  const selected = page==='WhatsApp requests' ? 'Pickup orders' : page === 'Restock list' ? 'Inventory' : page === 'Payments' || page === 'Label drafts' ? 'Shop' : page === 'Sales' ? 'Home' : page;
   return <View style={h.nav}>
     {tabs.map(([tab,icon,label])=><Pressable key={tab} accessibilityRole="tab" accessibilityLabel={tab}
       accessibilityState={{selected:selected===tab, disabled}} disabled={disabled} onPress={()=>go(tab)}

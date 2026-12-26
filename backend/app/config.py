@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     storefront_shop_ids: str = ""
     api_cors_origins: str = "http://localhost:3000,http://localhost:8081"
     dashboard_url: str = ""
+    storefront_url: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gnani_api_key: SecretStr = SecretStr("")

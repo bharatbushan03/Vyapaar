@@ -4,6 +4,39 @@ The interactive [Swagger UI](http://127.0.0.1:8000/docs) and [OpenAPI schema](ht
 
 Use `GET /health` at the origin. All other routes below start with **`/api/v1`**. For example, the catalog URL on a local API is `http://127.0.0.1:8000/api/v1/storefront/shops`. Send JSON unless a row specifies another format.
 
+## WhatsApp ordering
+
+All routes below use the existing Bearer session and return private, non-cacheable responses. A review token alone grants no access. The browser uses the existing customer login channel for customers and management sign-in for shopkeepers. Seller routes also accept the shopkeeper mobile session. Only a shopkeeper assigned to the shop can configure or review. Admin access alone is insufficient.
+
+| Method and path under `/api/v1` | Behaviour |
+| --- | --- |
+| `GET /whatsapp/shops/{shop_id}` | Seller. Returns `enabled`, normalized `number` and `storefront_url`. Defaults to off. |
+| `PUT /whatsapp/shops/{shop_id}` | Seller. JSON `{"enabled":true,"number":"+12025550123"}`. This example is fictional. Include a country code. A disabled channel may omit the number. |
+| `POST /whatsapp/drafts` | Customer. Provide shop ID, offset-aware ISO pickup time and 1–25 distinct cart lines. Returns 201, draft ID, version, reference, total, expiry and `share` with message, review link and encoded Click-to-Chat URL. |
+| `POST /whatsapp/resolve` | Customer owner or assigned shopkeeper. JSON `{"token":"<43-character fragment>"}`. Reads the secret from the authenticated body to avoid putting it in API logs. |
+| `GET /whatsapp/drafts` | Customer sees their own requests. Sellers must supply `shop_id`. Defaults to open requests. Use `closed=true` for completed negotiations, `offset` and `limit` (1–50) for paging. |
+| `GET /whatsapp/drafts/{id}` | Authenticated owner or member. Original, proposed and live lines. Exact available quantities and buyer contact details are seller-only. Returns receipt after confirmation. |
+| `POST /whatsapp/drafts/{id}/review` | Seller. Send current `version` and `action` of `accept`, `revise` or `reject`. Only revise takes `items`, a nonempty subset with positive quantities no greater than originally requested. Omit removed products. A successful review increments version and invalidates the previous seller-issued link. |
+| `POST /whatsapp/drafts/{id}/share` | No body. Owner reissues a pending request, or seller prepares a customer link for an accepted or revised offer. Each reissue replaces that direction’s link. Choose the customer chat explicitly. |
+| `POST /whatsapp/drafts/{id}/confirm` | Customer owner only. Send the reviewed `version` and `payment_mode` of `pickup` or `online`. Online also requires `payment_phone`. Returns the existing order format. Retries return that order, including after cancellation. |
+| `GET /whatsapp/orders/{order_id}/message` | Seller. Current confirmation, awaiting payment, ready, completed or cancellation text and a manual share URL. |
+
+Example payloads, in order, for draft creation, a reduced offer and confirmation follow. Replace the IDs and use a future pickup time.
+
+```json
+{"shop_id":1,"pickup_at":"2030-01-12T18:30:00+05:30","items":[{"product_id":10,"quantity":2}]}
+```
+
+```json
+{"version":1,"action":"revise","items":[{"product_id":10,"quantity":1.5}]}
+```
+
+```json
+{"version":2,"payment_mode":"pickup"}
+```
+
+The public `GET /storefront/shops` includes only a `whatsapp_enabled` flag for this feature. Orders carry `source` of `app` or `whatsapp` plus a nullable UTC `pickup_at`. A draft is valid for at most 24 hours and never beyond its requested pickup. Expiry is computed on access and requires no timer. Invalid credentials yield 401, role mismatch 403, missing or inaccessible resources 404, stale reviews or unavailable stock 409, expired links 410 and invalid input 422. A changed price, name or unit requires fresh review. No client totals or prices are accepted.
+
 ## Sessions
 
 | Route | Access and behavior |

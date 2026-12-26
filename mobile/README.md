@@ -63,6 +63,14 @@ If an older API returns a generic `404 Not Found` for assistant search, the app 
 
 Speech and pickup monitoring require the corresponding server routes. See [the route checks](../docs/TROUBLESHOOTING.md#assistant-search-and-speech) if typing works but audio or alerts fail.
 
+## WhatsApp ordering
+
+Under **Shop → WhatsApp ordering**, use the registered international number, save and copy or share the published store link. Under **Orders → WhatsApp requests**, review the stock and current total, accept the original basket or lower quantities and share a confirmation link. Enter zero to leave out a product. Use **Share status via WhatsApp** on confirmed pickups to prepare a status message.
+
+Customers can select **Order via WhatsApp** from an enabled shop’s basket and choose a pickup interval. Press **Send** manually in WhatsApp. Use **History → WhatsApp requests** or the shop’s review link to check the final quantities and confirm. Online orders still require payment. The regular checkout remains available.
+
+See the [setup and demonstration guide](../docs/WHATSAPP.md).
+
 ## Prepare a shop
 
 1. Open **Shopkeeper**. Sign in with an assigned account or use **Apply for a shop**. Choose the shop entrance on the map; Vyapaar fills the city and address from the pin. An administrator reviews the application and publishes the shop with its saved location.

@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
 import PlatformOverview from './platform';
+import {ChannelSettings, Inbox, OrderShare} from './whatsapp';
+import {when} from '../lib/whatsapp';
 
 type Summary = { pickup_waiting: number; pickup_ready: number; total_products: number; total_units: number; unverified_products: number; expiring_soon: number; total_customers: number; total_sales: number; sales_revenue: number };
 type Customer = { id: number; full_name: string; email: string; phone: string | null };
@@ -12,7 +14,7 @@ type Draft = { id: number; status: string; draft: Partial<Product> & { review_no
 type Editor = { productId?: number; analysisId?: number; name: string; brand: string; category: string; unit: string; price: string; quantity: string; expiry_date: string };
 const navigation = [
   ['Overview', '◫'], ['Inventory', '▤'], ['Pickup orders', '▢'], ['AI drafts', '✧'],
-  ['Transactions', '↗'], ['Customers', '♙'], ['Shop settings', '⚙'],
+  ['WhatsApp requests', '◉'], ['Transactions', '↗'], ['Customers', '♙'], ['Shop settings', '⚙'],
 ] as const;
 type Section = typeof navigation[number][0] | 'Shops' | 'Platform overview';
 const PAGE_SIZE = 25;
@@ -335,7 +337,7 @@ export default function Workspace() {
           <button className={section === 'Shops' ? 'current' : ''} aria-current={section === 'Shops' ? 'page' : undefined}
             onClick={() => openPlatform('Shops')}><span aria-hidden="true">▦</span>Shops</button>
         </>}
-        {shopId && navigation.map(([label, icon]) => <button className={section === label ? 'current' : ''} key={label}
+        {shopId && navigation.filter(([label])=>!platformAdmin || label!=='WhatsApp requests').map(([label, icon]) => <button className={section === label ? 'current' : ''} key={label}
           aria-current={section === label ? 'page' : undefined}
           onClick={() => { setSection(label); setQuery(''); setPageIndex(0); }}><span aria-hidden="true">{icon}</span>{platformAdmin && label === 'Overview' ? 'Shop overview' : label}</button>)}
       </nav>
@@ -344,7 +346,7 @@ export default function Workspace() {
     <section className="workspace-main">
       {section !== 'Platform overview' && section !== 'Shops' && <header className="workspace-head">
         <div><p>{shop ? `${shop.city} · ${shop.name}` : 'Platform management'}</p><h1>{section === 'Overview' ? 'Store overview' : section}</h1></div>
-        {shopId && section !== 'Shop settings' && <div className="header-actions">
+        {shopId && section !== 'Shop settings' && section !== 'WhatsApp requests' && <div className="header-actions">
           <button className="button outline" disabled={loading || busy} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Refreshing…' : 'Refresh'}</button>
           <button className="button primary" disabled={busy} onClick={() => openEditor(editorFor())}>+ Add inventory item</button>
         </div>}
@@ -354,6 +356,8 @@ export default function Workspace() {
         openDirectory={() => openPlatform('Shops')} openShop={openShop} />}
       {section === 'Shops' && platformAdmin && <PlatformShops token={key} revision={directoryRevision} openShop={openShop} onChanged={refreshDirectory} />}
       {section === 'Shop settings' && shop && <ShopSettings key={shop.id} shop={shop} token={key} platformAdmin={platformAdmin} onChanged={refreshDirectory} />}
+      {section==='Shop settings' && shop && !platformAdmin && <ChannelSettings key={'wa'+shop.id} shop={shop.id} token={key}/>}
+      {section==='WhatsApp requests' && shop && !platformAdmin && <Inbox key={shop.id} shop={shop.id} token={key}/>}
       {!shopId && !platformAdmin && <p className="notice">Ask a platform admin to assign you to a shop.</p>}
       {section === 'Overview' && shopId && <>
         <div className="metrics">{tiles.map(tile => <button className="metric-card" key={tile.label} onClick={() => setSection(tile.target)}>
@@ -393,6 +397,8 @@ export default function Workspace() {
         </select></div>
         {displayedOrders.map(order => <article className="order-row" key={order.id}>
           <div><strong>{order.customer_name}</strong><small>{order.code} · {shortDate(order.created_at)}</small>
+            {order.source==='whatsapp' && <><small>WhatsApp · {order.pickup_at && when(order.pickup_at)}</small>
+              {!platformAdmin && <OrderShare key={order.status} token={key} id={order.id}/>}</>}
             <p>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</p></div>
           <div><strong>{rupees(order.total)}</strong><div><Badge status={order.status} /></div></div>
 

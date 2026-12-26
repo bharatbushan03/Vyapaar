@@ -12,6 +12,7 @@ export class ApiError extends Error {
 }
 export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number | null; quantity: number | null; expiry_date: string | null; verified: boolean };
 export type Order = {
+  source?:'app'|'whatsapp'; pickup_at?:string|null; payment_status?:string;
   id: string; code: string; customer_name: string; status: string; total: number; created_at: string;
   items: { product_id: number; name: string; quantity: number; unit_price: number }[];
 };

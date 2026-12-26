@@ -1,5 +1,7 @@
 # Vyapaar
 
+**[WhatsApp pickup ordering](docs/WHATSAPP.md)** is available in the Android basket and the responsive public storefront. Shopkeepers can switch it on in shop settings. Customers send a prepared message themselves, then confirm the shop’s final offer in Vyapaar. [API reference](docs/API.md#whatsapp-ordering) · [BIMTECH demo](docs/WHATSAPP.md#bimtech-jury-demo)
+
 Vyapaar helps local shops sell groceries for pickup. Customers browse a shop’s catalog on Android, ask for items by voice or text, and choose how to pay. Shopkeepers manage stock and prepare orders. A web console lets shopkeepers and platform administrators manage shops and review sales.
 
 **Start here** if you want to run a local shop. For an installed app, go straight to [shopping and pickup](mobile/README.md#shop-as-a-customer). For a failed request, use [troubleshooting](docs/TROUBLESHOOTING.md).

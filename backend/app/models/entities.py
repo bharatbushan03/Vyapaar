@@ -92,6 +92,8 @@ class PickupOrder(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     request_id: Mapped[str] = mapped_column(String(36))
+    source: Mapped[str] = mapped_column(String(16), default="app", server_default="app")
+    pickup_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     customer_name: Mapped[str] = mapped_column(String(100))
     voice: Mapped[PickupLanguage | None] = relationship(lazy="selectin", cascade="all, delete-orphan")
     status: Mapped[str] = mapped_column(String(24), default="placed")

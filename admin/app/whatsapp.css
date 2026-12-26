@@ -1,0 +1,64 @@
+.wa { --wa-green:#10543f; color:var(--ink); min-width:0; overflow-wrap:anywhere }
+.wa-store { max-width:1230px; padding:0 clamp(15px,4vw,44px) 64px; margin:0 auto }
+.wa-bar,.wa-row,.wa-actions,.wa-step,.wa-inline,.wa-hero { display:flex; align-items:center; gap:12px }
+.wa-row,.wa-step,.wa-hero,.wa-bar { justify-content:space-between }
+.wa-bar,.wa-actions { flex-wrap:wrap }
+.wa-bar { min-height:78px; padding:12px 0 }
+.wa-store .wordmark { gap:0; font-weight:800; letter-spacing:-1.3px; font-size:29px }
+.wa-hero { padding:clamp(24px,4vw,48px); background:var(--wa-green); color:white; border-radius:26px; margin-bottom:24px }
+.wa-hero small { color:#c4e9cc; letter-spacing:1.8px; font-size:12px; font-weight:700 }
+.wa-hero h1 { font:normal clamp(36px,5vw,62px)/1.1 var(--serif); margin:10px 0; color:white }
+.wa-hero p { color:#e7f4e8; max-width:480px; line-height:1.55 }
+.wa-art { font-size:74px; padding:16px 25px; border-radius:50%; background:#d6f4e1; transform:rotate(-8deg) }
+.wa-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,32%); gap:24px; align-items:start }
+.wa-columns aside { position:sticky; top:14px; max-height:calc(100vh - 28px); overflow-y:auto }
+.wa-center { max-width:640px; margin:30px auto }
+.wa-stack,.wa-panel,.wa-prepared { display:flex; flex-direction:column; gap:15px; min-width:0 }
+.wa-panel.surface { padding:clamp(16px,2vw,26px); background:white; border-radius:20px; border:1px solid var(--line); margin:0 }
+.wa-panel.surface + .wa-panel.surface,.workspace-main > .wa-panel { margin-top:16px }
+.wa-panel h2 { font-size:21px; font-weight:800; color:var(--ink); margin:0 }
+.wa-panel p,.wa-product p,.wa-row small,.wa-product small { color:var(--muted); font-size:14px; line-height:1.5; margin:0 }
+.wa-row small { display:block; margin-top:4px }
+.wa-line { padding:12px 0; border-bottom:1px solid var(--line); flex-wrap:wrap }
+.wa-line input[type=number] { width:100px; padding:7px 9px; min-height:38px }
+.wa-line label { margin-top:8px; font-size:12px }
+.wa label { display:flex; flex-direction:column; gap:6px; font-weight:700; font-size:14px }
+.wa label.wa-inline { flex-direction:row; gap:10px }
+.wa input:not([type=checkbox]),.wa select { color:var(--ink); width:100%; min-height:44px; background:#fff;
+  border:1px solid #cdd9cf; padding:10px 14px; border-radius:12px; font-weight:400; min-width:0 }
+.wa input[type=checkbox] { width:20px; height:20px; accent-color:var(--wa-green) }
+.wa button,.wa-actions a,.wa .wa-primary { background:#e4f2e7; border:0; color:var(--wa-green); border-radius:12px; padding:11px 15px;
+  font-size:14px; font-weight:700; min-height:42px; line-height:1.35; text-align:center }
+.wa .wa-primary,.wa .wa-step { background:var(--wa-green); color:white }
+.wa .wa-primary { display:inline-block; padding:13px 18px }
+.wa .wa-link { background:none; padding:5px 0; min-height:32px; text-align:left }
+.wa button:hover:not(:disabled),.wa a:hover { filter:brightness(.94); text-decoration:underline }
+.wa .wa-ticket { text-align:left; background:#f4f8f3; padding:15px }
+.wa .wa-ticket span:last-child { text-align:right }
+.wa-tag { font-size:12px; background:#eaf5e9; color:var(--wa-green); padding:6px 11px; border-radius:24px; font-weight:700 }
+.wa-prepared { border:1px solid #cce4ce; padding:14px; border-radius:14px; background:#f1faf0 }
+.wa-prepared pre { white-space:pre-wrap; font:inherit; line-height:1.5 }
+.wa summary { cursor:pointer; font-weight:600; color:var(--wa-green) }
+.wa [role=alert] { padding:12px; border-radius:10px; color:#883b27; background:#fff0e8 }
+.wa-products { display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:14px }
+.wa-product { display:flex; flex-direction:column; gap:6px; padding:14px; background:#fff; border:1px solid var(--line); border-radius:18px }
+.wa-product h3 { font-size:17px; font-weight:700; line-height:1.3 }
+.wa-product small { font-size:12px }
+.wa-product p { margin-bottom:8px }
+.wa-step,.wa-add { margin-top:auto; border-radius:12px }
+.wa .wa-step button { background:none; color:white; padding:6px 11px; min-width:38px; font-size:21px }
+.wa-image { display:grid; place-items:center; height:132px; background:#f0f5ed; border-radius:13px; margin-bottom:7px; font-size:54px }
+.wa-image img { width:100%; height:132px; object-fit:contain; border-radius:inherit }
+@media(max-width:760px){
+  .wa-columns { grid-template-columns:100% }
+  .wa-columns aside { position:static; max-height:none }
+  .wa-art { display:none }
+  .wa-products { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .wa-product { padding:10px }
+  .wa-bar { background:var(--cream); position:sticky; top:0; z-index:3; gap:5px; min-height:64px }
+  .wa-bar .wa-actions { gap:8px }
+  .wa-bar .wa-actions a,.wa-bar button { padding:7px 9px; font-size:13px; min-height:36px }
+  .wa-columns aside { scroll-margin-top:115px }
+  .wa-row { flex-wrap:wrap }
+  .wa-image,.wa-image img { height:105px }
+}

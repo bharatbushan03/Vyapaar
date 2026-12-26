@@ -8,6 +8,8 @@ import {inventoryReport, quantityStep, stockFilters, suggestCategory, type Comma
 import {ActionRow, SellerHeader, SellerHome, SellerNav, h, navHeight, type Page, type Summary} from './SellerHome';
 import {RestockList, StockAssistant} from './StockAssistant';
 import {useBottomBar} from './motion';
+import {WhatsAppSettings, WhatsAppInbox, OrderShare} from './WhatsApp';
+import {when} from './whatsappData';
 import { MobileSignIn } from './auth';
 import {clearStoredSession, loadStoredSession, saveStoredSession, usePickupAlerts} from './Assistant';
 import {PickupPin, ShopAssistant} from './ShopAssistant';
@@ -112,7 +114,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   useEffect(()=>{ if (error) scroll.current?.scrollTo({y:0,animated:true}); },[error]);
 
   useLayoutEffect(() => {
-    if (!active || !key || !shopId || tab === 'Add product' || tab === 'Shop') { setLoading(false); return; }
+    if (!active || !key || !shopId || tab === 'Add product' || tab === 'Shop' || tab==='WhatsApp requests') { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true); setError(''); setLoadFailed(false);
     const suffix = `?shop_id=${shopId}`;
@@ -464,9 +466,9 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     <ScrollView ref={scroll} key={shopId+'-'+tab+(tab==='Pickup orders'?orderPage:'')}
       contentContainerStyle={[s.content,{paddingTop:8,paddingBottom:navHeight+28}]} keyboardShouldPersistTaps="handled"
       onScrollBeginDrag={bar.beginDrag} onScroll={bar.onScroll} scrollEventThrottle={16}
-      refreshControl={tab!=='Add product' && tab!=='Shop' && tab!=='Assistant' ?
+      refreshControl={tab!=='Add product' && tab!=='Shop' && tab!=='Assistant' && tab!=='WhatsApp requests' ?
         <RefreshControl refreshing={false} enabled={!busy && !loading} colors={[green]} onRefresh={()=>setRefresh(v=>v+1)}/> : undefined}>
-      {tab!=='Home' && <View style={s.row}>
+      {tab!=='Home' && tab!=='WhatsApp requests' && <View style={s.row}>
         <View style={[s.inline,s.fill]}>
           <IconButton label="Back to overview" name="back" disabled={busy} onPress={()=>go('Home')}/>
           <Text style={[s.title,{fontSize:24}]}>{editing && tab==='Add product'?'Edit product':tab==='Assistant'?'Shop assistant':tab==='Shop'?'My shop':tab}</Text>
@@ -528,6 +530,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
         <ActionRow icon="camera" title="Label drafts" onPress={()=>go('Label drafts')}/>
         {dashboardUrl && <ActionRow icon="arrow" title="Open web dashboard" onPress={()=>void Linking.openURL(dashboardUrl).catch(handleError)}/>}
       </View>
+      <WhatsAppSettings key={'wa'+selected.id} token={key} shop={selected.id}/>
       <PickupPin key={selected.id} shop={selected} token={key}
         saved={point=>setShops(current=>current.map(shop=>shop.id===selected.id ? {...shop,...point} : shop))}/>
       <View style={h.group}>
@@ -610,7 +613,10 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
         'Archive product?',editing.name,[{text:'Keep product',style:'cancel'},
           {text:'Archive',style:'destructive',onPress:()=>void archiveProduct(editing)}])}/>}
     </>}
+    {tab==='WhatsApp requests' && <WhatsAppInbox key={selected.id} shop={selected.id} token={key}
+      back={()=>go('Pickup orders')} onExpired={handleError}/>}
     {tab === 'Pickup orders' && <>
+      <Button secondary icon="store" label="WhatsApp requests" onPress={()=>go('WhatsApp requests')}/>
       {active && shopId && <ShopAssistant key={shopId} token={key} shopId={shopId} audio={audio}
         setAudio={setAudio} onReady={() => { setRefresh(value => value + 1); setOrderToComplete(undefined); }} />}
       <Options options={Object.keys(filters)} value={orderFilter} onChange={choice => {
@@ -622,6 +628,10 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
       {orders.map(order => <View style={s.panel} key={order.id}>
         <View style={s.row}><Text style={s.subtitle}>{order.customer_name}</Text><Text style={s.badge}>{orderStatus(order)}</Text></View>
         <Text style={s.label}>{order.code} · {rupees(order.total)}</Text>
+        {order.source==='whatsapp' && <>
+          <Text style={s.muted}>WhatsApp · {order.pickup_at && when(order.pickup_at)}</Text>
+          <OrderShare token={key} id={order.id}/>
+        </>}
         <Text style={s.muted}>{paymentLabel(order)}</Text>
         <Text style={s.muted}>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</Text>
         {order.status === 'awaiting_payment' && <View style={s.wrapRow}>

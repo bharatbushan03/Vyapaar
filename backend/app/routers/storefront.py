@@ -17,6 +17,7 @@ from ..services.gnani import Language
 from ..services import object_storage
 from ..models.identity import Account, CustomerOrder, PickupLocation, ShopCustomer, ShopSettings
 from ..models.payments import PickupPayment, ShopPaymentAccount
+from ..models.whatsapp import WhatsAppChannel, WhatsAppOrderDraft
 from ..services import cashfree
 from ..services.pickup_payments import PAYMENT_WINDOW, order_items, release_stock
 from .tenants import coordinates, visibility
@@ -77,6 +78,8 @@ def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayme
         "id": order.id,
         "code": order.id[:12].upper(),
         "shop_id": order.shop_id,
+        "source": order.source or "app",
+        "pickup_at": order.pickup_at.isoformat() + "Z" if order.pickup_at else None,
         "customer_name": order.customer_name,
         "voice_language": order.voice.locale if order.voice else None,
         "status": order.status,
@@ -95,7 +98,9 @@ def list_storefronts(db: Session = Depends(get_db)):
                        .outerjoin(PickupLocation, PickupLocation.shop_id == Shop.id)
                        .order_by(Shop.name, Shop.id)).all()
     online_ids = set(db.scalars(select(ShopPaymentAccount.shop_id)).all()) if cashfree.configured() else set()
+    whatsapp_ids = set(db.scalars(select(WhatsAppChannel.shop_id).where(WhatsAppChannel.enabled.is_(True))))
     return [{"id": shop.id, "name": shop.name, "city": shop.city, "online_payments": shop.id in online_ids,
+             "whatsapp_enabled": shop.id in whatsapp_ids,
              **coordinates(pin)} for shop, pin in shops]
 
 
@@ -125,13 +130,26 @@ def quantity_step(unit: str):
 def place_order(
     shop_id: int, payload: PlaceOrder, db: Session = Depends(get_db), account: Account = Depends(require_customer),
 ):
+    result = checkout(db, account, shop_id, payload)
+    db.commit()
+    return result
+
+
+def checkout(db: Session, account: Account, shop_id: int, payload: PlaceOrder,
+             draft: WhatsAppOrderDraft | None = None):
+    """Caller owns the commit so a draft, reservation and receipt are one transaction."""
     public_shop(db, shop_id)
     # Serialize first-customer creation and retried checkouts from the same account.
     db.execute(select(Account.id).where(Account.id == account.id).with_for_update())
     account_id = account.id
-    key = str(payload.request_id)
+    # Ordinary clients can only submit UUIDs, so cannot preempt a draft's checkout key.
+    key = "wa:" + UUID(draft.id).hex if draft else str(payload.request_id)
+    quoted = {line["product_id"]: line for line in draft.proposed} if draft else {}
     existing_order = select(PickupOrder).where(PickupOrder.shop_id == shop_id, PickupOrder.request_id == key)
     order = PickupOrder(shop_id=shop_id, request_id=key, customer_name=account.full_name, total=Decimal("0.00"))
+    if draft:
+        order.source = "whatsapp"
+        order.pickup_at = draft.pickup_at
     if payload.voice_language:
         order.voice = PickupLanguage(locale=payload.voice_language)
     db.add(order)
@@ -139,6 +157,8 @@ def place_order(
         db.flush()
     except IntegrityError:
         db.rollback()
+        if draft:
+            raise HTTPException(409, "Refresh the request to check its confirmation.") from None
         order = db.scalar(existing_order)
         if order is None:
             raise
@@ -161,6 +181,12 @@ def place_order(
         product = db.scalar(catalog_products(shop_id).where(Product.id == line.product_id).with_for_update())
         if product is None:
             raise HTTPException(409, "A product in your basket is no longer available.")
+        price = Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)
+        if draft:
+            quote = quoted[product.id]
+            if (price != Decimal(str(quote["price"])) or product.unit != quote["unit"]
+                    or product.name != quote["name"] or line.quantity != Decimal(str(quote["quantity"]))):
+                raise HTTPException(409, "Product or price changed. Ask the shop to review the basket again.")
         step = quantity_step(product.unit)
         bulk = step < 1
         if line.quantity % step:
@@ -170,7 +196,6 @@ def place_order(
         ).values(quantity=Product.quantity - float(line.quantity)))
         if reserved.rowcount != 1:
             raise HTTPException(409, f"Only limited stock of {product.name} is available. Reduce its quantity and try again.")
-        price = Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)
         line_total = (price * line.quantity).quantize(PENNY, rounding=ROUND_HALF_UP)
         if line_total > Decimal(str(MAX_PRICE)):
             raise HTTPException(422, "An order line exceeds the supported amount.")
@@ -197,9 +222,7 @@ def place_order(
         db.add(membership)
     db.add(CustomerOrder(order_id=order.id, customer_id=membership.customer_id))
     db.add_all(items)
-    response = order_dict(order, items, payment)
-    db.commit()
-    return response
+    return order_dict(order, items, payment)
 
 
 def allocated_id():

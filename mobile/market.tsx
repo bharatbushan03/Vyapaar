@@ -15,6 +15,8 @@ import { shopLocation } from './shopLocations';
 import { assistant, clearStoredSession, enableNotifications, loadStoredSession, saveStoredSession, speak, usePickupAlerts } from './Assistant';
 import { Language, phrases } from './voiceLanguage';
 import { VoiceShop, type BasketChange } from './VoiceShop';
+import {RequestBasket, WhatsAppInbox} from './WhatsApp';
+import {when} from './whatsappData';
 import { CFPaymentGatewayService } from 'react-native-cashfree-pg-sdk';
 import { CFEnvironment, CFSession, CFUPIIntentCheckoutPayment } from 'cashfree-pg-api-contract';
 
@@ -22,7 +24,7 @@ const nav = [
   ['Shop', 'home'], ['Map', 'map'], ['Basket', 'basket'], ['History', 'receipt'], ['Account', 'user'],
 ] as const;
 type Tab = typeof nav[number][0];
-type Page = Tab | 'Saved' | 'Login' | 'Receipt' | 'List' | 'Voice' | 'Profile';
+type Page = Tab | 'Saved' | 'Login' | 'Receipt' | 'List' | 'Voice' | 'Profile' | 'Requests';
 type Popup = 'profile' | 'notifications';
 const ORDER_PAGE = 20;
 const NAV_HEIGHT = 64;
@@ -280,6 +282,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (popup) setPopup(undefined);
       else if (page === 'Profile') go('Account');
+        else if (page === 'Requests') go('History');
       else if (page === 'Voice') go(voiceOrigin.current);
       else go(page === 'Login' && returnTo !== 'History' && returnTo !== 'Voice' ? returnTo : 'Shop');
       return true;
@@ -627,6 +630,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       </>}
       <Text style={s.muted}>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</Text>
       <Text style={s.label}>{rupees(order.total)} · {paymentLabel(order)}</Text>
+      {order.source==='whatsapp' && <Text style={s.muted}>WhatsApp · {order.pickup_at && when(order.pickup_at)}</Text>}
       {paymentControls(order)}
       {reorder && available.length > 0 && <>
         {available.length < order.items.length && <Text style={s.muted}>Only available items will be added.</Text>}
@@ -643,6 +647,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         <IconButton name="refresh" label="Refresh order history" disabled={ordersLoading || busy}
           onPress={() => setOrderRevision(value => value + 1)} />
       </View>
+      {session && <Button label="WhatsApp requests" secondary icon="store" onPress={()=>go('Requests')}/>}
       {ordersLoading && !orders.length && <RowsSkeleton label="Loading your orders"/>}
       {orders.map(orderCard)}
       {!orders.length && !ordersLoading && !error && <Text style={s.notice}>You haven’t placed an order yet.</Text>}
@@ -714,6 +719,12 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
             disabled={busy || !canOrder} onPress={() => void checkout()} /> :
             <Button label="Log in to order" icon="login" onPress={() => login('Basket')} />}
         </View>
+        {selected?.whatsapp_enabled && <RequestBasket
+          key={selected.id+'-'+JSON.stringify(basket)+'-'+session?.account.id}
+          shop={selected.id} token={session?.access_token} items={lines.map(p=>({product_id:p.id,quantity:basket[p.id]}))}
+          disabled={busy || loading || !!catalogError || missingItems || lines.some(p=>!p.available)}
+          login={()=>login('Basket')} view={()=>go('Requests')} onError={handlePaymentError}
+          onBusy={v=>{busyRef.current=v;setBusy(v);if(v)setError('');}}/>}
         <Button label="Keep shopping" secondary disabled={busy} onPress={() => go('Shop')} />
         <Button label="Add more by voice" secondary icon="mic" disabled={busy} onPress={startVoice} />
       </>}
@@ -772,6 +783,14 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       case 'List': return loading && !products.length ? <RowsSkeleton label="Loading shopping list products" photo/> :
         <ListBuilder products={products} onAdd={addList} />;
       case 'History': return ordersView();
+      case 'Requests': return session && <WhatsAppInbox token={session.access_token} back={()=>showOrders()}
+        onExpired={handlePaymentError} onOrder={(order,draft)=>{
+          if (!draft.order && draft.shop_id===shopId && lines.length===draft.requested.length &&
+              draft.requested.every(line=>basket[line.product_id]===line.quantity)) {
+            setBasket({}); setPaymentMode(''); requestId.current='';
+          }
+          setReceipt(order); setOrderPage(0); setOrders([]); setRefresh(v=>v+1); go('Receipt');
+        }}/>;
       case 'Receipt': return <>
         <Text style={s.title}>Order details</Text>
         {receipt && orderCard(receipt)}
