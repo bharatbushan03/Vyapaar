@@ -65,7 +65,7 @@ Speech and pickup monitoring require the corresponding server routes. See [the r
 
 ## Prepare a shop
 
-1. Open **Shopkeeper**. Sign in with an assigned account or use **Apply for a shop**. An administrator reviews the application and publishes the shop after setup.
+1. Open **Shopkeeper**. Sign in with an assigned account or use **Apply for a shop**. Choose the shop entrance on the map; Vyapaar fills the city and address from the pin. An administrator reviews the application and publishes the shop with its saved location.
 2. Open **Shop** and select the correct shop. Under **Set pickup location**, tap **Use current location** at the shop entrance or enter the coordinates. Preview the pin and tap **Confirm shop pin**. Use **Review pickup pin** to change it later. A published shop’s coordinates are public.
 3. Use **Add** for manual entry or **Scan label** to start a photo draft. Capture one to three clear photos showing the product name, label, barcode, batch and expiry where applicable. Use **Analyze photos** to upload them. Review recent unfinished scans under **Shop → Label drafts**.
 4. Check the physical stock, selling unit, price, label and expiry. Correct uncertain fields, then choose **Save verified product**. A draft is a suggestion. Missing Gemini configuration produces a labeled demo draft.

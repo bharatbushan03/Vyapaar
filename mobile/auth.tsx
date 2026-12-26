@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, errorMessage, Session } from './api';
 import { Button, Field, Icon, green, styles as s } from './ui';
+import { ShopLocationPicker, type ShopAddress } from './ShopLocationPicker';
 
 export function MobileSignIn({ role, onSignedIn }: {
   role: 'shopkeeper' | 'customer';
@@ -15,8 +16,7 @@ export function MobileSignIn({ role, onSignedIn }: {
   const [fullName, setFullName] = useState('');
   const [shopName, setShopName] = useState('');
   const [shopType, setShopType] = useState('');
-  const [city, setCity] = useState('');
-  const [address, setAddress] = useState('');
+  const [location, setLocation] = useState<ShopAddress>();
   const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,8 +35,8 @@ export function MobileSignIn({ role, onSignedIn }: {
       return;
     }
     if (register && !customer && (shopName.trim().length < 2 || shopType.trim().length < 2 ||
-      city.trim().length < 2 || address.trim().length < 5 || phone.trim().length < 7)) {
-      setError('Complete your shop name, type, address, city and contact number.');
+      !location || phone.trim().length < 7)) {
+      setError('Complete your shop name, type, map location and contact number.');
       return;
     }
     submitting.current = true;
@@ -44,9 +44,15 @@ export function MobileSignIn({ role, onSignedIn }: {
     setError('');
     try {
       if (register && !customer) {
+        const selectedLocation = location;
+        if (!selectedLocation) {
+          setError('Choose your shop location on the map.');
+          return;
+        }
         await api('/auth/shop-applications', {method:'POST', body:JSON.stringify({
           email:email.trim(), password, full_name:fullName.trim(), shop_name:shopName.trim(),
-          shop_type:shopType.trim(), city:city.trim(), address:address.trim(), phone:phone.trim(),
+          shop_type:shopType.trim(), city:selectedLocation.city, address:selectedLocation.address, phone:phone.trim(),
+          latitude:selectedLocation.latitude, longitude:selectedLocation.longitude,
         })});
         setPassword('');
         setSubmitted(true);
@@ -83,8 +89,7 @@ export function MobileSignIn({ role, onSignedIn }: {
     {register && !customer && <>
       <Field label="Shop name" value={shopName} onChangeText={setShopName} maxLength={160} />
       <Field label="Type of shop" placeholder="Grocery, pharmacy, bakery…" value={shopType} onChangeText={setShopType} maxLength={100} />
-      <Field label="Shop address" value={address} onChangeText={setAddress} maxLength={300} />
-      <Field label="City" value={city} onChangeText={setCity} maxLength={100} />
+      <ShopLocationPicker value={location} disabled={busy} onChange={setLocation} />
       <Field label="Contact number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} maxLength={30} />
     </>}
     <Field label="Email address" placeholder="you@example.com" keyboardType="email-address" autoComplete="email"
