@@ -4,10 +4,10 @@ import { CatalogProduct, rupees } from './api';
 import { matches, matchList, productPicture } from './catalog';
 import { Button, Field, Icon, Options, styles as s, green, ink } from './ui';
 
+import {quantityStep} from './sellerStock';
+
 export type Basket = Record<number, number>;
-export function quantityStep(unit: string) {
-  return ['kg', 'l', 'litre', 'liter', 'ltr'].includes(unit.trim().toLowerCase()) ? 0.25 : 1;
-}
+export {quantityStep};
 type Controls = {
   product: CatalogProduct; quantity: number; disabled: boolean;
   adjust: (productId: number, delta: number) => void;

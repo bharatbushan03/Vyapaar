@@ -66,10 +66,25 @@ Speech and pickup monitoring require the corresponding server routes. See [the r
 ## Prepare a shop
 
 1. Open **Shopkeeper**. Sign in with an assigned account or use **Apply for a shop**. An administrator reviews the application and publishes the shop after setup.
-2. Select the correct shop. Open **Inventory → Set pickup location**. At the shop entrance, tap **Use current location** or enter the coordinates. Preview the pin and tap **Confirm shop pin**. Use **Review pickup pin** to change it later. A published shop’s coordinates are public.
-3. Use **Add product** for manual entry or **Add product with AI** for a draft. Capture one to three clear photos showing the product name, label, barcode, batch and expiry where applicable.
+2. Open **Shop** and select the correct shop. Under **Set pickup location**, tap **Use current location** at the shop entrance or enter the coordinates. Preview the pin and tap **Confirm shop pin**. Use **Review pickup pin** to change it later. A published shop’s coordinates are public.
+3. Use **Add** for manual entry or **Scan label** to start a photo draft. Capture one to three clear photos showing the product name, label, barcode, batch and expiry where applicable. Use **Analyze photos** to upload them. Review recent unfinished scans under **Shop → Label drafts**.
 4. Check the physical stock, selling unit, price, label and expiry. Correct uncertain fields, then choose **Save verified product**. A draft is a suggestion. Missing Gemini configuration produces a labeled demo draft.
-5. Review **Stock check** for low stock, expiry and incomplete fields. A missing price or an expired item can keep a listing out of the public catalog. **Payments** shows the shop’s linked vendor details.
+5. Check **Home → Needs attention** for pickup orders, stock, expiry and missing fields. Tap a product in **Stock** to edit or archive it. Open **Shop → Payments & payouts** for the linked vendor details.
+
+### Shop assistant
+
+Tap **Shop assistant** on Home. Enter up to ten changes on separate lines. Use the full product name, adding the brand if there are several matches. English and Hindi dictation use the phone’s on-device speech recognizer on Android 12+ with a compatible offline language pack. Typing also works. Local stock commands and category suggestions stay on the phone. Only confirmed product fields go to the shop API.
+
+| Request | Result |
+| --- | --- |
+| Add 10 kg rice and 5 kg potatoes | Increases both counts |
+| Set milk stock to 4.5 ltr | Replaces the count |
+| दूध का दाम 55 करो | Sets the milk price to ₹55 |
+| New 12 pieces bread at 40 | Opens a product draft for review |
+
+Check the original and new values before pressing **Save changes**. The updated server validates the entire batch together. A server without the batch route processes one product at a time. If interrupted, check the latest stock before repeating a delivery.
+
+The sales chart uses seven Indian calendar days including today. **Restock list** subtracts remaining stock from completed sales over that period, rounded up to a selling increment. It excludes expired listings. Without sales history or on an older server, low stock still appears for manual review. Select rows to share a list through Android. Sharing does not place an order.
 
 For loose rice at ₹80 per kilogram, enter `kg` with a price of `80`. A 0.5 kg order then costs ₹40. For a sealed half-kilogram pack, use `500 g pack` and enter the price and stock in packs.
 
@@ -126,7 +141,8 @@ Run these checks from `mobile`. They leave installed apps and APKs untouched.
 
 ```powershell
 npm.cmd run typecheck
-node --experimental-strip-types --test tests/voice.test.mjs tests/productSearch.test.mjs tests/scrollNavigation.test.mjs
+node --experimental-strip-types --test tests/*.test.mjs
+python ../backend/tests/seller_smoke.py
 ```
 
 Build only when you need an install or a native change. Changes to Kotlin, the Android manifest, native dependencies or Gradle require a new native package.

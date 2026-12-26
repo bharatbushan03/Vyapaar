@@ -1,10 +1,13 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { Alert, BackHandler, Image, Linking, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, AppState, BackHandler, Image, Keyboard, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { api, ApiError, errorMessage, Order, orderStatus, paymentLabel, Product, rupees, Session, Shop, ShopPaymentAccount } from './api';
-import { Button, Field, Icon, Options, StorePicker, styles as s } from './ui';
+import { Brand, Button, Field, Icon, IconButton, Options, StorePicker, green, styles as s } from './ui';
 import { productPicture } from './catalog';
-import { quantityStep } from './Products';
+import {inventoryReport, quantityStep, stockFilters, suggestCategory, type Command, type Proposal, type StockFilter} from './sellerStock';
+import {ActionRow, SellerHeader, SellerHome, SellerNav, h, navHeight, type Page, type Summary} from './SellerHome';
+import {RestockList, StockAssistant} from './StockAssistant';
+import {useBottomBar} from './motion';
 import { MobileSignIn } from './auth';
 import {clearStoredSession, loadStoredSession, saveStoredSession, usePickupAlerts} from './Assistant';
 import {PickupPin, ShopAssistant} from './ShopAssistant';
@@ -23,7 +26,8 @@ type Analysis = {
 };
 const initial: Draft = { name:'', brand:'', category:'', quantity:'', unit:'pieces', quality_note:'',
   expiry_date:'', batch_number:'', barcode:'', price:'' };
-const tabs = ['Inventory', 'Add product', 'Pickup orders', 'Payments'];
+type PendingAnalysis = {id:number; status:string; draft:Analysis['draft']};
+type Sale = {id:number; product_name:string; quantity:number; total_amount:number; status:string; payment_method:string; purchased_at:string};
 const ORDER_PAGE = 30;
 const MAX_PHOTO_BYTES = 9 * 1024 * 1024;
 const filters = {
@@ -36,17 +40,6 @@ const fields = [
   ['batch_number','Batch number'], ['barcode','Barcode'], ['quality_note','Visible packaging notes'],
 ] as const;
 
-const stockFilters = ['All', 'Low stock', 'Sold out', 'Expiring', 'Expired', 'Incomplete'];
-function stockFlags(product: Product, today: string, week: string) {
-  const flags = [];
-  if (product.quantity !== null && product.quantity < quantityStep(product.unit)) flags.push('Sold out');
-  else if (product.quantity !== null && product.quantity <= 5) flags.push('Low stock');
-  if (product.expiry_date && product.expiry_date < today) flags.push('Expired');
-  else if (product.expiry_date && product.expiry_date <= week) flags.push('Expiring');
-  if (product.quantity === null || product.price === null) flags.push('Incomplete');
-  return flags;
-}
-
 export default function Shopkeeper({active, onCustomer}: {active: boolean; onCustomer: () => void}) {
   const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -57,9 +50,17 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopId, setShopId] = useState<number>();
   const [key, setKey] = useState('');
-  const [tab, setTab] = useState('Inventory');
+  const [tab, setTab] = useState<Page>('Home');
+  const [menu, setMenu] = useState<'Account'|'Notifications'>();
+  const [summary,setSummary] = useState<Summary>();
+  const [pending,setPending] = useState<PendingAnalysis[]>([]);
+  const [sales,setSales] = useState<Sale[]>([]);
+  const [autoListen,setAutoListen] = useState(false);
+  const [message,setMessage] = useState('');
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const bar = useBottomBar(tab,active && !menu && ['Inventory','Pickup orders','Sales','Restock list'].includes(tab));
   const [query, setQuery] = useState('');
-  const [stockFilter, setStockFilter] = useState('All');
+  const [stockFilter, setStockFilter] = useState<StockFilter>('All');
   const [shown, setShown] = useState(25);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -72,6 +73,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   const [images, setImages] = useState<Asset[]>([]);
   const [draft, setDraft] = useState<Draft>(initial);
   const [analysis, setAnalysis] = useState<Analysis>();
+  const [detailsOpen,setDetailsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [savedSession, setSavedSession] = useState<Session>();
@@ -82,31 +84,58 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   const [audio, setAudio] = useState(true);
   const selected = shops.find(shop => shop.id === shopId);
   const pickupAlerts = usePickupAlerts('seller', key, () => {
-    if (tab === 'Pickup orders') setRefresh(value => value + 1);
+    if (['Pickup orders','Home','Inventory','Sales','Restock list'].includes(tab)) setRefresh(value => value + 1);
   }, () => handleError(new ApiError('Sign in again for pickup updates.', 401)), audio);
 
   useEffect(() => {
     if (!active) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
-      if (orderToComplete) setOrderToComplete(undefined);
-      else if (key && tab !== 'Inventory') setTab('Inventory');
+      if (menu) setMenu(undefined);
+      else if (orderToComplete) setOrderToComplete(undefined);
+      else if (key && tab !== 'Home') go('Home');
       else onCustomer();
       return true;
     });
     return () => subscription.remove();
-  }, [active, busy, key, onCustomer, orderToComplete, tab]);
+  }, [active, busy, key, menu, onCustomer, orderToComplete, tab]);
+
+  useEffect(()=>{
+    if (!active) { setMenu(undefined); setAutoListen(false); }
+    const listener = AppState.addEventListener('change',state=>{
+      if (state!=='active') setMenu(undefined);
+      else if (active && !busy && tab==='Home') setRefresh(v=>v+1);
+    });
+    return ()=>listener.remove();
+  },[active,tab,busy]);
+
+  useEffect(()=>{ if (error) scroll.current?.scrollTo({y:0,animated:true}); },[error]);
 
   useLayoutEffect(() => {
-    if (!active || !key || !shopId || tab === 'Add product') return;
+    if (!active || !key || !shopId || tab === 'Add product' || tab === 'Shop') { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true); setError(''); setLoadFailed(false);
     const suffix = `?shop_id=${shopId}`;
     const options = { signal: controller.signal };
     async function load() {
-      if (tab === 'Inventory') {
-        const data = await api<Product[]>(`/products${suffix}`, options, key);
+      if (tab === 'Home' || tab === 'Restock list') {
+        const [items,stats] = await Promise.all([
+          api<Product[]>('/products'+suffix, options, key),
+          api<Summary>('/dashboard/summary'+suffix, options, key),
+        ]);
+        if (!controller.signal.aborted) { setProducts(items); setSummary(stats); }
+      } else if (tab === 'Inventory' || tab === 'Assistant') {
+        const data = await api<Product[]>('/products'+suffix, options, key);
         if (!controller.signal.aborted) setProducts(data);
+      } else if (tab === 'Label drafts') {
+        const data = await api<PendingAnalysis[]>('/ai/analyses'+suffix+'&pending=true', options, key);
+        if (!controller.signal.aborted) setPending(data.filter(row=>row.status==='pending_review'));
+      } else if (tab === 'Sales') {
+        const [stats,lines] = await Promise.all([
+          api<Summary>('/dashboard/summary'+suffix, options, key),
+          api<Sale[]>('/transactions'+suffix+'&limit=50', options, key),
+        ]);
+        if (!controller.signal.aborted) { setSummary(stats); setSales(lines); }
       } else if (tab === 'Payments') {
         const data = await api<ShopPaymentAccount>(`/shops/${shopId}/payment-account`, options, key);
         if (!controller.signal.aborted) setAccount(data);
@@ -131,7 +160,8 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     void clearStoredSession('shopkeeper').catch(failure => setError(errorMessage(failure)));
     setKey(''); setShopId(undefined); setShops([]); setProducts([]); setOrders([]); setAccount(undefined);
     setOrderPage(0); setHasMoreOrders(false); setOrderFilter('Active'); setOrderToComplete(undefined);
-    setTab('Inventory'); setStockFilter('All'); setShown(25); setQuery(''); setError('');
+    setTab('Home'); setMenu(undefined); setMessage(''); setSummary(undefined); setPending([]); setSales([]);
+    setStockFilter('All'); setShown(25); setQuery(''); setError('');
     setLoadFailed(false); setLoading(false); resetCapture();
   }
 
@@ -181,11 +211,82 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   }, []);
 
   function resetCapture() {
+    setDetailsOpen(false);
     setImages([]); setDraft(initial); setAnalysis(undefined); setEditing(undefined);
   }
 
   function changeOrderPage(index: number) {
     setOrders([]); setOrderToComplete(undefined); setHasMoreOrders(false); setOrderPage(index);
+  }
+
+  function go(page:Page, listen=false) {
+    if (busy) return;
+    Keyboard.dismiss(); setMenu(undefined); setAutoListen(listen);
+    setError(''); setMessage(''); setOrderToComplete(undefined); setLoadFailed(false);
+    if (page==='Assistant') setLoading(true);
+    if (page==='Inventory') { setStockFilter('All'); setQuery(''); setShown(25); }
+    if (page==='Pickup orders') { changeOrderPage(0); setOrderFilter('Active'); }
+    if (page===tab) {
+      scroll.current?.scrollTo({y:0,animated:true});
+      setRefresh(v=>v+1);
+    }
+    setTab(page);
+  }
+
+  function switchShop(id:number) {
+    if (busy || id===shopId || !shops.some(shop=>shop.id===id)) return;
+    setShopId(id); setProducts([]); setSummary(undefined); setAccount(undefined); setPending([]); setSales([]);
+    changeOrderPage(0); setQuery(''); setStockFilter('All'); setShown(25); resetCapture();
+    go('Home');
+  }
+
+  function viewOrders(status:'Ready'|'Placed',id=shopId) {
+    if (busy || !shops.some(shop=>shop.id===id)) return;
+    if (id && id!==shopId) switchShop(id);
+    go('Pickup orders'); setOrderFilter(status);
+  }
+
+  function signOut() {
+    if (busy) return;
+    void api('/auth/logout',{method:'POST'},key).catch(()=>undefined);
+    endSession();
+  }
+
+  function createFromCommand(command:Command) {
+    resetCapture();
+    setDraft({...initial,name:command.name.charAt(0).toUpperCase()+command.name.slice(1),
+      quantity:String(command.amount),price:String(command.price ?? ''),unit:command.unit || 'pieces'});
+    go('Add product');
+  }
+
+  async function applyChanges(batch:Proposal[]) {
+    if (!shopId || busy || !batch.length) return;
+    setBusy(true); setError('');
+    const saved:Product[] = [];
+    try {
+      const changes = batch.map(({product,changes:values})=>({
+        product_id:product.id,expected_quantity:product.quantity,expected_unit:product.unit,expected_price:product.price,...values,
+      }));
+      try {
+        const updated = await api<Product[]>('/inventory/stock-changes',{
+          method:'POST',body:JSON.stringify({shop_id:shopId,changes}),
+        },key);
+        saved.push(...updated);
+      } catch (failure) {
+        // Only an explicitly absent route is safe to fall back from. A timeout may have committed.
+        if (!(failure instanceof ApiError && failure.status===404 && failure.message==='Not Found')) throw failure;
+        for (const {product_id,...values} of changes) {
+          saved.push(await api<Product>('/products/'+product_id,{method:'PATCH',
+            body:JSON.stringify({shop_id:shopId,...values})},key));
+        }
+      }
+      setMessage(saved.length===1 ? 'Updated '+saved[0].name+'.' : 'Updated '+saved.length+' products.');
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status===401) { handleError(failure); return; }
+      setMessage('Confirmed '+saved.length+' of '+batch.length+'. '+errorMessage(failure)+' Check the latest stock before trying again.');
+    } finally { setBusy(false); }
+    setProducts(current=>current.map(p=>saved.find(item=>item.id===p.id) ?? p));
+    setTab('Inventory'); setStockFilter('All'); setQuery(''); setShown(25);
   }
 
   function editProduct(product: Product) {
@@ -197,11 +298,11 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
       expiry_date:product.expiry_date || '', barcode:product.barcode,
       batch_number:product.batch_number, quality_note:product.quality_note,
     });
-    setTab('Add product');
+    go('Add product');
   }
 
-  async function capture(fromLibrary = false) {
-    if (images.length >= 3 || busy) return;
+  async function capture(fromLibrary = false, fresh = false) {
+    if ((!fresh && images.length >= 3) || busy) return;
     setBusy(true); setError('');
     try {
       const options = { mediaType: 'photo', quality: 0.8, maxWidth:1800, maxHeight:1800 } as const;
@@ -222,6 +323,23 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     finally { setBusy(false); }
   }
 
+  function fillAnalysis(result:Analysis) {
+    setDetailsOpen(true);
+    if (result.draft.provider_mode !== 'demo') {
+      setDraft(current => {
+        const next = {...current};
+        for (const [field] of fields) {
+          const value = result.draft[field];
+          if (value != null && (!current[field].trim() || (field==='unit' && current.unit===initial.unit))) {
+            next[field] = String(value);
+          }
+        }
+        return next;
+      });
+    }
+    setAnalysis(result);
+  }
+
   async function analyze() {
     if (!shopId || !images.length || busy) return;
     setBusy(true); setError('');
@@ -237,20 +355,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
         body.append('images', { uri:image.uri, type, name } as unknown as Blob);
       });
       const result = await api<Analysis>('/ai/analyze-product', { method:'POST', body }, key);
-      // Only fill empty fields. Retain seller corrections across repeated analyses.
-      if (result.draft.provider_mode !== 'demo') {
-        setDraft(current => {
-          const next = { ...current };
-          for (const [field] of fields) {
-            const suggestion = result.draft[field];
-            if (suggestion != null && (!current[field].trim() || (field === 'unit' && current.unit === initial.unit))) {
-              next[field] = String(suggestion);
-            }
-          }
-          return next;
-        });
-      }
-      setAnalysis(result);
+      fillAnalysis(result);
     } catch (failure) { handleError(failure); }
     finally { setBusy(false); }
   }
@@ -264,13 +369,19 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
       setError('Enter a non-negative quantity and price, or leave those fields blank.');
       return;
     }
+    if (!draft.unit.trim() || (quantity!==null && quantity % quantityStep(draft.unit))) {
+      setError('Enter a selling unit and stock in steps of '+quantityStep(draft.unit)+'.'); return;
+    }
     setBusy(true); setError('');
     try {
-      await api(editing ? `/products/${editing.id}` : '/products/verify', { method:editing ? 'PATCH' : 'POST', body:JSON.stringify({
+      const saved = await api<Product>(editing ? `/products/${editing.id}` : '/products/verify', { method:editing ? 'PATCH' : 'POST', body:JSON.stringify({
         ...draft, category:draft.category.trim() || 'Uncategorised', shop_id:shopId, analysis_id:analysis?.analysis_id,
         quantity, price, expiry_date:draft.expiry_date.trim() || null,
-        ...(editing ? { expected_quantity:editing.quantity } : {}),
+        ...(editing ? { expected_quantity:editing.quantity,expected_unit:editing.unit,expected_price:editing.price } : {}),
       }) }, key);
+      setProducts(items=>[saved,...items.filter(item=>item.id!==saved.id)]);
+      setPending(items=>items.filter(item=>item.id!==analysis?.analysis_id));
+      setStockFilter('All'); setQuery(''); setShown(25); setMessage(saved.name+' saved.');
       resetCapture(); setTab('Inventory'); setRefresh(value => value + 1);
     } catch (failure) { handleError(failure); }
     finally { setBusy(false); }
@@ -282,6 +393,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     try {
       await api(`/products/${product.id}?shop_id=${shopId}`, { method:'DELETE' }, key);
       setProducts(current => current.filter(item => item.id !== product.id));
+      resetCapture(); setTab('Inventory'); setMessage(product.name+' archived.');
     } catch (failure) { handleError(failure); }
     finally { setBusy(false); }
   }
@@ -303,10 +415,11 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
   }
 
   const term = query.trim().toLowerCase();
-  const day = 86400000;
-  const today = new Date().toISOString().slice(0, 10);
-  const week = new Date(Date.now() + 7 * day).toISOString().slice(0, 10);
-  const inventory = products.map(product => ({ product, flags:stockFlags(product, today, week) }));
+  const {inventory,counts,restock} = useMemo(()=>inventoryReport(products,summary?.weekly_units),[products,summary]);
+  const category = useMemo(()=>tab==='Add product' && !draft.category.trim() ?
+    suggestCategory(draft.name,products):undefined,[draft.category,draft.name,products,tab]);
+  const notices = pickupAlerts.notifications;
+  const hasDraft = !!(editing || analysis || images.length || draft!==initial);
   const filtered = inventory.filter(({ product, flags }) =>
     (stockFilter === 'All' || flags.includes(stockFilter)) &&
     `${product.name} ${product.brand} ${product.category} ${product.barcode}`.toLowerCase().includes(term));
@@ -314,85 +427,142 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     (analysis?.draft.field_confidence?.[field] ?? 1) < 0.8);
   const duplicate = draft.barcode.trim() && products.find(item => item.barcode === draft.barcode.trim() && item.id !== editing?.id);
 
-  if (!key) return <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  if (!key || !selected) return <>
+    <View style={s.header}><Brand/><View style={s.fill}/>
+      <Pressable accessibilityRole="button" style={[s.inline,{minHeight:44,flexShrink:1}]} onPress={onCustomer}>
+        <Icon name="basket" size={18}/><Text style={s.label}>Shop as customer</Text>
+      </Pressable>
+    </View>
+    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     {busy || restoring ? <RowsSkeleton label="Loading your shops" photo/> : <MobileSignIn role="shopkeeper" onSignedIn={session => void unlock(session)} />}
     {!busy && !restoring && savedSession && <Button secondary label="Retry saved sign-in" onPress={() => void unlock(savedSession, false)} />}
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-  </ScrollView>;
+  </ScrollView></>;
 
+  function replaceDraft(start:()=>void) {
+    if (!hasDraft) { start(); return; }
+    Alert.alert('Replace your product draft?', 'Unsaved edits will be lost.', [
+      {text:'Keep draft',style:'cancel'}, {text:'Replace',onPress:start,style:'destructive'},
+    ]);
+  }
+
+  const currentDay = summary?.sales_week?.slice(-1)[0];
+  function productField(field:keyof Draft) {
+    const label = fields.find(([name])=>name===field)![1];
+    const confidence = analysis?.draft.field_confidence?.[field];
+    return <View style={{gap:5}}>
+      <Field label={label} editable={!busy} value={draft[field]}
+        keyboardType={field==='quantity'||field==='price'?'decimal-pad':'default'}
+        onChangeText={value=>setDraft(current=>({...current,[field]:value}))}/>
+      {confidence!==undefined && <Text style={h.detail}>AI confidence {Math.round(confidence*100)}%</Text>}
+    </View>;
+  }
   return <>
-    {pickupAlerts.render(id => {
-      if (busy) return;
-      if (shopId !== id) {
-        setShopId(id); setProducts([]); setAccount(undefined); resetCapture();
-      }
-      changeOrderPage(0); setOrderFilter('Placed');
-      setTab('Pickup orders'); setRefresh(value => value + 1);
-    })}
-    <ScrollView key={tab === 'Pickup orders' ? tab + orderPage : tab} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-    <View style={s.row}><Text style={s.title}>{editing && tab === 'Add product' ? 'Edit product' : tab}</Text><Button secondary label="Sign out" disabled={busy} onPress={() => {
-      void api('/auth/logout', { method:'POST' }, key).catch(() => undefined);
-      endSession();
-    }} /></View>
-    <StorePicker shops={shops} shopId={shopId} onChange={id => {
-      if (busy) return;
-      setShopId(id); setProducts([]); setAccount(undefined); changeOrderPage(0);
-      setQuery(''); setStockFilter('All'); setShown(25); resetCapture();
-    }} />
-    <View style={s.wrapRow}>
-      {tabs.map(choice => <Button key={choice} secondary={choice !== tab} disabled={busy} label={choice}
-        onPress={() => {
-          if (choice === tab) return;
-          setOrderToComplete(undefined); setError(''); setTab(choice);
-        }} />)}
-    </View>
+    <SellerHeader shop={selected} unread={!!notices.length || !!summary?.pickup_waiting} disabled={busy}
+      onMenu={choice=>{ Keyboard.dismiss(); setMenu(menu===choice ? undefined : choice); }}/>
+    {pickupAlerts.render(id=>viewOrders('Placed',id))}
+    <ScrollView ref={scroll} key={shopId+'-'+tab+(tab==='Pickup orders'?orderPage:'')}
+      contentContainerStyle={[s.content,{paddingTop:8,paddingBottom:navHeight+28}]} keyboardShouldPersistTaps="handled"
+      onScrollBeginDrag={bar.beginDrag} onScroll={bar.onScroll} scrollEventThrottle={16}
+      refreshControl={tab!=='Add product' && tab!=='Shop' && tab!=='Assistant' ?
+        <RefreshControl refreshing={false} enabled={!busy && !loading} colors={[green]} onRefresh={()=>setRefresh(v=>v+1)}/> : undefined}>
+      {tab!=='Home' && <View style={s.row}>
+        <View style={[s.inline,s.fill]}>
+          <IconButton label="Back to overview" name="back" disabled={busy} onPress={()=>go('Home')}/>
+          <Text style={[s.title,{fontSize:24}]}>{editing && tab==='Add product'?'Edit product':tab==='Assistant'?'Shop assistant':tab==='Shop'?'My shop':tab}</Text>
+        </View>
+        {tab==='Inventory' && <IconButton name="sparkles" label="Update stock with assistant" disabled={busy} onPress={()=>go('Assistant')}/>}
+      </View>}
+      {!!message && <Text accessibilityLiveRegion="polite" style={s.notice}>{message}</Text>}
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {loadFailed && tab !== 'Add product' && <Button secondary label="Retry" icon="refresh"
       disabled={busy || loading} onPress={() => setRefresh(value => value + 1)}/>}
-    {tab === 'Inventory' && <>
-      {selected && <PickupPin key={selected.id} shop={selected} token={key}
-        saved={point => setShops(current => current.map(shop => shop.id === selected.id ? {...shop,...point} : shop))} />}
-      {dashboardUrl && <Button secondary label="Open web dashboard" onPress={() => void Linking.openURL(dashboardUrl)} />}
-      {loading && !products.length ? <RowsSkeleton label="Loading inventory" photo/> : <>
+    {tab==='Home' && <SellerHome summary={summary} loading={loading} counts={counts}
+      missingPin={selected.latitude==null || selected.longitude==null} go={go}
+      filter={status=>{go('Inventory'); setStockFilter(status);}} orders={viewOrders}
+      mic={()=>go('Assistant',true)} scan={()=>replaceDraft(()=>{resetCapture(); go('Add product'); void capture(false,true);})}/>}
+    {tab==='Assistant' && active && !loadFailed && (loading ? <RowsSkeleton label="Loading product names" count={1}/> :
+      <StockAssistant key={selected.id} products={products} autoListen={autoListen} busy={busy}
+        create={command=>replaceDraft(()=>createFromCommand(command))} save={rows=>void applyChanges(rows)} go={go}/>)}
+    {tab==='Restock list' && !loadFailed && (loading ? <RowsSkeleton label="Checking stock and sales"/> :
+      <RestockList rows={restock} edit={p=>replaceDraft(()=>editProduct(p))}/>)}
+    {tab==='Sales' && <>
+      {loading && !sales.length ? <RowsSkeleton label="Loading sales"/> : <>
+        {summary && <View style={h.hero}>
+          <View style={{padding:18,gap:5}}><Text style={h.soft}>All completed sales</Text>
+            <Text style={h.amount}>{rupees(summary.sales_revenue)}</Text>
+            <Text style={h.caption}>{summary.total_customers} {summary.total_customers===1?'customer':'customers'}</Text></View>
+        </View>}
+        {currentDay && <View style={h.group}>
+          {summary?.sales_week?.slice().reverse().map(day=><View key={day.date} style={[s.row,h.action,{minHeight:44}]}>
+            <Text style={s.muted}>{day===currentDay?'Today':day.date}</Text>
+            <Text style={s.label}>{rupees(day.revenue)}</Text>
+          </View>)}
+        </View>}
+        <Text style={s.subtitle}>Recent transactions</Text>
+        {sales.length ? <View style={h.group}>{sales.map(sale=><View style={[s.row,h.action]} key={sale.id}>
+          <View style={s.fill}><Text style={s.label}>{sale.quantity} × {sale.product_name}</Text>
+            <Text style={h.detail}>{new Date(/(Z|[+-]\d\d:\d\d)$/.test(sale.purchased_at) ? sale.purchased_at : sale.purchased_at+'Z').toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})} · {sale.payment_method.toUpperCase()} · {sale.status}</Text></View>
+          <Text style={s.label}>{rupees(sale.total_amount)}</Text>
+        </View>)}</View> : !error && <Text style={s.notice}>No transactions yet.</Text>}
+      </>}
+    </>}
+    {tab==='Label drafts' && <>
+      <Text style={s.muted}>Resume a scanned product. Review stock, price and expiry before saving.</Text>
+      {loading ? <RowsSkeleton label="Loading recent label drafts"/> : pending.length ?
+        <View style={h.group}>{pending.map(row=><ActionRow key={row.id} title={row.draft.name || 'Unlabelled product'}
+          detail={row.draft.provider_mode==='demo' ? 'Demo scan · Enter details manually' : row.draft.brand || 'Review details'} icon="image"
+          onPress={()=>replaceDraft(()=>{resetCapture(); fillAnalysis({analysis_id:row.id,draft:row.draft}); go('Add product');})}/>)}</View>
+        : !error && <Text style={s.notice}>No recent labels awaiting review.</Text>}
+    </>}
+    {tab==='Shop' && <>
       <View style={s.panel}>
-        <View style={s.inline}><Icon name="box"/><Text style={s.subtitle}>Stock check</Text></View>
-        <Text style={s.muted}>{inventory.filter(item => item.flags.length).length} of {products.length} products need attention</Text>
-        <Options options={stockFilters} value={stockFilter} onChange={value => { setStockFilter(value); setShown(25); }} />
-        {stockFilter === 'Expiring' && <Text style={s.muted}>Expiry dates within the next seven days</Text>}
-        {stockFilter === 'Incomplete' && <Text style={s.muted}>Stock quantity or price is missing</Text>}
-        <Button label="Add product with AI" icon="sparkles" disabled={busy} onPress={() => { resetCapture(); setTab('Add product'); }} />
+        <View style={s.inline}><Icon name="store"/><Text style={s.subtitle}>{selected.name}</Text></View>
+        {shops.length>1 && <StorePicker shops={shops} shopId={shopId} onChange={switchShop}/>}
+        <View style={s.row}><Text style={s.label}>Read new pickups aloud</Text>
+          <Switch accessibilityLabel="Read new pickups aloud" value={audio} onValueChange={setAudio} trackColor={{true:green}}/></View>
       </View>
-      <Field label="Search inventory" placeholder="Name, barcode, brand or category" value={query} onChangeText={value => { setQuery(value); setShown(25); }} />
-      {filtered.slice(0, shown).map(({product, flags}) => <View key={product.id} style={s.panel}>
-        <View style={s.row}>
-          <Image style={{width:58, height:58}} source={productPicture(product)}/>
-          <View style={s.fill}>
-            <Text style={s.subtitle}>{product.name}</Text>
-            <Text style={s.muted}>{product.category} · {product.unit}</Text>
-          </View>
+      <View style={h.group}>
+        <ActionRow icon="receipt" title="Sales & transactions" onPress={()=>go('Sales')}/>
+        <ActionRow icon="check" title="Payments & payouts" onPress={()=>go('Payments')}/>
+        <ActionRow icon="camera" title="Label drafts" onPress={()=>go('Label drafts')}/>
+        {dashboardUrl && <ActionRow icon="arrow" title="Open web dashboard" onPress={()=>void Linking.openURL(dashboardUrl).catch(handleError)}/>}
+      </View>
+      <PickupPin key={selected.id} shop={selected} token={key}
+        saved={point=>setShops(current=>current.map(shop=>shop.id===selected.id ? {...shop,...point} : shop))}/>
+      <View style={h.group}>
+        <ActionRow icon="basket" title="Shop as customer" onPress={onCustomer}/>
+        <ActionRow icon="logout" title="Sign out" warning onPress={signOut}/>
+      </View>
+    </>}
+    {tab==='Inventory' && <>
+      {loading && !products.length ? <RowsSkeleton label="Loading inventory" photo/> : <>
+        <Field label={'Search '+products.length+' products'} placeholder="Name, barcode, brand or category" value={query}
+          onChangeText={value=>{setQuery(value); setShown(25);}}/>
+        <Options options={[...stockFilters]} value={stockFilter} onChange={value=>{setStockFilter(value as StockFilter); setShown(25);}}/>
+        <View style={h.group}>
+          <ActionRow title="Update several products" detail="Speak or type stock and price changes" icon="sparkles" onPress={()=>go('Assistant')}/>
+          <ActionRow title="Restock list" icon="checklist" onPress={()=>go('Restock list')}/>
         </View>
-        {!!flags.length && <Text style={s.notice}>{flags.join(' · ')}{product.expiry_date ? ' · ' + product.expiry_date : ''}</Text>}
-        <View style={s.row}><Text style={s.label}>{product.quantity ?? 'Unknown'} {product.unit} in stock</Text>
-          <Text style={s.label}>{product.price === null ? 'Price unset' : rupees(product.price)}</Text></View>
-        <View style={s.wrapRow}>
-          <Button secondary disabled={busy || loading} label="Edit product" onPress={() => editProduct(product)} />
-          <Button secondary disabled={busy || loading} label="Archive product" onPress={() => Alert.alert(
-            'Archive product?', product.name, [
-              { text:'Keep product', style:'cancel' },
-              { text:'Archive', style:'destructive', onPress:() => void archiveProduct(product) },
-            ],
-          )} />
-        </View>
-      </View>)}
-      {!filtered.length && !loading && !error && <Text style={s.notice}>No products match.</Text>}
+        {!!filtered.length && <View style={h.group}>{filtered.slice(0,shown).map(({product:p,flags})=>
+          <Pressable key={p.id} disabled={busy || loading} accessibilityRole="button" accessibilityLabel={'Edit '+p.name}
+            onPress={()=>replaceDraft(()=>editProduct(p))} style={({pressed})=>[s.row,h.action,pressed && s.pressed]}>
+            <Image style={{width:45,height:45}} source={productPicture(p)}/>
+            <View style={[s.fill,{gap:3}]}><Text style={s.label}>{p.name}</Text>
+              <Text style={h.detail}>{p.quantity ?? 'Unknown'} {p.unit} · {p.category}</Text>
+              {!!flags.length && <Text style={[h.detail,{color:'#9E4713'}]}>{flags.join(' · ')}{p.expiry_date?' · '+p.expiry_date:''}</Text>}
+            </View>
+            <Text style={s.label}>{p.price===null?'Unset':rupees(p.price)}</Text><Icon name="edit" size={18}/>
+          </Pressable>)}</View>}
+        {!filtered.length && !loading && !error && <Text style={s.notice}>{products.length?'No products match.':'Tap Add to list your first product.'}</Text>}
       </>}
       {filtered.length > shown && <Button secondary label="Show more products" onPress={() => setShown(value => value + 25)} />}
       <Button secondary label="Refresh inventory" onPress={() => setRefresh(value => value + 1)} />
     </>}
     {tab === 'Add product' && <>
-      {!editing && <View style={s.panel}>
-        <View style={s.inline}><Icon name="sparkles"/><Text style={s.subtitle}>Read a product label</Text></View>
-        <Text style={s.muted}>Add up to three photos of one item. Include the front, barcode and expiry label. AI can fill blank fields for your review.</Text>
+      {!editing && (!analysis || !!images.length) && <View style={h.assistant}>
+        <View style={s.inline}><Icon name="sparkles"/><Text style={s.subtitle}>Fill from a label</Text></View>
+        <Text style={h.hint}>Use up to three photos of one product. Include the front, barcode and expiry date.</Text>
         <View style={s.wrapRow}>
           <Button secondary icon="camera" label="Camera" disabled={busy || images.length >= 3} onPress={() => void capture()} />
           <Button secondary icon="image" label="Gallery" disabled={busy || images.length >= 3} onPress={() => void capture(true)} />
@@ -408,20 +578,37 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
           {!!needsReview.length && <Text style={s.notice}>Blank or below 80% confidence · {needsReview.map(([,label]) => label).join(', ')}</Text>}
         </>}
         {analysis.draft.review_notes?.map((note, index) => <Text key={index} style={s.muted}>{note}</Text>)}
+        <Text style={h.detail}>This draft is linked to your saved scan.</Text>
       </View>}
-      <Text style={s.subtitle}>Product details</Text>
-      <Text style={s.muted}>Choose kg or ltr for loose goods sold in 0.25 increments. Use g, ml or pieces for whole units. For packaged products, enter the pack size, such as 500 g pack. Stock and price use the same selling unit.</Text>
-      {fields.map(([field,label]) => <View key={field}>
-        {field === 'unit' && <Options options={['pieces','kg','g','ltr','ml']} value={draft.unit}
-          onChange={unit => setDraft(current => ({...current, unit}))} />}
-        <Field label={label} editable={!busy} value={draft[field]} keyboardType={field === 'quantity' || field === 'price' ? 'decimal-pad' : 'default'}
-          onChangeText={value => setDraft(current => ({ ...current, [field]:value }))} />
-        {analysis?.draft.field_confidence?.[field] !== undefined &&
-          <Text style={s.muted}>AI confidence {Math.round(analysis.draft.field_confidence[field] * 100)}%</Text>}
-      </View>)}
+      {productField('name')}
+      <View style={s.row}>
+        <View style={s.fill}>{productField('quantity')}</View>
+        <View style={s.fill}>{productField('price')}</View>
+      </View>
+      <View style={{gap:6}}>
+        {productField('unit')}
+        <Options options={['pieces','kg','g','ltr','ml']} value={draft.unit}
+          onChange={unit=>{if (!busy) setDraft(current=>({...current,unit}));}}/>
+        <Text style={h.detail}>Price per selling unit. Use kg or ltr for quarter units, or type a pack size like 500 g pack.</Text>
+      </View>
+      {productField('category')}
+      {!!category && <Button label={'Use suggested category · '+category} secondary icon="sparkles"
+        disabled={busy} onPress={()=>setDraft(current=>({...current,category}))}/>}
+      {productField('expiry_date')}
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:detailsOpen}} style={[s.row,h.action]}
+        onPress={()=>setDetailsOpen(!detailsOpen)}>
+        <Text style={s.label}>Brand, barcode, batch & notes</Text><Icon name={detailsOpen?'up':'down'}/>
+      </Pressable>
+      {detailsOpen && <>
+        {productField('brand')}{productField('barcode')}{productField('batch_number')}{productField('quality_note')}
+      </>}
       {!!duplicate && <Text style={s.notice}>This barcode is also on {duplicate.name}. Check for a duplicate before saving.</Text>}
       <Button label={busy ? 'Working…' : editing ? 'Save product changes' : 'Save verified product'} disabled={busy} onPress={() => void save()} />
-      {editing && <Button secondary disabled={busy} label="Cancel edit" onPress={() => { resetCapture(); setTab('Inventory'); }} />}
+      {hasDraft && <Button secondary disabled={busy} label={editing?'Cancel edit':'Clear draft'}
+        onPress={()=>{resetCapture(); if (editing) go('Inventory');}}/>}
+      {editing && <Button secondary icon="trash" disabled={busy} label="Archive product" onPress={()=>Alert.alert(
+        'Archive product?',editing.name,[{text:'Keep product',style:'cancel'},
+          {text:'Archive',style:'destructive',onPress:()=>void archiveProduct(editing)}])}/>}
     </>}
     {tab === 'Pickup orders' && <>
       {active && shopId && <ShopAssistant key={shopId} token={key} shopId={shopId} audio={audio}
@@ -439,7 +626,9 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
         <Text style={s.muted}>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</Text>
         {order.status === 'awaiting_payment' && <View style={s.wrapRow}>
           <Button secondary disabled={busy || loading} label="Check payment" onPress={() => void updateOrder(order, 'refresh')} />
-          <Button secondary disabled={busy || loading} label="Cancel unpaid order" onPress={() => void updateOrder(order, 'cancelled')} />
+          <Button secondary disabled={busy || loading} label="Cancel unpaid order" onPress={()=>Alert.alert('Cancel unpaid order?',order.code,[
+            {text:'Keep order',style:'cancel'},{text:'Cancel order',style:'destructive',onPress:()=>void updateOrder(order,'cancelled')},
+          ])} />
         </View>}
         {(order.status === 'placed' || order.status === 'ready') && <View style={s.wrapRow}>
           <Button disabled={busy || loading} label={order.status === 'placed' ? 'Mark ready' : 'Complete pickup'}
@@ -479,5 +668,33 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
       </View>
       <Button secondary label="Refresh payout setup" disabled={loading || busy} onPress={() => setRefresh(value => value + 1)} />
     </>}
-  </ScrollView></>;
+    </ScrollView>
+    {menu && <View style={[StyleSheet.absoluteFill,{bottom:navHeight,zIndex:4}]}>
+      <Pressable style={[StyleSheet.absoluteFill,{backgroundColor:'#102E2338'}]} accessibilityRole="button"
+        accessibilityLabel="Close menu" onPress={()=>setMenu(undefined)}/>
+      <View style={[s.panel,{margin:14,marginTop:60,maxHeight:'80%',elevation:7}]}>
+        <View style={s.row}><Text style={s.subtitle}>{menu==='Account'?'Shopkeeper account':'Pickup notifications'}</Text>
+          <IconButton name="close" label="Close" onPress={()=>setMenu(undefined)}/></View>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {menu==='Account'?<>
+            <Text style={s.label}>{savedSession?.account.full_name}</Text>
+            <StorePicker shops={shops} shopId={shopId} onChange={switchShop}/>
+            <ActionRow icon="store" title="My shop" onPress={()=>go('Shop')}/>
+            <ActionRow icon="basket" title="Shop as customer" onPress={()=>{setMenu(undefined); onCustomer();}}/>
+            <ActionRow icon="logout" title="Sign out" warning onPress={signOut}/>
+          </>:<>
+            {!notices.length && <Text style={s.muted}>{summary?.pickup_waiting ? summary.pickup_waiting+' orders to pack':'No new alerts'}</Text>}
+            {notices.map(n=><ActionRow key={n.id} icon="receipt" title={n.body}
+              onPress={()=>{pickupAlerts.dismissNotification(n.id); viewOrders('Placed',n.shopId);}}/>)}
+            <ActionRow title="View orders" icon="basket" onPress={()=>go('Pickup orders')}/>
+          </>}
+        </ScrollView>
+      </View>
+    </View>}
+    <Animated.View pointerEvents={bar.visible?'auto':'none'} importantForAccessibility={bar.visible?'auto':'no-hide-descendants'}
+      style={{position:'absolute',left:0,right:0,bottom:0,zIndex:5,opacity:bar.progress,
+        transform:[{translateY:bar.progress.interpolate({inputRange:[0,1],outputRange:[navHeight,0]})}]}}>
+      <SellerNav page={tab} go={go} disabled={busy}/>
+    </Animated.View>
+  </>;
 }

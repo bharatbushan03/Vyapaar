@@ -11,6 +11,9 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <queries>
       <intent>
+        <action android:name="android.speech.RecognitionService" />
+      </intent>
+      <intent>
         <action android:name="android.intent.action.VIEW" />
         <data android:scheme="upi" android:host="pay" />
       </intent>

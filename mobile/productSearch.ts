@@ -43,7 +43,7 @@ for (const [english, names] of Object.entries({
 const prepared = new Set(('juice drink shake soda chip cookie biscuit jam sauce ketchup powder flour oil candy pickle syrup ' +
   'cake paste bhujia namkeen sev fry wafer tikki').split(' '));
 
-function words(value: string) {
+export function words(value: string) {
   return (value.normalize('NFC').toLowerCase().match(/[a-z0-9\u0900-\u0963\u0966-\u0d7f]+/g) ?? [])
     .map(word => Object.hasOwn(aliases, word) ? aliases[word] : word.replace(/oes$/, 'o').replace(/(.)s$/, '$1'));
 }

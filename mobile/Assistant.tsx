@@ -18,6 +18,8 @@ export const assistant = NativeModules.VyapaarAssistant as {
   speak(base: string, token: string, language: Language, text: string): Promise<boolean>;
   listen(base: string, token: string, language: string): Promise<{text: string; language: string}>;
   stopVoice(): void;
+  listenStock?(language:string): Promise<string>;
+  stopStock?(): void;
   setVoiceSpeakerEnabled?(enabled: boolean): void;
   loadSession?(role: SessionRole): Promise<string | null>;
   saveSession?(role: SessionRole, session: string): Promise<void>;

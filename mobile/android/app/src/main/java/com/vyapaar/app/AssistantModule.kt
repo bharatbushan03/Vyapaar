@@ -8,6 +8,9 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.*
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.facebook.react.ReactPackage
@@ -29,10 +32,12 @@ class AssistantModule(private val context: ReactApplicationContext) :
     private val monitor = PickupMonitor(context, main, speech)
     private val sessions = SessionVault(context)
     private var cancelFix: (() -> Unit)? = null
+    private var cancelStock: (() -> Unit)? = null
     private val change = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             if (!enabled()) {
                 speech.stop()
+                cancelStock?.invoke()
                 cancelFix?.invoke()
             }
             context.emitDeviceEvent("locationChanged", enabled())
@@ -101,6 +106,58 @@ class AssistantModule(private val context: ReactApplicationContext) :
         }
     }
 
+    // Stock dictation must stay on the device, even when a language pack is missing.
+    @ReactMethod fun stopStock() { main.post { cancelStock?.invoke() } }
+    @ReactMethod fun listenStock(language: String, result: Promise) {
+        main.post {
+            cancelStock?.invoke()
+            if (Build.VERSION.SDK_INT < 31 || !context.hasCurrentActivity() || !enabled() ||
+                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PERMISSION_GRANTED ||
+                !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+                result.reject("UNAVAILABLE", "On-device speech is unavailable. Type your stock update below.")
+                return@post
+            }
+            val recognizer = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
+            if (recognizer == null) {
+                result.reject("UNAVAILABLE", "On-device speech is unavailable. Type your stock update below.")
+                return@post
+            }
+            var done = false
+            fun finish(text: String?, cancelled: Boolean = false) {
+                if (done) return
+                done = true
+                cancelStock = null
+                main.removeCallbacksAndMessages(recognizer)
+                recognizer.destroy()
+                if (cancelled) result.reject("STOP", "Stopped")
+                else if (text.isNullOrBlank()) result.reject("NO_SPEECH",
+                    "Couldn’t read that on this phone. Check your offline speech language or type below.")
+                else result.resolve(text)
+            }
+            cancelStock = { finish(null, true) }
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onResults(results: Bundle?) =
+                    finish(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
+                override fun onError(error: Int) = finish(null)
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rms: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onPartialResults(results: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            main.postAtTime({ finish(null) }, recognizer, SystemClock.uptimeMillis() + 20000)
+            runCatching {
+                recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                })
+            }.onFailure { finish(null) }
+        }
+    }
+
     @ReactMethod fun listen(base: String, token: String, language: String, result: Promise) {
         main.post {
             if (enabled() && context.hasCurrentActivity()) speech.listen(base, token, language, result)
@@ -143,13 +200,14 @@ class AssistantModule(private val context: ReactApplicationContext) :
     @ReactMethod fun unwatch(role: String) { main.post { monitor.remove(role) } }
 
     override fun onHostResume() { monitor.resume() }
-    override fun onHostPause() { monitor.pause(); speech.stop(); cancelFix?.invoke() }
-    override fun onHostDestroy() { speech.stop() }
+    override fun onHostPause() { monitor.pause(); speech.stop(); cancelFix?.invoke(); cancelStock?.invoke() }
+    override fun onHostDestroy() { speech.stop(); cancelStock?.invoke() }
     override fun invalidate() {
         context.removeLifecycleEventListener(this)
         context.unregisterReceiver(change)
         main.post {
             cancelFix?.invoke()
+            cancelStock?.invoke()
             monitor.close()
             speech.close()
         }

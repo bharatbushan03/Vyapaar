@@ -20,6 +20,23 @@ class VerifyProductRequest(ProductDraft):
     shop_id: int = 1
     analysis_id: int | None = None
     expected_quantity: float | None = None
+    expected_price: float | None = None
+    expected_unit: str | None = None
+
+class StockChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    product_id: int
+    expected_quantity: float | None
+    expected_price: float | None
+    expected_unit: str
+    quantity: float | None = Field(default=None, ge=0)
+    price: float | None = Field(default=None, gt=0)
+
+
+class StockBatch(BaseModel):
+    shop_id: int
+    changes: list[StockChange] = Field(min_length=1, max_length=10)
+
 
 class ProductOut(BaseModel):
     id: int
