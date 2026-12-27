@@ -1,16 +1,12 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { ApiError, api, categoryLook, message, Order, Product, rupees, Session, Shop, shortDate } from '../lib/api';
+import { ApiError, api, categoryLook, Customer, Draft, message, Order, Product, rupees, Sale, Session, Shop, shortDate, Summary } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
 import PlatformOverview from './platform';
 import {ChannelSettings, Inbox, OrderShare} from './whatsapp';
 import {when} from '../lib/whatsapp';
 
-type Summary = { pickup_waiting: number; pickup_ready: number; total_products: number; total_units: number; unverified_products: number; expiring_soon: number; total_customers: number; total_sales: number; sales_revenue: number };
-type Customer = { id: number; full_name: string; email: string; phone: string | null };
-type Sale = { id: number; transaction_ref: string; customer_name: string; product_name: string; quantity: number; total_amount: number; payment_method: string; status: string; purchased_at: string };
-type Draft = { id: number; status: string; draft: Partial<Product> & { review_notes?: string[] } };
 type Editor = { productId?: number; analysisId?: number; name: string; brand: string; category: string; unit: string; price: string; quantity: string; expiry_date: string };
 const navigation = [
   ['Overview', '◫'], ['Inventory', '▤'], ['Pickup orders', '▢'], ['AI drafts', '✧'],
@@ -44,9 +40,12 @@ function Badge({ status }: { status: string }) {
   return <span className={`badge badge-${status.replace(/[^a-z_]/g, '')}`}>{status.replaceAll('_', ' ')}</span>;
 }
 
-export default function Workspace() {
-  const [session, setSession] = useState<Session>();
-  const [restoring, setRestoring] = useState(true);
+type DemoWorkspace = { session: Session; shops: Shop[]; request: typeof api };
+
+export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
+  const request = demo?.request ?? api;
+  const [session, setSession] = useState<Session | undefined>(demo?.session);
+  const [restoring, setRestoring] = useState(!demo);
   const [restoreError, setRestoreError] = useState('');
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [email, setEmail] = useState('');
@@ -54,9 +53,9 @@ export default function Workspace() {
   const [directoryRevision, setDirectoryRevision] = useState(0);
   const key = session?.access_token || '';
   const platformAdmin = session?.account.role === 'platform_admin';
-  const [shops, setShops] = useState<Shop[]>([]);
+  const [shops, setShops] = useState<Shop[]>(demo?.shops ?? []);
   const [shopId, setShopId] = useState<number>();
-  const [section, setSection] = useState<Section>('Overview');
+  const [section, setSection] = useState<Section>(demo ? 'Platform overview' : 'Overview');
   const [summary, setSummary] = useState<Summary>();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -75,6 +74,7 @@ export default function Workspace() {
   const productDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    if (demo) return;
     let active = true;
     const controller = new AbortController();
     async function restoreSession() {
@@ -129,7 +129,7 @@ export default function Workspace() {
     }
     void restoreSession();
     return () => { active = false; controller.abort(); };
-  }, [restoreAttempt]);
+  }, [demo, restoreAttempt]);
 
   const shop = shops.find(item => item.id === shopId);
   const pending = orders.filter(order => order.status === 'placed' || order.status === 'ready');
@@ -174,12 +174,12 @@ export default function Workspace() {
     setLoading(true);
     setError('');
     Promise.all([
-      api<Summary>(`/dashboard/summary${suffix}`, options, key),
-      api<Product[]>(`/products${suffix}`, options, key),
-      api<Customer[]>(`/customers${suffix}${section === 'Customers' ? pageQuery : '&limit=1'}`, options, key),
-      api<Sale[]>(`/transactions${suffix}${section === 'Transactions' ? pageQuery : '&limit=6'}`, options, key),
-      api<Order[]>(`/orders${suffix}${section === 'Pickup orders' ? pageQuery + (orderFilter ? '&status=' + orderFilter : '') : '&status=active&limit=5'}`, options, key),
-      api<Draft[]>(`/ai/analyses${suffix}`, options, key),
+      request<Summary>(`/dashboard/summary${suffix}`, options, key),
+      request<Product[]>(`/products${suffix}`, options, key),
+      request<Customer[]>(`/customers${suffix}${section === 'Customers' ? pageQuery : '&limit=1'}`, options, key),
+      request<Sale[]>(`/transactions${suffix}${section === 'Transactions' ? pageQuery : '&limit=6'}`, options, key),
+      request<Order[]>(`/orders${suffix}${section === 'Pickup orders' ? pageQuery + (orderFilter ? '&status=' + orderFilter : '') : '&status=active&limit=5'}`, options, key),
+      request<Draft[]>(`/ai/analyses${suffix}`, options, key),
     ]).then(([summary, products, customers, sales, orders, drafts]) => {
       if (controller.signal.aborted) return;
       setSummary(summary); setProducts(products); setCustomers(customers);
@@ -188,7 +188,7 @@ export default function Workspace() {
       if (!controller.signal.aborted) setError(message(failure));
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [key, shopId, refresh, section, pageIndex, orderFilter]);
+  }, [request, key, shopId, refresh, section, pageIndex, orderFilter]);
 
   function resetData() {
     setSummary(undefined); setProducts([]); setCustomers([]); setSales([]); setOrders([]); setDrafts([]);
@@ -204,7 +204,7 @@ export default function Workspace() {
     setBusy(true); setEditorError('');
     const { productId, analysisId, ...fields } = editor;
     try {
-      await api<Product>(productId ? `/products/${productId}` : '/products/verify', {
+      await request<Product>(productId ? `/products/${productId}` : '/products/verify', {
         method: productId ? 'PATCH' : 'POST',
         body: JSON.stringify({
           ...fields, shop_id: shopId, analysis_id: analysisId, category: fields.category.trim() || 'Uncategorised',
@@ -226,7 +226,7 @@ export default function Workspace() {
     if (busy || !window.confirm(`Archive ${product.name}?`)) return;
     setBusy(true); setError('');
     try {
-      await api(`/products/${product.id}?shop_id=${shopId}`, { method: 'DELETE' }, key);
+      await request(`/products/${product.id}?shop_id=${shopId}`, { method: 'DELETE' }, key);
       setRefresh(value => value + 1);
     } catch (failure) {
       setError(message(failure));
@@ -252,7 +252,7 @@ export default function Workspace() {
 
   function refreshDirectory() {
     setDirectoryRevision(value => value + 1);
-    api<Shop[]>('/shops', {}, key).then(setShops).catch(failure => setError(message(failure)));
+    request<Shop[]>('/shops', {}, key).then(setShops).catch(failure => setError(message(failure)));
   }
 
   function signOut() {
@@ -341,7 +341,8 @@ export default function Workspace() {
           aria-current={section === label ? 'page' : undefined}
           onClick={() => { setSection(label); setQuery(''); setPageIndex(0); }}><span aria-hidden="true">{icon}</span>{platformAdmin && label === 'Overview' ? 'Shop overview' : label}</button>)}
       </nav>
-      <button className="text-button logout" disabled={busy} onClick={signOut}>Sign out</button>
+      {demo ? <a className="text-button logout" href="/">Exit demo</a>
+        : <button className="text-button logout" disabled={busy} onClick={signOut}>Sign out</button>}
     </aside>
     <section className="workspace-main">
       {section !== 'Platform overview' && section !== 'Shops' && <header className="workspace-head">
@@ -352,10 +353,10 @@ export default function Workspace() {
         </div>}
       </header>}
       {error && <p className="notice error" role="alert">{error}</p>}
-      {section === 'Platform overview' && platformAdmin && <PlatformOverview token={key} revision={directoryRevision}
+      {section === 'Platform overview' && platformAdmin && <PlatformOverview request={request} token={key} revision={directoryRevision}
         openDirectory={() => openPlatform('Shops')} openShop={openShop} />}
-      {section === 'Shops' && platformAdmin && <PlatformShops token={key} revision={directoryRevision} openShop={openShop} onChanged={refreshDirectory} />}
-      {section === 'Shop settings' && shop && <ShopSettings key={shop.id} shop={shop} token={key} platformAdmin={platformAdmin} onChanged={refreshDirectory} />}
+      {section === 'Shops' && platformAdmin && <PlatformShops request={request} token={key} revision={directoryRevision} openShop={openShop} onChanged={refreshDirectory} />}
+      {section === 'Shop settings' && shop && <ShopSettings request={request} key={shop.id} shop={shop} token={key} platformAdmin={platformAdmin} onChanged={refreshDirectory} />}
       {section==='Shop settings' && shop && !platformAdmin && <ChannelSettings key={'wa'+shop.id} shop={shop.id} token={key}/>}
       {section==='WhatsApp requests' && shop && !platformAdmin && <Inbox key={shop.id} shop={shop.id} token={key}/>}
       {!shopId && !platformAdmin && <p className="notice">Ask a platform admin to assign you to a shop.</p>}

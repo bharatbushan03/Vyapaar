@@ -7,8 +7,8 @@ type Member = { id: number; full_name: string; email: string };
 type Application = { id:number; full_name:string; email:string; shop_name:string; shop_type:string; address:string; city:string; phone:string; latitude?:number | null; longitude?:number | null };
 const empty = { name: '', city: '', is_public: false };
 
-export function PlatformShops({ token, revision, openShop, onChanged }: {
-  token: string; revision: number; openShop: (id: number) => void; onChanged: () => void;
+export function PlatformShops({ request, token, revision, openShop, onChanged }: {
+  request: typeof api; token: string; revision: number; openShop: (id: number) => void; onChanged: () => void;
 }) {
   const [shops, setShops] = useState<ShopRollup[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
@@ -24,19 +24,19 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    api<ShopRollup[]>('/platform/overview', { signal: controller.signal }, token).then(setShops)
+    request<ShopRollup[]>('/platform/overview', { signal: controller.signal }, token).then(setShops)
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    api<Application[]>('/platform/shop-applications', {signal:controller.signal}, token).then(setApplications)
+    request<Application[]>('/platform/shop-applications', {signal:controller.signal}, token).then(setApplications)
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
-  }, [token, revision]);
+  }, [request, token, revision]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError('');
     try {
-      await api<Shop>('/platform/shops', { method: 'POST', body: JSON.stringify(form) }, token);
+      await request<Shop>('/platform/shops', { method: 'POST', body: JSON.stringify(form) }, token);
       setForm(empty); setCreating(false); setSearch(''); setFilter('all'); onChanged();
     } catch (failure) {
       setError(message(failure));
@@ -49,7 +49,7 @@ export function PlatformShops({ token, revision, openShop, onChanged }: {
     if (!window.confirm(`Approve ${application.shop_name} for ${application.full_name}?`)) return;
     setBusy(true); setError('');
     try {
-      await api(`/platform/shop-applications/${application.id}/approve`, {method:'POST'}, token);
+      await request(`/platform/shop-applications/${application.id}/approve`, {method:'POST'}, token);
       onChanged();
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
@@ -128,8 +128,8 @@ function ShopFields({ value, change }: {
   </>;
 }
 
-export function ShopSettings({ shop, token, platformAdmin, onChanged }: {
-  shop: Shop; token: string; platformAdmin: boolean; onChanged: () => void;
+export function ShopSettings({ request, shop, token, platformAdmin, onChanged }: {
+  request: typeof api; shop: Shop; token: string; platformAdmin: boolean; onChanged: () => void;
 }) {
   const [form, setForm] = useState({ name: shop.name, city: shop.city, is_public: shop.is_public });
   const [members, setMembers] = useState<Member[]>([]);
@@ -145,16 +145,16 @@ export function ShopSettings({ shop, token, platformAdmin, onChanged }: {
   useEffect(() => {
     if (!platformAdmin) return;
     const controller = new AbortController();
-    api<Member[]>(prefix, { signal: controller.signal }, token).then(setMembers)
+    request<Member[]>(prefix, { signal: controller.signal }, token).then(setMembers)
       .catch(failure => { if (!controller.signal.aborted) setError(message(failure)); });
     return () => controller.abort();
-  }, [platformAdmin, prefix, refresh, token]);
+  }, [platformAdmin, prefix, refresh, request, token]);
 
   async function saveShop(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(''); setNotice('');
     try {
-      await api(`/shops/${shop.id}`, { method: 'PUT', body: JSON.stringify(form) }, token);
+      await request(`/shops/${shop.id}`, { method: 'PUT', body: JSON.stringify(form) }, token);
       setNotice('Shop settings saved.'); onChanged();
     } catch (failure) {
       setError(message(failure));
@@ -167,7 +167,7 @@ export function ShopSettings({ shop, token, platformAdmin, onChanged }: {
     event.preventDefault();
     setBusy(true); setError(''); setNotice('');
     try {
-      await api(prefix, { method: 'POST', body: JSON.stringify({
+      await request(prefix, { method: 'POST', body: JSON.stringify({
         email: email.trim(), full_name: name.trim() || undefined, password: password || undefined,
       }) }, token);
       setEmail(''); setName(''); setPassword('');
@@ -183,7 +183,7 @@ export function ShopSettings({ shop, token, platformAdmin, onChanged }: {
     if (!window.confirm(`Remove ${member.full_name} from ${shop.name}?`)) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      await api(`${prefix}/${member.id}`, { method: 'DELETE' }, token);
+      await request(`${prefix}/${member.id}`, { method: 'DELETE' }, token);
       setRefresh(value => value + 1);
     } catch (failure) {
       setError(message(failure));

@@ -17,6 +17,17 @@ export type Order = {
   items: { product_id: number; name: string; quantity: number; unit_price: number }[];
 };
 
+export type Summary = {
+  pickup_waiting: number; pickup_ready: number; total_products: number; total_units: number;
+  unverified_products: number; expiring_soon: number; total_customers: number; total_sales: number; sales_revenue: number;
+};
+export type Customer = { id: number; full_name: string; email: string; phone: string | null };
+export type Sale = {
+  id: number; transaction_ref: string; customer_name: string; product_name: string; quantity: number;
+  total_amount: number; payment_method: string; status: string; purchased_at: string;
+};
+export type Draft = { id: number; status: string; draft: Partial<Product> & { review_notes?: string[] } };
+
 const base = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 export const rupees = (amount: number) => money.format(amount);

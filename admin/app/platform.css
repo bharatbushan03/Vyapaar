@@ -212,3 +212,7 @@
   .directory-controls .searchbox { flex: 1 1 175px; }
   .directory-controls > small { margin-left: 0; }
 }
+
+@media (max-width: 520px) {
+  .masthead .console-label { display: none; }
+}
