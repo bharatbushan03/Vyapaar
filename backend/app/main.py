@@ -22,6 +22,7 @@ from .routers.payments import router as payments_router
 from .routers.assistant import router as assistant_router, catalog_snapshot
 from .routers.speech import router as speech_router
 from .routers.whatsapp import router as whatsapp_router
+from .routers.support import router as support_router
 from .services import cashfree
 from .services.catalog_search import maintain_index
 from .services.pickup_payments import reconcile_pending
@@ -50,6 +51,28 @@ async def lifespan(app: FastAPI):
             connection.execute(text("ALTER TABLE pickup_orders ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'app'"))
         if "pickup_at" not in pickup_columns:
             connection.execute(text("ALTER TABLE pickup_orders ADD COLUMN pickup_at TIMESTAMP"))
+        shop_columns = {column["name"] for column in inspect(connection).get_columns("shops")}
+        shop_column_sql = {
+            "slug": "VARCHAR(160)",
+            "category": "VARCHAR(100) NOT NULL DEFAULT ''",
+            "description": "TEXT NOT NULL DEFAULT ''",
+            "address": "VARCHAR(300) NOT NULL DEFAULT ''",
+            "state": "VARCHAR(100) NOT NULL DEFAULT ''",
+            "pin_code": "VARCHAR(12) NOT NULL DEFAULT ''",
+            "phone": "VARCHAR(30) NOT NULL DEFAULT ''",
+            "whatsapp_number": "VARCHAR(30) NOT NULL DEFAULT ''",
+            "theme": "VARCHAR(30) NOT NULL DEFAULT 'forest'",
+            "logo_url": "TEXT NOT NULL DEFAULT ''",
+            "banner_url": "TEXT NOT NULL DEFAULT ''",
+            "onboarding_progress": "INTEGER NOT NULL DEFAULT 0",
+            "onboarding_data": "JSON",
+        }
+        for name, definition in shop_column_sql.items():
+            if name not in shop_columns:
+                connection.execute(text(f"ALTER TABLE shops ADD COLUMN {name} {definition}"))
+        membership_columns = {column["name"] for column in inspect(connection).get_columns("shop_memberships")}
+        if "role" not in membership_columns:
+            connection.execute(text("ALTER TABLE shop_memberships ADD COLUMN role VARCHAR(30) NOT NULL DEFAULT 'owner'"))
         columns = {column["name"] for column in inspect(connection).get_columns("shop_applications")}
         for name in ("latitude", "longitude"):
             if name not in columns:
@@ -85,6 +108,7 @@ app.include_router(payments_router)
 app.include_router(assistant_router)
 app.include_router(speech_router)
 app.include_router(whatsapp_router)
+app.include_router(support_router)
 
 
 @app.exception_handler(RequestValidationError)
