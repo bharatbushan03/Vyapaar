@@ -1,0 +1,9 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/launcher_background" />
+    <foreground>
+        <inset android:drawable="@drawable/vyapaar_foreground" android:inset="16.5%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/ic_pickup" android:inset="16.5%" />
+    </monochrome>
+</adaptive-icon>
