@@ -47,17 +47,10 @@
   display: flex; align-items: flex-end; justify-content: space-between;
   gap: 14px 22px; margin-bottom: 21px;
 }
-.platform-context {
-  display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px;
-  background: #eef3e7; border: 1px solid #e3eadb; color: #45634a;
-  border-radius: 999px; font-size: 11px; font-weight: 800;
-}
-.platform-context > span { width: 6px; height: 6px; border-radius: 50%; background: #527d4f; }
 .platform-heading h1 {
   font: 400 clamp(44px, 5.1vw, 68px)/.94 var(--serif);
   letter-spacing: -.02em; margin-top: 7px; color: #193627;
 }
-.platform-heading p { margin-top: 7px; color: var(--platform-quiet); font-size: 14px; line-height: 1.4; }
 .platform-heading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 .platform-metrics {
@@ -202,7 +195,6 @@
 @media (max-width: 520px) {
   .platform-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .platform-heading h1 { font-size: 47px; }
-  .platform-heading p { font-size: 13px; }
   .platform-metric { padding: 10px 9px; }
   .platform-metric > div > span:first-child { font-size: 11px; }
   .platform-glyph { flex-basis: 25px; height: 25px; }

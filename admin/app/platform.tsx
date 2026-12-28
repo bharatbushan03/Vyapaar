@@ -69,8 +69,7 @@ export default function PlatformOverview({ request, token, revision, openDirecto
 
   return <div className="platform-overview">
     <header className="platform-heading">
-      <div><span className="platform-context"><span /> All shops</span><h1>Platform overview</h1>
-        <p>Sales, pickups, and inventory across your shops.</p></div>
+      <h1>Platform overview</h1>
       <div className="platform-heading-actions">
         <button className="button outline" disabled={loading || shopsLoading} onClick={() => setRefresh(value => value + 1)}>↻ Refresh</button>
         <button className="button primary" onClick={openDirectory}>Manage shops <span aria-hidden="true">→</span></button>

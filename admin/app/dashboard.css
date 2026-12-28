@@ -9,7 +9,6 @@
 .workspace-nav button.current, .workspace-nav button:hover { background: var(--leaf); color: var(--deep) }
 .logout { margin: 14px 0 0 7px; font-size: 12px }
 .workspace-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 18px }
-.workspace-head p { color: var(--muted); font-size: 13px }
 .workspace-head h1 { margin-top: 3px; font: 400 clamp(44px, 5vw, 63px)/1 var(--serif); letter-spacing: -.02em }
 .header-actions, .row-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-bottom: 15px }
