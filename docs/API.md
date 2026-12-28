@@ -62,6 +62,12 @@ Example login request for a customer or shopkeeper on Android. Replace the sampl
 
 Use `management` for the web console. The login response includes `access_token` and `account`. Pass the opaque token as `Authorization: Bearer <access_token>`. Sessions expire after 12 hours. In Swagger, enter only the token in **Authorize**. Keep separate sessions for customer, seller and administrator tests.
 
+## Support
+
+| Route | Access and behavior |
+| --- | --- |
+| `POST /support/tickets` | Public. Send `name`, `email`, `category`, `subject` and `message`. Saves a support ticket and returns HTTP 201. When backend SMTP settings are configured, an email notification is sent to `SUPPORT_EMAIL_TO`; see the [backend SMTP setup](../backend/README.md#support-ticket-email-notifications). |
+
 ## Platform administration
 
 All routes in this table require a platform administrator. A shopkeeper’s management session still has shop-level access only.

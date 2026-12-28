@@ -53,6 +53,12 @@ The second command is optional. Administrators can also [approve a shop applicat
 | `STOREFRONT_SHOP_IDS` | Comma-separated numeric shop IDs for stores without a visibility setting. **Vyapaar Demo Market** in Jammu is also visible by default. A saved `is_public` value wins. |
 | `SHOPKEEPER_ACCESS_KEY` | Legacy entry in the template. Current authorization uses individual accounts and shop memberships. |
 
+### Support ticket email notifications
+
+The public contact form always saves requests as support tickets. To also receive an email for each request, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` and `SUPPORT_EMAIL_TO` in the backend environment, then restart the API. `SUPPORT_EMAIL_TO` is the inbox where notifications should arrive; `SMTP_FROM_EMAIL` must be an address accepted by your mail provider. Port 587 uses STARTTLS by default. Set `SMTP_USE_SSL=true` when your provider requires implicit TLS, commonly on port 465. Leave username and password blank only when your SMTP relay does not require authentication.
+
+For Gmail, use `smtp.gmail.com`, port `587`, your Gmail address as the username and sender, and a Google App Password as `SMTP_PASSWORD` (not your regular account password). Keep these settings private in `backend/.env` locally or in the deployment platform's secret environment variables; never commit them. If SMTP is missing or sending fails, the ticket remains saved and the API logs the notification problem.
+
 ### Sample data
 
 On a development **PostgreSQL** database, run `python -m app.seed_demo` with the project environment active after the API has initialized the tables. The [seed](app/seed_demo.py) targets **Vyapaar Demo Market** in Jammu. A fresh seed adds 120 products, 120 synthetic customers, 420 historical sale lines, 60 pickup orders and 16 draft analyses. It reuses recognized sample records on subsequent runs.

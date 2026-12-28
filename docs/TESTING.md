@@ -28,6 +28,7 @@ From `backend` with the virtual environment active, run the scripts individually
 python tests/assistant_smoke.py
 python tests/payment_smoke.py
 python tests/native_payment_smoke.py
+python tests/support_email_smoke.py
 ```
 
 | Script | Key assertions |
@@ -35,6 +36,7 @@ python tests/native_payment_smoke.py
 | [assistant_smoke.py](../backend/tests/assistant_smoke.py) | Speech request formats, multilingual parsing, unavailable search service, catalog visibility, location, stock, privacy and ready notifications |
 | [payment_smoke.py](../backend/tests/payment_smoke.py) | Account scope, draft verification, stock changes, checkout, payment links, callbacks and ledger |
 | [native_payment_smoke.py](../backend/tests/native_payment_smoke.py) | Native payment sessions, interrupted attempts and provider reconciliation |
+| [support_email_smoke.py](../backend/tests/support_email_smoke.py) | Contact ticket storage, SMTP notification content and invalid-email rejection using a fake SMTP server |
 
 A warning about an unavailable Elasticsearch service is expected during the deliberate outage test. Check the final success message and exit status. A simulated payment test gives no evidence of settlement on a real provider account.
 

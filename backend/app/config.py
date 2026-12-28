@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     cashfree_client_id: str = ""
     cashfree_client_secret: SecretStr = SecretStr("")
     cashfree_webhook_url: str = ""
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, gt=0, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from_email: str = ""
+    smtp_use_ssl: bool = False
+    support_email_to: str = ""
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / ".env",
                                       env_file_encoding="utf-8", extra="ignore")
 
