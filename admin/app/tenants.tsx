@@ -66,8 +66,7 @@ export function PlatformShops({ request, token, revision, openShop, onChanged }:
 
   return <>
     <header className="platform-heading">
-      <div><span className="platform-context"><span /> All shops</span><h1>Shops</h1>
-        <p>Manage shop profiles, catalog visibility, and staff access.</p></div>
+      <h1>Shops</h1>
       <button className="button primary" onClick={() => setCreating(value => !value)}>{creating ? 'Close form' : '+ Add shop'}</button>
     </header>
     <section className="surface platform-directory" aria-busy={loading}>
