@@ -1,5 +1,8 @@
 'use client';
 
+import BrandMark from './brand-mark';
+import AccessCard from './access-card';
+import { readSession, saveSession, clearSession } from '../lib/management-session';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, api, categoryLook, Customer, Draft, message, Order, Product, rupees, Sale, Session, Shop, shortDate, Summary } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
@@ -14,7 +17,6 @@ const navigation = [
 ] as const;
 type Section = typeof navigation[number][0] | 'Shops' | 'Platform overview';
 const PAGE_SIZE = 25;
-const SESSION_KEY = 'vyapaar.management.session.v1';
 
 function isSession(value: unknown): value is Session {
   if (!value || typeof value !== 'object') return false;
@@ -48,8 +50,6 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
   const [restoring, setRestoring] = useState(!demo);
   const [restoreError, setRestoreError] = useState('');
   const [restoreAttempt, setRestoreAttempt] = useState(0);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [directoryRevision, setDirectoryRevision] = useState(0);
   const key = session?.access_token || '';
   const platformAdmin = session?.account.role === 'platform_admin';
@@ -82,7 +82,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
       setRestoreError('');
       let stored: string | null;
       try {
-        stored = window.localStorage.getItem(SESSION_KEY);
+        stored = readSession();
       } catch {
         setRestoreError('Browser storage is unavailable. Enable site storage, then retry.');
         setRestoring(false);
@@ -94,13 +94,13 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
       try {
         saved = JSON.parse(stored);
       } catch {
-        window.localStorage.removeItem(SESSION_KEY);
+        clearSession();
         setError('Your saved sign-in was invalid. Please sign in again.');
         setRestoring(false);
         return;
       }
       if (!isSession(saved)) {
-        window.localStorage.removeItem(SESSION_KEY);
+        clearSession();
         setError('Your saved sign-in was invalid. Please sign in again.');
         setRestoring(false);
         return;
@@ -114,11 +114,10 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
         setShops(available);
         setShopId(identity.role === 'platform_admin' ? undefined : available[0]?.id);
         setSection(identity.role === 'platform_admin' ? 'Platform overview' : 'Overview');
-        setPassword('');
       } catch (failure) {
         if (!active || controller.signal.aborted) return;
         if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
-          window.localStorage.removeItem(SESSION_KEY);
+          clearSession();
           setError('Your saved session expired. Please sign in again.');
         } else {
           setRestoreError(message(failure));
@@ -138,8 +137,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
   const filteredProducts = products.filter(product => `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(term));
   const displayedOrders = orders.slice(0, PAGE_SIZE);
 
-  async function unlock(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function unlock(email: string, password: string, remember: boolean) {
     setLoading(true);
     setError('');
     try {
@@ -152,9 +150,8 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
       setShopId(admin ? undefined : available[0]?.id);
       setSection(admin ? 'Platform overview' : 'Overview');
       setSession(signedIn);
-      setPassword('');
       try {
-        window.localStorage.setItem(SESSION_KEY, JSON.stringify(signedIn));
+        saveSession(signedIn, remember);
       } catch {
         setError('Signed in, but browser storage is unavailable. Your session will not survive a page refresh.');
       }
@@ -259,7 +256,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
     void api('/auth/logout', { method: 'POST' }, key).catch(() => undefined);
     let storageError = '';
     try {
-      window.localStorage.removeItem(SESSION_KEY);
+      clearSession();
     } catch {
       storageError = 'Signed out, but browser storage could not be cleared.';
     }
@@ -267,23 +264,23 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
   }
 
   if (restoring) return <main className="wrap access-page"><div className="access-form">
-    <span className="brand-mark" aria-hidden="true">v<span>.</span></span>
+    <BrandMark />
     <h2>Restoring your session…</h2>
   </div></main>;
 
   if (!session && restoreError) return <main className="wrap access-page"><div className="access-form">
-    <span className="brand-mark" aria-hidden="true">v<span>.</span></span>
+    <BrandMark />
     <h2>Could not restore your session</h2>
     <p className="notice error" role="alert">{restoreError}</p>
     <button className="button primary" onClick={() => setRestoreAttempt(value => value + 1)}>Retry</button>
     <button className="text-button" onClick={() => {
       try {
-        const stored = window.localStorage.getItem(SESSION_KEY);
+        const stored = readSession();
         if (stored) {
           const saved: unknown = JSON.parse(stored);
           if (isSession(saved)) void api('/auth/logout', {method: 'POST'}, saved.access_token).catch(() => undefined);
         }
-        window.localStorage.removeItem(SESSION_KEY);
+        clearSession();
         setRestoreError('');
       } catch {
         setRestoreError('Could not clear the saved session. Enable browser storage and retry.');
@@ -291,21 +288,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
     }}>Use another account</button>
   </div></main>;
 
-  if (!session) return (
-    <main className="wrap access-page">
-      <div className="access-photo"><div><h1>Manage your business.</h1><p>Track shop performance, inventory, customers and transactions.</p></div></div>
-      <form className="access-form" onSubmit={unlock}>
-        <span className="brand-mark" aria-hidden="true">v<span>.</span></span>
-        <h2>Management sign-in</h2>
-        <label className="field-label">Email address<input required type="email" autoComplete="username"
-          value={email} onChange={event => setEmail(event.target.value)} /></label>
-        <label className="field-label">Password<input required type="password" autoComplete="current-password"
-          value={password} onChange={event => setPassword(event.target.value)} /></label>
-        {error && <p className="notice error" role="alert">{error}</p>}
-        <button className="button primary" disabled={loading}>{loading ? 'Checking…' : 'Open workspace'}</button>
-      </form>
-    </main>
-  );
+  if (!session) return <AccessCard submit={unlock} error={error} busy={loading}/>;
 
   const tiles = [
     { label: 'Recorded sales', value: summary ? rupees(summary.sales_revenue) : '—', note: `${summary?.total_sales ?? 0} completed sale lines`, icon: '↗', target: 'Transactions' },
@@ -346,7 +329,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
     </aside>
     <section className="workspace-main">
       {section !== 'Platform overview' && section !== 'Shops' && <header className="workspace-head">
-        <div><p>{shop ? `${shop.city} · ${shop.name}` : 'Platform management'}</p><h1>{section === 'Overview' ? 'Store overview' : section}</h1></div>
+        <h1>{section === 'Overview' ? 'Store overview' : section}</h1>
         {shopId && section !== 'Shop settings' && section !== 'WhatsApp requests' && <div className="header-actions">
           <button className="button outline" disabled={loading || busy} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Refreshing…' : 'Refresh'}</button>
           <button className="button primary" disabled={busy} onClick={() => openEditor(editorFor())}>+ Add inventory item</button>
