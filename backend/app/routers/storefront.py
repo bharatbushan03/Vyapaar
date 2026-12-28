@@ -99,9 +99,25 @@ def list_storefronts(db: Session = Depends(get_db)):
                        .order_by(Shop.name, Shop.id)).all()
     online_ids = set(db.scalars(select(ShopPaymentAccount.shop_id)).all()) if cashfree.configured() else set()
     whatsapp_ids = set(db.scalars(select(WhatsAppChannel.shop_id).where(WhatsAppChannel.enabled.is_(True))))
-    return [{"id": shop.id, "name": shop.name, "city": shop.city, "online_payments": shop.id in online_ids,
+    return [{"id": shop.id, "name": shop.name, "city": shop.city, "slug": shop.slug,
+             "online_payments": shop.id in online_ids,
              "whatsapp_enabled": shop.id in whatsapp_ids,
              **coordinates(pin)} for shop, pin in shops]
+
+
+@storefront.get("/shops/by-slug/{slug}")
+def get_storefront_by_slug(slug: str, db: Session = Depends(get_db)):
+    shop = db.scalar(public_shops().where(Shop.slug == slug))
+    if shop is None:
+        raise HTTPException(404, "Storefront not found.")
+    whatsapp_enabled = db.scalar(select(WhatsAppChannel.shop_id).where(
+        WhatsAppChannel.shop_id == shop.id, WhatsAppChannel.enabled.is_(True)
+    ).limit(1)) is not None
+    return {"id": shop.id, "name": shop.name, "city": shop.city, "slug": shop.slug,
+            "category": shop.category, "description": shop.description,
+            "address": shop.address, "state": shop.state, "pin_code": shop.pin_code,
+            "phone": shop.phone, "whatsapp_number": shop.whatsapp_number,
+            "theme": shop.theme, "whatsapp_enabled": whatsapp_enabled}
 
 
 @storefront.get("/shops/{shop_id}/products")

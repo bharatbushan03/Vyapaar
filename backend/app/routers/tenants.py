@@ -55,6 +55,15 @@ class ShopInput(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
     city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
     is_public: bool = False
+    slug: str | None = Field(default=None, max_length=160)
+    category: str = Field(default="", max_length=100)
+    description: str = Field(default="", max_length=4000)
+    address: str = Field(default="", max_length=300)
+    state: str = Field(default="", max_length=100)
+    pin_code: str = Field(default="", max_length=12)
+    phone: str = Field(default="", max_length=30)
+    whatsapp_number: str = Field(default="", max_length=30)
+    theme: str = Field(default="forest", max_length=30)
 
 
 class MemberInput(BaseModel):
@@ -76,7 +85,11 @@ def visibility():
 
 
 def shop_data(shop: Shop, public: bool):
-    return {"id": shop.id, "name": shop.name, "city": shop.city, "is_public": public}
+    return {"id": shop.id, "name": shop.name, "city": shop.city, "is_public": public,
+            "slug": shop.slug, "category": shop.category, "description": shop.description,
+            "address": shop.address, "state": shop.state, "pin_code": shop.pin_code,
+            "phone": shop.phone, "whatsapp_number": shop.whatsapp_number,
+            "theme": shop.theme}
 
 
 @router.get("/shops")
@@ -154,6 +167,20 @@ def update_shop(shop_id: int, payload: ShopInput, account: Staff, db: DB):
     shop = db.scalar(select(Shop).where(Shop.id == shop_id).with_for_update())
     shop.name = payload.name
     shop.city = payload.city
+    # Publishing from the console supplies only name, city and visibility.
+    # Preserve the registration details unless the owner explicitly updates them.
+    for field in ("category", "description", "address", "state", "pin_code", "phone", "whatsapp_number", "theme"):
+        if field in payload.model_fields_set:
+            setattr(shop, field, getattr(payload, field))
+    if payload.slug:
+        normalized = "-".join(part for part in payload.slug.lower().split() if part)
+        normalized = "".join(char if char.isalnum() or char == "-" else "-" for char in normalized).strip("-")
+        if len(normalized) < 3:
+            raise HTTPException(422, "Storefront slug must contain at least 3 characters.")
+        existing = db.scalar(select(Shop.id).where(Shop.slug == normalized, Shop.id != shop_id))
+        if existing:
+            raise HTTPException(409, "That storefront slug is already in use.")
+        shop.slug = normalized
     config = db.get(ShopSettings, shop_id)
     if config is None:
         db.add(ShopSettings(shop_id=shop_id, is_public=payload.is_public))
