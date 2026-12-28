@@ -6,9 +6,7 @@
 .wa-bar { min-height:78px; padding:12px 0 }
 .wa-store .wordmark { gap:0; font-weight:800; letter-spacing:-1.3px; font-size:29px }
 .wa-hero { padding:clamp(24px,4vw,48px); background:var(--wa-green); color:white; border-radius:26px; margin-bottom:24px }
-.wa-hero small { color:#c4e9cc; letter-spacing:1.8px; font-size:12px; font-weight:700 }
 .wa-hero h1 { font:normal clamp(36px,5vw,62px)/1.1 var(--serif); margin:10px 0; color:white }
-.wa-hero p { color:#e7f4e8; max-width:480px; line-height:1.55 }
 .wa-art { font-size:74px; padding:16px 25px; border-radius:50%; background:#d6f4e1; transform:rotate(-8deg) }
 .wa-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,32%); gap:24px; align-items:start }
 .wa-columns aside { position:sticky; top:14px; max-height:calc(100vh - 28px); overflow-y:auto }
