@@ -13,6 +13,9 @@ from ..access import ADMIN, CUSTOMER, auth_error, bearer, check_password, digest
 from ..database import get_db
 from ..config import settings
 from ..models.identity import Account, AccountSession, CustomerProfile, ShopApplication
+from ..models.entities import Shop
+from ..models.identity import ShopMembership, ShopSettings, ShopRegistration
+import re
 
 router = APIRouter(prefix="/api/v1/auth")
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
@@ -51,6 +54,26 @@ class ProfileInput(BaseModel):
     phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=30)]
     address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
     city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+
+
+class DirectShopRegistration(BaseModel):
+    full_name: Name
+    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254)]
+    password: NewPassword
+    mobile: Annotated[str, StringConstraints(strip_whitespace=True, min_length=7, max_length=30)]
+    business_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)] = ""
+    city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)] = ""
+    state: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)] = ""
+    pin_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=12)] = ""
+    slug: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    terms_accepted: bool
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, email: str):
+        return Login.valid_email(email)
 
 @router.get("/dashboard-url")
 def dashboard_url():
@@ -103,6 +126,49 @@ def apply_for_shop(payload: ShopApplicationInput, db: Session = Depends(get_db))
         db.rollback()
         raise HTTPException(409, "An application already uses this email.") from None
     return {"status": "pending"}
+
+
+@router.post("/shop-register", status_code=201)
+def register_shop(payload: DirectShopRegistration, response: Response, db: Session = Depends(get_db)):
+    if not payload.terms_accepted:
+        raise HTTPException(422, "Accept the terms to create a workspace.")
+    if db.scalar(select(Account.id).where(Account.email == payload.email)):
+        raise HTTPException(409, "An account already uses this email.")
+
+    base_slug = payload.slug.strip().lower() or payload.business_name
+    base_slug = re.sub(r"[^a-z0-9]+", "-", base_slug.lower()).strip("-")[:140]
+    if not base_slug:
+        raise HTTPException(422, "Enter a valid storefront name.")
+    slug = base_slug
+    suffix = 2
+    while db.scalar(select(Shop.id).where(Shop.slug == slug)):
+        slug = f"{base_slug}-{suffix}"
+        suffix += 1
+
+    account = Account(email=payload.email, full_name=payload.full_name,
+                      password_hash=hash_password(payload.password), role="shopkeeper")
+    shop = Shop(name=payload.business_name, city=payload.city, slug=slug,
+                category=payload.category, address=payload.address, state=payload.state,
+                pin_code=payload.pin_code, phone=payload.mobile)
+    db.add_all([account, shop])
+    db.flush()
+    db.add_all([
+        ShopMembership(account_id=account.id, shop_id=shop.id, role="owner"),
+        ShopSettings(shop_id=shop.id, is_public=False),
+        ShopRegistration(shop_id=shop.id, shop_type=payload.category,
+                         address=payload.address, phone=payload.mobile),
+    ])
+    db.commit()
+    return start_session(db, account, response, "management")
+
+
+@router.get("/slug-availability")
+def slug_availability(slug: str, db: Session = Depends(get_db)):
+    normalized = re.sub(r"[^a-z0-9]+", "-", slug.lower()).strip("-")[:140]
+    if len(normalized) < 3:
+        return {"slug": normalized, "available": False, "reason": "Use at least 3 characters."}
+    available = db.scalar(select(Shop.id).where(Shop.slug == normalized)) is None
+    return {"slug": normalized, "available": available}
 
 @router.get("/profile")
 def get_profile(account: Annotated[Account, Depends(require_account)], db: Session = Depends(get_db)):
