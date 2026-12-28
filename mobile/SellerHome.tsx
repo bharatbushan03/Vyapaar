@@ -1,7 +1,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {rupees, type Shop} from './api';
-import {Icon, IconButton, green, ink, styles as s, type IconName} from './ui';
+import {BrandMark, Icon, IconButton, green, ink, styles as s, type IconName} from './ui';
 import {RowsSkeleton} from './Skeleton';
 import type {StockFilter} from './sellerStock';
 
@@ -24,7 +24,7 @@ export function SellerHeader({shop, unread, disabled, onMenu}:{
   return <View style={h.header}>
     <Pressable style={[s.inline,s.fill,{gap:11}]} accessibilityRole="button" accessibilityLabel={shop.name + ', shop options'}
       disabled={disabled} onPress={()=>onMenu('Account')}>
-      <View style={h.logo}><Icon name="store" size={22} color="#fff"/></View>
+      <BrandMark size={42}/>
       <View style={s.fill}>
         <Text numberOfLines={1} style={h.store}>{shop.name}</Text>
         <Text numberOfLines={1} style={h.detail}>{[shop.city, 'Shopkeeper'].filter(Boolean).join(' · ')}</Text>
@@ -147,7 +147,6 @@ export function SellerHome({summary, counts, loading, missingPin, go, filter, or
 
 export const h = StyleSheet.create({
   header:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:10,paddingHorizontal:17},
-  logo:{width:42,height:42,borderRadius:15,alignItems:'center',justifyContent:'center',backgroundColor:green},
   store:{fontSize:17,fontWeight:'800',color:ink,letterSpacing:-.4},
   detail:{fontSize:13,color:'#62756A',lineHeight:18},
   dot:{position:'absolute',right:5,top:5,width:10,height:10,borderRadius:8,backgroundColor:'#E67530',borderWidth:1,borderColor:'white'},

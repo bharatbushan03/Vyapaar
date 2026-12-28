@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
 import type { Shop } from './api';
 
@@ -7,8 +7,18 @@ export const green = '#10543F';
 export const ink = '#152E25';
 export const orange = '#FFAC51';
 
+export function BrandMark({size = 32}: {size?: number}) {
+  return <Image source={require('./assets/vyapaar.png')} accessible={false}
+    style={{width:size, height:size}} />;
+}
+
 export function Brand() {
-  return <Text style={styles.brand} accessibilityLabel="Vyapaar">vyapaar<Text style={{color:orange}}>.</Text></Text>;
+  return <View style={styles.brandRow} accessible accessibilityLabel="Vyapaar">
+    <BrandMark/>
+    <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={styles.brand}>
+      vyapaar<Text style={{color:'#FFB649'}}>.</Text>
+    </Text>
+  </View>;
 }
 const glyphs = {
   basket: 58602, pin: 57617, map: 57616, home: 57589, store: 58340, user: 58472,
@@ -80,7 +90,8 @@ export const styles = StyleSheet.create({
   page: { flex:1, backgroundColor:'#FAFBF7' },
   content: { padding:18, paddingBottom:38, gap:15, maxWidth:740, alignSelf:'center', width:'100%' },
   header: { flexDirection:'row', alignItems:'center', gap:8, paddingHorizontal:17, paddingVertical:9, backgroundColor:'#FAFBF7' },
-  brand: { fontSize:27, fontWeight:'900', letterSpacing:-1.4, color:green },
+  brandRow: { flexDirection:'row', alignItems:'center', gap:7, flexShrink:1 },
+  brand: { fontSize:25, fontWeight:'900', letterSpacing:-1.4, color:'#104837', flexShrink:1 },
   title: { fontSize:28, color:ink, letterSpacing:-1, fontWeight:'800', flexShrink:1 },
   subtitle: { fontSize:18, color:ink, letterSpacing:-.4, fontWeight:'800', flexShrink:1 },
   label: { color:ink, fontWeight:'700', fontSize:14, flexShrink:1 },
