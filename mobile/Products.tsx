@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { CatalogProduct, rupees } from './api';
-import { matches, matchList, productPicture } from './catalog';
+import { matches, matchList } from './catalog';
 import { Button, Field, Icon, Options, styles as s, green, ink } from './ui';
 
+import {ProductDetails, ProductPhoto} from './ProductPhoto';
 import {quantityStep} from './sellerStock';
 
 export type Basket = Record<number, number>;
@@ -38,14 +39,19 @@ export function ProductGrid({ products, basket, saved, onSave, adjust, disabled 
   adjust: Controls['adjust']; disabled: boolean;
 }) {
   const {width, fontScale} = useWindowDimensions();
+  const [detail, setDetail] = useState<CatalogProduct>();
   const narrow = width < 320 || width / fontScale < 310;
   return <View style={p.grid}>
+    {detail && <ProductDetails product={detail} close={()=>setDetail(undefined)}/>}
     {products.map(product => {
       const liked = saved.includes(product.id);
       const quantity = basket[product.id] ?? 0;
       return <View key={product.id} style={[p.card, narrow && {width:'100%'}]}>
         <View style={p.art}>
-          <Image source={productPicture(product)} style={p.food} />
+          <Pressable accessibilityRole="button" accessibilityLabel={'View '+product.name}
+            onPress={()=>setDetail(product)}>
+            <ProductPhoto product={product} size={108}/>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityState={{selected:liked}} hitSlop={4}
             accessibilityLabel={(liked ? 'Unsave ' : 'Save ') + product.name} onPress={() => onSave(product.id)}
             style={[p.heart, liked && p.liked]}>
@@ -131,6 +137,7 @@ export function ListBuilder({ products, onAdd }: {
       return <Pressable style={[s.panel, s.row]} key={product.id} accessibilityRole="checkbox" accessibilityState={{checked:!skip}}
         onPress={() => setSkipped(skip ? skipped.filter(id => id !== product.id) : [...skipped, product.id])}>
         <View style={[p.check, !skip && s.active]}>{!skip && <Icon name="check" size={14} color="#fff" />}</View>
+        <ProductPhoto product={product} size={42}/>
         <View style={s.fill}><Text style={s.label}>{product.name}</Text><Text style={s.muted}>{product.unit}</Text></View>
         <Text style={s.label}>{rupees(product.price)}</Text>
       </Pressable>;
@@ -149,8 +156,7 @@ const p = StyleSheet.create({
   check: { width:19, height:19, borderRadius:6, borderWidth:1, borderColor:'#9EB3A5', alignItems:'center', justifyContent:'center' },
   grid: { flexDirection:'row', flexWrap:'wrap', justifyContent:'space-between', rowGap:14 },
   card: { width:'48.4%', backgroundColor:'#fff', borderRadius:20, overflow:'hidden', borderWidth:1, borderColor:'#E2E9DF' },
-  art: { height:116, alignItems:'center', justifyContent:'center', backgroundColor:'#F0F4EC' },
-  food: { width:100, height:100, resizeMode:'contain' },
+  art: { height:116, alignItems:'center', justifyContent:'center', backgroundColor:'#F6F6F4' },
   heart: { position:'absolute', top:7, right:7, width:34, height:34, alignItems:'center', justifyContent:'center',
     borderRadius:20, backgroundColor:'#FFFFFFEF' },
   liked: { backgroundColor:'#C54440' },
