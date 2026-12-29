@@ -300,6 +300,7 @@ export function PublicFooter() {
         </div>
         <div className="foot-line">
           <span>© 2026 Vyapaar</span>
+          <Link href="/photo-credits">Photo credits</Link>
           <Link href="/legal/privacy">Privacy</Link>
           <Link href="/legal/terms">Terms</Link>
         </div>
