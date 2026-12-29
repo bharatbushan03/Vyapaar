@@ -39,6 +39,8 @@ class StockBatch(BaseModel):
 
 
 class ProductOut(BaseModel):
+    image_url: str | None = None
+    photos: list[dict] = Field(default_factory=list)
     id: int
     shop_id: int
     name: str
