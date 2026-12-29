@@ -4,11 +4,13 @@ import BrandMark from './brand-mark';
 import AccessCard from './access-card';
 import { readSession, saveSession, clearSession } from '../lib/management-session';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { ApiError, api, categoryLook, Customer, Draft, message, Order, Product, rupees, Sale, Session, Shop, shortDate, Summary } from '../lib/api';
+import { ApiError, api, Photo, Customer, Draft, message, Order, Product, rupees, Sale, Session, Shop, shortDate, Summary } from '../lib/api';
 import { PlatformShops, ShopSettings } from './tenants';
 import PlatformOverview from './platform';
 import {ChannelSettings, Inbox, OrderShare} from './whatsapp';
 import {when} from '../lib/whatsapp';
+
+import { ProductPhoto, PhotoEditor, photoPayload, type Selection } from './product-photos';
 
 type Editor = { productId?: number; analysisId?: number; name: string; brand: string; category: string; unit: string; price: string; quantity: string; expiry_date: string };
 const navigation = [
@@ -71,6 +73,8 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [editor, setEditor] = useState<Editor>(editorFor());
+  const [originalPhotos, setOriginalPhotos] = useState<Photo[]>([]);
+  const [selection, setSelection] = useState<Selection[]>([]);
   const productDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -192,6 +196,8 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
   }
 
   function openEditor(initial: Editor) {
+    const photos = products.find(p=>p.id===initial.productId)?.photos || [];
+    setOriginalPhotos(photos); setSelection(photos);
     setEditor(initial); setEditorError(''); productDialog.current?.showModal();
   }
 
@@ -201,14 +207,37 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
     setBusy(true); setEditorError('');
     const { productId, analysisId, ...fields } = editor;
     try {
-      await request<Product>(productId ? `/products/${productId}` : '/products/verify', {
-        method: productId ? 'PATCH' : 'POST',
-        body: JSON.stringify({
-          ...fields, shop_id: shopId, analysis_id: analysisId, category: fields.category.trim() || 'Uncategorised',
-          price: fields.price === '' ? null : Number(fields.price), quantity: fields.quantity === '' ? null : Number(fields.quantity),
-          expiry_date: fields.expiry_date || null,
-        }),
-      }, key);
+      const source = products.find(p=>p.id===productId);
+      const fieldsJson = JSON.stringify({
+        ...fields, shop_id: shopId, analysis_id: analysisId, category: fields.category.trim() || 'Uncategorised',
+        price: fields.price === '' ? null : Number(fields.price), quantity: fields.quantity === '' ? null : Number(fields.quantity),
+        expiry_date: fields.expiry_date || null,
+        ...(source ? {expected_quantity:source.quantity, expected_price:source.price, expected_unit:source.unit} : {}),
+      });
+      const changed = selection !== originalPhotos;
+      if (!productId && changed && selection.length) {
+        const body = photoPayload(shopId, [], selection);
+        body.append('fields', fieldsJson);
+        await request<Product>('/products/with-photos', {method:'POST',body}, key);
+      } else {
+        let saved: Product | undefined;
+        if (!source || JSON.stringify(editorFor(source, productId)) !== JSON.stringify(editor)) {
+          saved = await request<Product>(productId ? `/products/${productId}` : '/products/verify', {
+            method: productId ? 'PATCH' : 'POST', body: fieldsJson,
+          }, key);
+        }
+        if (productId && changed) {
+          try {
+            await request<Product>(`/products/${productId}/photos`, {
+              method:'PUT', body:photoPayload(shopId, originalPhotos, selection),
+            }, key);
+          } catch (error) {
+            if (!saved) throw error;
+            setRefresh(value=>value+1);
+            throw new Error('Product details saved. Photos unchanged. ' + message(error));
+          }
+        }
+      }
       productDialog.current?.close();
       setSection('Inventory');
       setRefresh(value => value + 1);
@@ -354,7 +383,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
             {!pending.length && <p className="empty-note">{loading ? 'Loading orders…' : 'No pickups waiting.'}</p>}
           </section>
           <section className="surface"><div className="panel-head"><h2>Stock watch</h2><button className="text-button" onClick={() => setSection('Inventory')}>View inventory →</button></div>
-            {lowStock.slice(0, 5).map(product => <div className="list-row" key={product.id}><div><strong>{product.name}</strong><small>{product.category}</small></div><span className="badge badge-placed">{product.quantity} left</span></div>)}
+            {lowStock.slice(0, 5).map(product => <div className="list-row" key={product.id}><ProductPhoto name={product.name} url={product.image_url}/><div><strong>{product.name}</strong><small>{product.category}</small></div><span className="badge badge-placed">{product.quantity} left</span></div>)}
             {!lowStock.length && <p className="empty-note">{loading ? 'Loading inventory…' : 'No items need restocking.'}</p>}
           </section>
         </div>
@@ -366,7 +395,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
           <input type="search" aria-label="Search inventory" placeholder="Search inventory…" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
         <div className="table-scroll"><table><thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Price</th><th>Expiry</th><th>Actions</th></tr></thead>
           <tbody>{filteredProducts.map(product => <tr key={product.id}>
-            <td><div className="cell-name"><span className={`cell-icon ${categoryLook(product.category).tone}`} aria-hidden="true">{categoryLook(product.category).icon}</span>
+            <td><div className="cell-name"><ProductPhoto name={product.name} url={product.image_url}/>
               <div><strong>{product.name}</strong><small>{product.brand || product.unit}</small></div></div></td>
             <td>{product.category}</td><td>{product.quantity ?? '—'}</td><td>{product.price === null ? '—' : rupees(product.price)}</td>
             <td>{product.expiry_date ? shortDate(product.expiry_date) : '—'}</td>
@@ -383,7 +412,8 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
           <div><strong>{order.customer_name}</strong><small>{order.code} · {shortDate(order.created_at)}</small>
             {order.source==='whatsapp' && <><small>WhatsApp · {order.pickup_at && when(order.pickup_at)}</small>
               {!platformAdmin && <OrderShare key={order.status} token={key} id={order.id}/>}</>}
-            <p>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</p></div>
+            <p>{order.items.map(item => <span key={item.product_id} className="purchase-item">
+              <ProductPhoto name={item.name} url={item.image_url} size={38}/>{item.quantity} × {item.name}</span>)}</p></div>
           <div><strong>{rupees(order.total)}</strong><div><Badge status={order.status} /></div></div>
 
         </article>)}
@@ -420,6 +450,7 @@ export default function Workspace({ demo }: { demo?: DemoWorkspace }) {
               maxLength={length} required={field === 'name'} value={editor[field]} onChange={event => setEditor(previous => ({ ...previous, [field]: event.target.value }))} />
           </label>)}
         </div>
+        {!demo && <PhotoEditor key={editor.productId ?? 'new'} items={selection} change={setSelection} disabled={busy}/>}
         {editorError && <p className="notice error" role="alert">{editorError}</p>}
         <button className="button primary" disabled={busy}>{busy ? 'Saving…' : 'Save product'}</button>
       </form>
