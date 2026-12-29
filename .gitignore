@@ -11,7 +11,11 @@ __pycache__/
 *.db
 *.db-shm
 *.db-wal
-backend/storage/
+backend/storage/*
+!backend/storage/catalog/
+backend/storage/catalog/*
+!backend/storage/catalog/products/
+!backend/storage/catalog/manifest.json
 backend/supabase-ca.crt
 .vyapaar-logins.json
 .sf/
