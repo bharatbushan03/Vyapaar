@@ -1,0 +1,2312 @@
+{
+  "6": {
+    "id": 6,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-001",
+    "brand": "Fresh Market",
+    "name": "Vine Tomatoes",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "dd3821c0b6a06f00486f58693ea8cb64442acb122f2e6588457bc9d25d49204e",
+      "location": "catalog",
+      "key": "products/2/produce/6/dd3821c0b6a06f00486f58693ea8cb64442acb122f2e6588457bc9d25d49204e.webp",
+      "bytes": 35034,
+      "credit": {
+        "title": "Campari Tomatoes on the Vine.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACampari_Tomatoes_on_the_Vine.JPG",
+        "author": "Dwight Burdette",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/"
+      }
+    }
+  },
+  "7": {
+    "id": 7,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-002",
+    "brand": "Fresh Market",
+    "name": "Baby Spinach",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "f2289c2d2b7f35b7a3422639971b09dd2acbfb2230985bc5458c54b2c24232ec",
+      "location": "catalog",
+      "key": "products/2/produce/7/f2289c2d2b7f35b7a3422639971b09dd2acbfb2230985bc5458c54b2c24232ec.webp",
+      "bytes": 127106,
+      "credit": {
+        "title": "Spinach leaves.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASpinach_leaves.jpg",
+        "author": "Nillerdk",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/"
+      }
+    }
+  },
+  "8": {
+    "id": 8,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-003",
+    "brand": "Fresh Market",
+    "name": "Red Onions",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "d102e748bc7c92cc8301bec3914aabb6f606e28990aa6eaba82aeaa0c4005976",
+      "location": "catalog",
+      "key": "products/2/produce/8/d102e748bc7c92cc8301bec3914aabb6f606e28990aa6eaba82aeaa0c4005976.webp",
+      "bytes": 122938,
+      "credit": {
+        "title": "Red Onions.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARed_Onions.jpg",
+        "author": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "9": {
+    "id": 9,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-004",
+    "brand": "Fresh Market",
+    "name": "English Cucumber",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "4ad3a24d022b89505fb36ec5d381fd7435e843f5564a8c44799e7a1fdf5f46fd",
+      "location": "catalog",
+      "key": "products/2/produce/9/4ad3a24d022b89505fb36ec5d381fd7435e843f5564a8c44799e7a1fdf5f46fd.webp",
+      "bytes": 28326,
+      "credit": {
+        "title": "English cucumber straight from the farm.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AEnglish_cucumber_straight_from_the_farm.jpg",
+        "author": "MaiDenzel",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "10": {
+    "id": 10,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-005",
+    "brand": "Fresh Market",
+    "name": "Carrots",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "22663202eef0065bd02b46499335bbeefd3f767820db59cc114761f8f441dd67",
+      "location": "catalog",
+      "key": "products/2/produce/10/22663202eef0065bd02b46499335bbeefd3f767820db59cc114761f8f441dd67.webp",
+      "bytes": 122576,
+      "credit": {
+        "title": "Carrots (2008).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACarrots_%282008%29.jpg",
+        "author": "M.arunprasad (attributed)",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3ACarrots_%282008%29.jpg"
+      }
+    }
+  },
+  "11": {
+    "id": 11,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-006",
+    "brand": "Fresh Market",
+    "name": "Sweet Corn",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "04d3d76f45270cdb07029c91062e8a3266508df7af69c5bd7eeb5b2aa13a07cc",
+      "location": "catalog",
+      "key": "products/2/produce/11/04d3d76f45270cdb07029c91062e8a3266508df7af69c5bd7eeb5b2aa13a07cc.webp",
+      "bytes": 118618,
+      "credit": {
+        "title": "Sweet corn.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASweet_corn.jpg",
+        "author": "Challiyil Eswaramangalath Vipin from Chalakudy, India",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+      }
+    }
+  },
+  "12": {
+    "id": 12,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-007",
+    "brand": "Fresh Market",
+    "name": "Green Beans",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "5ea1dc03f8361913c3c398a82ae6a12eaa6d52ff8af4631a2969527db60f5d1e",
+      "location": "catalog",
+      "key": "products/2/produce/12/5ea1dc03f8361913c3c398a82ae6a12eaa6d52ff8af4631a2969527db60f5d1e.webp",
+      "bytes": 70272,
+      "credit": {
+        "title": "Green Beans.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGreen_Beans.jpg",
+        "author": "Thamizhpparithi Maari",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "13": {
+    "id": 13,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-008",
+    "brand": "Fresh Market",
+    "name": "Cauliflower",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "a555d5d860e2bb6696a17d6aa9ca532831cf302dafc1a4e9fc2890cab4064108",
+      "location": "catalog",
+      "key": "products/2/produce/13/a555d5d860e2bb6696a17d6aa9ca532831cf302dafc1a4e9fc2890cab4064108.webp",
+      "bytes": 120428,
+      "credit": {
+        "title": "Cauliflowers.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACauliflowers.jpg",
+        "author": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "14": {
+    "id": 14,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-009",
+    "brand": "Fresh Market",
+    "name": "Green Capsicum",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "7e551e7df9377163fa47f788ba7ade8e27599c92ddc7b4022d12f62c8e0c4047",
+      "location": "catalog",
+      "key": "products/2/produce/14/7e551e7df9377163fa47f788ba7ade8e27599c92ddc7b4022d12f62c8e0c4047.webp",
+      "bytes": 37358,
+      "credit": {
+        "title": "Green bell pepper 2017 A.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGreen_bell_pepper_2017_A.jpg",
+        "author": "Fructibus",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "15": {
+    "id": 15,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-010",
+    "brand": "Fresh Market",
+    "name": "Baby Potatoes",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "5570eb83de4f4ce40afe7abb79b7972137ed0d98e02e2728ad1c618b715971ae",
+      "location": "catalog",
+      "key": "products/2/produce/15/5570eb83de4f4ce40afe7abb79b7972137ed0d98e02e2728ad1c618b715971ae.webp",
+      "bytes": 19682,
+      "credit": {
+        "title": "Three small potatoes 2017 A.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AThree_small_potatoes_2017_A.jpg",
+        "author": "Fructibus",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "16": {
+    "id": 16,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-011",
+    "brand": "Fresh Market",
+    "name": "Beetroot",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "d3e54ab2ef30ba556ce33c8de4a64c837e9bd4779a85c70dc0c808d2fa6a582e",
+      "location": "catalog",
+      "key": "products/2/produce/16/d3e54ab2ef30ba556ce33c8de4a64c837e9bd4779a85c70dc0c808d2fa6a582e.webp",
+      "bytes": 109846,
+      "credit": {
+        "title": "Beetroot(1).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABeetroot%281%29.jpg",
+        "author": "Kiwima",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "17": {
+    "id": 17,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-012",
+    "brand": "Fresh Market",
+    "name": "Fresh Ginger",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "ab72905a6e56f98a56007b7d8934589a6e59f820086de29e18a1ce80ba6810ef",
+      "location": "catalog",
+      "key": "products/2/produce/17/ab72905a6e56f98a56007b7d8934589a6e59f820086de29e18a1ce80ba6810ef.webp",
+      "bytes": 104018,
+      "credit": {
+        "title": "Ginger Root.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGinger_Root.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "18": {
+    "id": 18,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-013",
+    "brand": "Fresh Market",
+    "name": "Green Chillies",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "0a662ca0a367e8aef0a2b1f248c025fba145be056e440c28cb18d8b166f67fee",
+      "location": "catalog",
+      "key": "products/2/produce/18/0a662ca0a367e8aef0a2b1f248c025fba145be056e440c28cb18d8b166f67fee.webp",
+      "bytes": 147918,
+      "credit": {
+        "title": "Green-chillies.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGreen-chillies.jpg",
+        "author": "Ravi Dwivedi",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "19": {
+    "id": 19,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-014",
+    "brand": "Fresh Market",
+    "name": "Fresh Coriander",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "062e2acaed5ed8ae613b059ac02f4d15e43c4a4fe1e948b3545e603ed8dca486",
+      "location": "catalog",
+      "key": "products/2/produce/19/062e2acaed5ed8ae613b059ac02f4d15e43c4a4fe1e948b3545e603ed8dca486.webp",
+      "bytes": 131558,
+      "credit": {
+        "title": "Bunches of coriander leaves.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABunches_of_coriander_leaves.jpg",
+        "author": "Kpsudeep",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "20": {
+    "id": 20,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-015",
+    "brand": "Fresh Market",
+    "name": "Button Mushrooms",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "76bbeed6e9e1f6751e3d8a596f51254b75713bfd21c1692d6f2fe59ee1342b94",
+      "location": "catalog",
+      "key": "products/2/produce/20/76bbeed6e9e1f6751e3d8a596f51254b75713bfd21c1692d6f2fe59ee1342b94.webp",
+      "bytes": 39390,
+      "credit": {
+        "title": "1 - button mushrooms.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3A1_-_button_mushrooms.jpg",
+        "author": "Susan Slater",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "21": {
+    "id": 21,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-016",
+    "brand": "Orchard Lane",
+    "name": "Kashmiri Apples",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "592e865f076782eb060ceb7863f369309e4a123d10fd4115eb6b81192c1bca79",
+      "location": "catalog",
+      "key": "products/2/fruit/21/592e865f076782eb060ceb7863f369309e4a123d10fd4115eb6b81192c1bca79.webp",
+      "bytes": 84060,
+      "credit": {
+        "title": "Kashmiri apples.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AKashmiri_apples.jpg",
+        "author": "Darshan darshu",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "22": {
+    "id": 22,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-017",
+    "brand": "Orchard Lane",
+    "name": "Nagpur Oranges",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "ad517eb4105b4188d1df5ac39f7a0a75e165936ca8df201f84ef51e755415836",
+      "location": "catalog",
+      "key": "products/2/fruit/22/ad517eb4105b4188d1df5ac39f7a0a75e165936ca8df201f84ef51e755415836.webp",
+      "bytes": 93636,
+      "credit": {
+        "title": "NAGPUR ORANGE.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ANAGPUR_ORANGE.jpg",
+        "author": "Ranjithkumar Murugesan",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "23": {
+    "id": 23,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-018",
+    "brand": "Orchard Lane",
+    "name": "Robusta Bananas",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "4499cf444bf94865bde4ec129d37233f3698438f5ef4a890d672bc16b0106f5c",
+      "location": "catalog",
+      "key": "products/2/fruit/23/4499cf444bf94865bde4ec129d37233f3698438f5ef4a890d672bc16b0106f5c.webp",
+      "bytes": 142760,
+      "credit": {
+        "title": "Robusta banana.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARobusta_banana.jpg",
+        "author": "Varghesepunnamada",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "24": {
+    "id": 24,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-019",
+    "brand": "Orchard Lane",
+    "name": "Red Grapes",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "13e670de679f1b3fb0f1e78a2d9c46130cdf46cb6b8873328d5709f29ec21be3",
+      "location": "catalog",
+      "key": "products/2/fruit/24/13e670de679f1b3fb0f1e78a2d9c46130cdf46cb6b8873328d5709f29ec21be3.webp",
+      "bytes": 92918,
+      "credit": {
+        "title": "Red grapes1.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARed_grapes1.jpg",
+        "author": "Esset V",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "25": {
+    "id": 25,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-020",
+    "brand": "Orchard Lane",
+    "name": "Guava",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "df41ddcccceb4b1756a677dd45953c9bc852e718fe5c7953317e8466c6f30c04",
+      "location": "catalog",
+      "key": "products/2/fruit/25/df41ddcccceb4b1756a677dd45953c9bc852e718fe5c7953317e8466c6f30c04.webp",
+      "bytes": 128552,
+      "credit": {
+        "title": "ARS guava.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AARS_guava.jpg",
+        "author": "Penny Greb",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AARS_guava.jpg"
+      }
+    }
+  },
+  "26": {
+    "id": 26,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-021",
+    "brand": "Orchard Lane",
+    "name": "Papaya",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "c8f0bf6710d79fbc4c695ad9d7d3f2fc69150fd4e54f953452d399757eae6ff3",
+      "location": "catalog",
+      "key": "products/2/fruit/26/c8f0bf6710d79fbc4c695ad9d7d3f2fc69150fd4e54f953452d399757eae6ff3.webp",
+      "bytes": 36168,
+      "credit": {
+        "title": "A papaya.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AA_papaya.jpg",
+        "author": "Zenyrgarden",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "27": {
+    "id": 27,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-022",
+    "brand": "Orchard Lane",
+    "name": "Sweet Lime",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "9a1ceb2b549f9bd8dd94e5f8f8a0a0ff579a46059104c8a1e88349616508afe2",
+      "location": "catalog",
+      "key": "products/2/fruit/27/9a1ceb2b549f9bd8dd94e5f8f8a0a0ff579a46059104c8a1e88349616508afe2.webp",
+      "bytes": 140572,
+      "credit": {
+        "title": "Stacked green sweet limes (mosambi) on Lucknow fruit vendor cart.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AStacked_green_sweet_limes_%28mosambi%29_on_Lucknow_fruit_vendor_cart.jpg",
+        "author": "Gkm563",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "28": {
+    "id": 28,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-023",
+    "brand": "Orchard Lane",
+    "name": "Pomegranate",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "21f5553e995f5e200e9f1b22d2d690df3a6257263d0f5d0574977f9ae2074ea3",
+      "location": "catalog",
+      "key": "products/2/fruit/28/21f5553e995f5e200e9f1b22d2d690df3a6257263d0f5d0574977f9ae2074ea3.webp",
+      "bytes": 116444,
+      "credit": {
+        "title": "Pomegranate On The Wood.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3APomegranate_On_The_Wood.jpg",
+        "author": "Konstantine Gagua",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "29": {
+    "id": 29,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-024",
+    "brand": "Orchard Lane",
+    "name": "Pear",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "227c6bfcb9c7f352712787bc49110a67a690af5c3f2181603c65da9a7f029d1c",
+      "location": "catalog",
+      "key": "products/2/fruit/29/227c6bfcb9c7f352712787bc49110a67a690af5c3f2181603c65da9a7f029d1c.webp",
+      "bytes": 71952,
+      "credit": {
+        "title": "Pear fruits.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3APear_fruits.jpg",
+        "author": "Sridhar Rao",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "30": {
+    "id": 30,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-025",
+    "brand": "Orchard Lane",
+    "name": "Pineapple",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "c2bbb19af18b68abb92e42bf6f5f6fc4787c721d9b20add6405c82df0a6c4fd3",
+      "location": "catalog",
+      "key": "products/2/fruit/30/c2bbb19af18b68abb92e42bf6f5f6fc4787c721d9b20add6405c82df0a6c4fd3.webp",
+      "bytes": 112294,
+      "credit": {
+        "title": "Pineapple -.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3APineapple_-.jpg",
+        "author": "Noor nasim khan",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "31": {
+    "id": 31,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-026",
+    "brand": "Orchard Lane",
+    "name": "Mosambi",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "0b79aeaa7ea14956f34ac7fbe36cdccefb2560de8f12a172328a3995ad1522fe",
+      "location": "catalog",
+      "key": "products/2/fruit/31/0b79aeaa7ea14956f34ac7fbe36cdccefb2560de8f12a172328a3995ad1522fe.webp",
+      "bytes": 123358,
+      "credit": {
+        "title": "Sweet limes of Salem.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASweet_limes_of_Salem.jpg",
+        "author": "Thamizhpparithi Maari",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "32": {
+    "id": 32,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-027",
+    "brand": "Orchard Lane",
+    "name": "Watermelon",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "85c34db65d9780603ab99ccd291bacb9d7750db50bdcc8b26b9be2a5d32ec183",
+      "location": "catalog",
+      "key": "products/2/fruit/32/85c34db65d9780603ab99ccd291bacb9d7750db50bdcc8b26b9be2a5d32ec183.webp",
+      "bytes": 66586,
+      "credit": {
+        "title": "Watermelon (1).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AWatermelon_%281%29.jpg",
+        "author": "Renee Comet (Photographer)",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AWatermelon_%281%29.jpg"
+      }
+    }
+  },
+  "33": {
+    "id": 33,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-028",
+    "brand": "Orchard Lane",
+    "name": "Kiwi",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "ff5efd38f3b956c158ae7b6c1dbf9505270afe326d868a788658ff87c6ae96f0",
+      "location": "catalog",
+      "key": "products/2/fruit/33/ff5efd38f3b956c158ae7b6c1dbf9505270afe326d868a788658ff87c6ae96f0.webp",
+      "bytes": 15162,
+      "credit": {
+        "title": "Kiwi fruit.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AKiwi_fruit.jpg",
+        "author": "Samoborac",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "34": {
+    "id": 34,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-029",
+    "brand": "Orchard Lane",
+    "name": "Dragon Fruit",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "459fb35204494d0cc9f4280e293c6eb0911fe10ed52213153a711d7d908667dd",
+      "location": "catalog",
+      "key": "products/2/fruit/34/459fb35204494d0cc9f4280e293c6eb0911fe10ed52213153a711d7d908667dd.webp",
+      "bytes": 109222,
+      "credit": {
+        "title": "Dragon Fruit.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ADragon_Fruit.jpg",
+        "author": "ProjectManhattan",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "35": {
+    "id": 35,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-030",
+    "brand": "Orchard Lane",
+    "name": "Strawberries",
+    "unit": "500 g",
+    "category": "Fruit",
+    "photo": {
+      "id": "57fcb125f69b13f766934a86cb37a5001518b63d0423c5884db3804f97066ece",
+      "location": "catalog",
+      "key": "products/2/fruit/35/57fcb125f69b13f766934a86cb37a5001518b63d0423c5884db3804f97066ece.webp",
+      "bytes": 136920,
+      "credit": {
+        "title": "Strawberries in market.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AStrawberries_in_market.jpg",
+        "author": "Tomascastelazo",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "36": {
+    "id": 36,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-031",
+    "brand": "Jammu Staples",
+    "name": "Basmati Rice",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "df706e8dbce8a3f9ed59c25ce6affa288a1b59b7861a1851e89015cc4ec7d71b",
+      "location": "catalog",
+      "key": "products/2/pantry/36/df706e8dbce8a3f9ed59c25ce6affa288a1b59b7861a1851e89015cc4ec7d71b.webp",
+      "bytes": 107976,
+      "credit": {
+        "title": "Basmati Rice India, raw.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABasmati_Rice_India%2C_raw.jpg",
+        "author": "cookbookman17",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "37": {
+    "id": 37,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-032",
+    "brand": "Jammu Staples",
+    "name": "Whole Wheat Atta",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "971f62441bdf034737123e06eb08f2a699151f8b8dc7164f171b941554aa62d1",
+      "location": "catalog",
+      "key": "products/2/pantry/37/971f62441bdf034737123e06eb08f2a699151f8b8dc7164f171b941554aa62d1.webp",
+      "bytes": 114252,
+      "credit": {
+        "title": "Atta flour.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AAtta_flour.jpg",
+        "author": "Nga Ahorangi",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "38": {
+    "id": 38,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-033",
+    "brand": "Jammu Staples",
+    "name": "Toor Dal",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "5bfd447a80732c3556a5a76f17d75cbbefaa300568b3319bd0967cc8b53d239c",
+      "location": "catalog",
+      "key": "products/2/pantry/38/5bfd447a80732c3556a5a76f17d75cbbefaa300568b3319bd0967cc8b53d239c.webp",
+      "bytes": 142222,
+      "credit": {
+        "title": "Split pigeon peas.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASplit_pigeon_peas.jpg",
+        "author": "BaluBFA12",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "39": {
+    "id": 39,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-034",
+    "brand": "Jammu Staples",
+    "name": "Masoor Dal",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "71241aa5a9a4da4a6feca9d17dc8752fe20757dfbfedcd6a806399802268663f",
+      "location": "catalog",
+      "key": "products/2/pantry/39/71241aa5a9a4da4a6feca9d17dc8752fe20757dfbfedcd6a806399802268663f.webp",
+      "bytes": 105656,
+      "credit": {
+        "title": "Split Red Lentil.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASplit_Red_Lentil.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "40": {
+    "id": 40,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-035",
+    "brand": "Jammu Staples",
+    "name": "Chana Dal",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "68f3352b8c0b970cbde13e6fd8b40cbee662945cc674510a509e14f151a4f0f4",
+      "location": "catalog",
+      "key": "products/2/pantry/40/68f3352b8c0b970cbde13e6fd8b40cbee662945cc674510a509e14f151a4f0f4.webp",
+      "bytes": 89420,
+      "credit": {
+        "title": "Channa dall.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AChanna_dall.JPG",
+        "author": "Miansari66",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AChanna_dall.JPG"
+      }
+    }
+  },
+  "41": {
+    "id": 41,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-036",
+    "brand": "Jammu Staples",
+    "name": "Moong Dal",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "238708b2442e8f37cfac5615e138609da95751a354e7f8472ad8a4e1edfb5a6c",
+      "location": "catalog",
+      "key": "products/2/pantry/41/238708b2442e8f37cfac5615e138609da95751a354e7f8472ad8a4e1edfb5a6c.webp",
+      "bytes": 84280,
+      "credit": {
+        "title": "Moong Dal.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMoong_Dal.jpg",
+        "author": "Sudeshna Banerjee",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "42": {
+    "id": 42,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-037",
+    "brand": "Jammu Staples",
+    "name": "Rajma",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "8aac6368ad2baea0a9f1659d1df4b83a1f617155faa6367516660fdf72b8a09a",
+      "location": "catalog",
+      "key": "products/2/pantry/42/8aac6368ad2baea0a9f1659d1df4b83a1f617155faa6367516660fdf72b8a09a.webp",
+      "bytes": 31286,
+      "credit": {
+        "title": "DarkRedKidney.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ADarkRedKidney.jpg",
+        "author": "USDA Grain Inspection, Packers and Stockyards Administration",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3ADarkRedKidney.jpg"
+      }
+    }
+  },
+  "43": {
+    "id": 43,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-038",
+    "brand": "Jammu Staples",
+    "name": "Black Chana",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "b0e5e026e51a58e5f76e06639a173ee2a4513ae14fd221c4235cb8865c00c956",
+      "location": "catalog",
+      "key": "products/2/pantry/43/b0e5e026e51a58e5f76e06639a173ee2a4513ae14fd221c4235cb8865c00c956.webp",
+      "bytes": 108734,
+      "credit": {
+        "title": "Black chickpeas in Village Market.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABlack_chickpeas_in_Village_Market.jpg",
+        "author": "S.Elaiyaraja",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "44": {
+    "id": 44,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-039",
+    "brand": "Jammu Staples",
+    "name": "White Chana",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "4fc1ed0ca7c59fa804c5dc133108c81deb4dae6c0f04aceb449045a4e5108724",
+      "location": "catalog",
+      "key": "products/2/pantry/44/4fc1ed0ca7c59fa804c5dc133108c81deb4dae6c0f04aceb449045a4e5108724.webp",
+      "bytes": 66800,
+      "credit": {
+        "title": "Liat Portal for Foodie Disorder - Chickpeas.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ALiat_Portal_for_Foodie_Disorder_-_Chickpeas.jpg",
+        "author": "Liat Portal (HaJunkiyada)",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "45": {
+    "id": 45,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-040",
+    "brand": "Jammu Staples",
+    "name": "Poha",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "378ce32bacf2fa697a87f60d934d21937a23555ac962e73aca04dbc202edb6aa",
+      "location": "catalog",
+      "key": "products/2/pantry/45/378ce32bacf2fa697a87f60d934d21937a23555ac962e73aca04dbc202edb6aa.webp",
+      "bytes": 145250,
+      "credit": {
+        "title": "Flattened Rice (Poha) (49684434042).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AFlattened_Rice_%28Poha%29_%2849684434042%29.jpg",
+        "author": "Ajay Suresh from New York, NY, USA",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "46": {
+    "id": 46,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-041",
+    "brand": "Jammu Staples",
+    "name": "Dalia",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "96cd142d6812d5278dac6034654e4aa8d70d45987e44b73a9cb01c6aaa50e443",
+      "location": "catalog",
+      "key": "products/2/pantry/46/96cd142d6812d5278dac6034654e4aa8d70d45987e44b73a9cb01c6aaa50e443.webp",
+      "bytes": 134964,
+      "credit": {
+        "title": "Cracked wheat.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACracked_wheat.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "48": {
+    "id": 48,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-043",
+    "brand": "Jammu Staples",
+    "name": "Semolina",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "a1a9b3cf7ba95d2145b2f47fef04f1277ade6ad1464717876d8f1cead8f08c14",
+      "location": "catalog",
+      "key": "products/2/pantry/48/a1a9b3cf7ba95d2145b2f47fef04f1277ade6ad1464717876d8f1cead8f08c14.webp",
+      "bytes": 89014,
+      "credit": {
+        "title": "Semolina grains.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASemolina_grains.jpg",
+        "author": "PilotChicago",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "49": {
+    "id": 49,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-044",
+    "brand": "Jammu Staples",
+    "name": "Besan",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "f590e0d225026695ad037da54c88b680eec56f31c88c7ceb327f79eaff95de13",
+      "location": "catalog",
+      "key": "products/2/pantry/49/f590e0d225026695ad037da54c88b680eec56f31c88c7ceb327f79eaff95de13.webp",
+      "bytes": 140446,
+      "credit": {
+        "title": "Basan flour.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABasan_flour.jpg",
+        "author": "Donna Alvita",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "50": {
+    "id": 50,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-045",
+    "brand": "Jammu Staples",
+    "name": "Rolled Oats",
+    "unit": "1 kg pack",
+    "category": "Pantry",
+    "photo": {
+      "id": "9f698b6f32e29b12d3de747798e97885c7fbb823449c8a0466e9a9380ae20248",
+      "location": "catalog",
+      "key": "products/2/pantry/50/9f698b6f32e29b12d3de747798e97885c7fbb823449c8a0466e9a9380ae20248.webp",
+      "bytes": 94510,
+      "credit": {
+        "title": "Rolled Oats.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARolled_Oats.jpg",
+        "author": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "52": {
+    "id": 52,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-047",
+    "brand": "Valley Dairy",
+    "name": "Whole Milk",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "da20d06c119bfd873ce86a473459c6117d11849945cfafa8c154263365831833",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/52/da20d06c119bfd873ce86a473459c6117d11849945cfafa8c154263365831833.webp",
+      "bytes": 14728,
+      "credit": {
+        "title": "Milk in a glass.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMilk_in_a_glass.JPG",
+        "author": "Meganbeckett27",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "53": {
+    "id": 53,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-048",
+    "brand": "Valley Dairy",
+    "name": "Farm Eggs",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "dc959ae439503917ddd92e23d1246667e61e609021310feaaf770541d3cf36a0",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/53/dc959ae439503917ddd92e23d1246667e61e609021310feaaf770541d3cf36a0.webp",
+      "bytes": 119278,
+      "credit": {
+        "title": "Chicken eggs in tray.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AChicken_eggs_in_tray.jpg",
+        "author": "Maksym Kozlenko",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "54": {
+    "id": 54,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-049",
+    "brand": "Valley Dairy",
+    "name": "Greek Yogurt",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "f6a79ea25e39bc2dcc7b22b4ca8c4873708996c3be05bdf77e50dc0838d132e7",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/54/f6a79ea25e39bc2dcc7b22b4ca8c4873708996c3be05bdf77e50dc0838d132e7.webp",
+      "bytes": 27264,
+      "credit": {
+        "title": "Fresh greek yoghurt.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AFresh_greek_yoghurt.jpg",
+        "author": "ProjectManhattan",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "55": {
+    "id": 55,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-050",
+    "brand": "Valley Dairy",
+    "name": "Set Curd",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "f7816649b0606e2d968ba561457074311d8dd97243c3ae0310635ccc3315f361",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/55/f7816649b0606e2d968ba561457074311d8dd97243c3ae0310635ccc3315f361.webp",
+      "bytes": 42916,
+      "credit": {
+        "title": "Curd in steel bowl.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACurd_in_steel_bowl.jpg",
+        "author": "Netha Hussain",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "56": {
+    "id": 56,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-051",
+    "brand": "Valley Dairy",
+    "name": "Fresh Paneer",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "bce7472141cb04be0d8716ca7d9b45adb15d59df0ae1f2f515171b5f244c6e1a",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/56/bce7472141cb04be0d8716ca7d9b45adb15d59df0ae1f2f515171b5f244c6e1a.webp",
+      "bytes": 53844,
+      "credit": {
+        "title": "Homemade Paneer cut into pieces for cooking Cheese Fromage India.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AHomemade_Paneer_cut_into_pieces_for_cooking_Cheese_Fromage_India.jpg",
+        "author": "Ian Brown",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "58": {
+    "id": 58,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-053",
+    "brand": "Valley Dairy",
+    "name": "Buttermilk",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "6788cadbdcf230caa01c3f93a1ccae7cd34920a29ab5d78d32ad276265c3509e",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/58/6788cadbdcf230caa01c3f93a1ccae7cd34920a29ab5d78d32ad276265c3509e.webp",
+      "bytes": 101096,
+      "credit": {
+        "title": "Buttermilk.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AButtermilk.jpg",
+        "author": "Darshandkt",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "59": {
+    "id": 59,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-054",
+    "brand": "Valley Dairy",
+    "name": "Fresh Cream",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "647d19680a46c77fc8af8201076c0090d0b7d3d67b19f66104cef83fa83a6009",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/59/647d19680a46c77fc8af8201076c0090d0b7d3d67b19f66104cef83fa83a6009.webp",
+      "bytes": 7516,
+      "credit": {
+        "title": "Milk heavy cream.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMilk_heavy_cream.jpg",
+        "author": "Aleksey Pogrebnoj-Alexandroff",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "60": {
+    "id": 60,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-055",
+    "brand": "Valley Dairy",
+    "name": "Lassi",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "9730a8a002f0856ccff06c17d39a1fca4ba9d122f3ca9802a7a522241a326e9d",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/60/9730a8a002f0856ccff06c17d39a1fca4ba9d122f3ca9802a7a522241a326e9d.webp",
+      "bytes": 35882,
+      "credit": {
+        "title": "Salt lassi.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASalt_lassi.jpg",
+        "author": "Raksanand",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "61": {
+    "id": 61,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-056",
+    "brand": "Valley Dairy",
+    "name": "Cheddar Slices",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "3a932d94664262227344ef96c25811dad68e6e547bb989fd13beab1e270553df",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/61/3a932d94664262227344ef96c25811dad68e6e547bb989fd13beab1e270553df.webp",
+      "bytes": 125324,
+      "credit": {
+        "title": "White cheddar cheese sliced CNE.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AWhite_cheddar_cheese_sliced_CNE.jpg",
+        "author": "CNEcija12345",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "62": {
+    "id": 62,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-057",
+    "brand": "Valley Dairy",
+    "name": "Mozzarella",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "5dbb6ee6c9a7d74aab51c701983a471b47bfe9325bd912ffa3f146fb7e9d84da",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/62/5dbb6ee6c9a7d74aab51c701983a471b47bfe9325bd912ffa3f146fb7e9d84da.webp",
+      "bytes": 110852,
+      "credit": {
+        "title": "Mozzarella.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMozzarella.jpg",
+        "author": "Luigi Versaggi",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+      }
+    }
+  },
+  "63": {
+    "id": 63,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-058",
+    "brand": "Valley Dairy",
+    "name": "Hung Curd",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "69a9655d05b92c0613258c9f87af022d9be263b9913cea17354a8a4b3d4449ac",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/63/69a9655d05b92c0613258c9f87af022d9be263b9913cea17354a8a4b3d4449ac.webp",
+      "bytes": 39456,
+      "credit": {
+        "title": "Thick Hung Curd after Whey Separation.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AThick_Hung_Curd_after_Whey_Separation.jpg",
+        "author": "AnsLibFan",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "64": {
+    "id": 64,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-059",
+    "brand": "Valley Dairy",
+    "name": "Cow Ghee",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "dd2d50f012f7c41eb47521316633b75dd12c6561d301e5e45d5506db472ac0a4",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/64/dd2d50f012f7c41eb47521316633b75dd12c6561d301e5e45d5506db472ac0a4.webp",
+      "bytes": 133296,
+      "credit": {
+        "title": "Home made Ghee.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AHome_made_Ghee.jpg",
+        "author": "Neha Sonal",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "65": {
+    "id": 65,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-060",
+    "brand": "Valley Dairy",
+    "name": "Flavoured Milk",
+    "unit": "1 pack",
+    "category": "Dairy & Eggs",
+    "photo": {
+      "id": "7aa6d1b085423d6f385b3b114392aa4239cb69d577fbc65af9ffcc44c8e15663",
+      "location": "catalog",
+      "key": "products/2/dairy-eggs/65/7aa6d1b085423d6f385b3b114392aa4239cb69d577fbc65af9ffcc44c8e15663.webp",
+      "bytes": 138960,
+      "credit": {
+        "title": "Strawberry Milk in a glass cup..jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AStrawberry_Milk_in_a_glass_cup..jpg",
+        "author": "Swarde11",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "67": {
+    "id": 67,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-062",
+    "brand": "Saffron Road",
+    "name": "Turmeric Powder",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "98843cb10329c299d99d48593ccedd2e24eb1965f1dd0b190d3a62c3eb528969",
+      "location": "catalog",
+      "key": "products/2/spices/67/98843cb10329c299d99d48593ccedd2e24eb1965f1dd0b190d3a62c3eb528969.webp",
+      "bytes": 112792,
+      "credit": {
+        "title": "Kurkuma pulver.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AKurkuma_pulver.jpg",
+        "author": "Elke Wetzig (Elya)",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "68": {
+    "id": 68,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-063",
+    "brand": "Saffron Road",
+    "name": "Coriander Powder",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "dc32e18ae5c5592c02c25c49d60ae321dbb5fde94db113b48d0a82df7f9af7c9",
+      "location": "catalog",
+      "key": "products/2/spices/68/dc32e18ae5c5592c02c25c49d60ae321dbb5fde94db113b48d0a82df7f9af7c9.webp",
+      "bytes": 118350,
+      "credit": {
+        "title": "Coriander Powder.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACoriander_Powder.jpg",
+        "author": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "69": {
+    "id": 69,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-064",
+    "brand": "Saffron Road",
+    "name": "Cumin Seeds",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "10ab4321ccdfc6817a3ca4757b1ad0c0a312b0d261f94bd1a9d2ee22162d3d68",
+      "location": "catalog",
+      "key": "products/2/spices/69/10ab4321ccdfc6817a3ca4757b1ad0c0a312b0d261f94bd1a9d2ee22162d3d68.webp",
+      "bytes": 104956,
+      "credit": {
+        "title": "Whole Cumin Seeds.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AWhole_Cumin_Seeds.jpg",
+        "author": "Misterneedlemouse",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "70": {
+    "id": 70,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-065",
+    "brand": "Saffron Road",
+    "name": "Garam Masala",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "67734d22668ba5bad92b418d464cbf3fb70e88c4664c63baed9481adeaa2dd69",
+      "location": "catalog",
+      "key": "products/2/spices/70/67734d22668ba5bad92b418d464cbf3fb70e88c4664c63baed9481adeaa2dd69.webp",
+      "bytes": 115512,
+      "credit": {
+        "title": "Garam Masala 1.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGaram_Masala_1.jpg",
+        "author": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "71": {
+    "id": 71,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-066",
+    "brand": "Saffron Road",
+    "name": "Black Pepper",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "1d83dd03c6ff9f844dfbb410ae08e249ed00b1dc340b0f40e5ec8309a862ab75",
+      "location": "catalog",
+      "key": "products/2/spices/71/1d83dd03c6ff9f844dfbb410ae08e249ed00b1dc340b0f40e5ec8309a862ab75.webp",
+      "bytes": 101840,
+      "credit": {
+        "title": "Black Pepper.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABlack_Pepper.jpg",
+        "author": "Prosthetic Head",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "72": {
+    "id": 72,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-067",
+    "brand": "Saffron Road",
+    "name": "Mustard Seeds",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "c2867ada778984a3b7fdb292ad77c64e954094f26eeb813c6d2c89f519cf9fd1",
+      "location": "catalog",
+      "key": "products/2/spices/72/c2867ada778984a3b7fdb292ad77c64e954094f26eeb813c6d2c89f519cf9fd1.webp",
+      "bytes": 108410,
+      "credit": {
+        "title": "Black-mustard-seeds.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABlack-mustard-seeds.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "73": {
+    "id": 73,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-068",
+    "brand": "Saffron Road",
+    "name": "Fennel Seeds",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "8d1c9b9713e2559b7bedfca79dca39abaaf394d010e1b85800ac9f1afc354f5a",
+      "location": "catalog",
+      "key": "products/2/spices/73/8d1c9b9713e2559b7bedfca79dca39abaaf394d010e1b85800ac9f1afc354f5a.webp",
+      "bytes": 146490,
+      "credit": {
+        "title": "Fennel-seeds.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AFennel-seeds.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "74": {
+    "id": 74,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-069",
+    "brand": "Saffron Road",
+    "name": "Carom Seeds",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "18a8fba0b79f444dc1e9e87ee24410fac34b62f15128464d245d25b91a281ce4",
+      "location": "catalog",
+      "key": "products/2/spices/74/18a8fba0b79f444dc1e9e87ee24410fac34b62f15128464d245d25b91a281ce4.webp",
+      "bytes": 115430,
+      "credit": {
+        "title": "Carom.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACarom.jpg",
+        "author": "Sanjay Acharya",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "75": {
+    "id": 75,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-070",
+    "brand": "Saffron Road",
+    "name": "Dalchini",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "4fef31a067e6cdfbee41ade7131246995cad0c8decf1d58f4d42dc91e7e3a372",
+      "location": "catalog",
+      "key": "products/2/spices/75/4fef31a067e6cdfbee41ade7131246995cad0c8decf1d58f4d42dc91e7e3a372.webp",
+      "bytes": 85940,
+      "credit": {
+        "title": "Pile of cinnamon sticks.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3APile_of_cinnamon_sticks.jpg",
+        "author": "Gnu-Bricoleur",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    }
+  },
+  "76": {
+    "id": 76,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-071",
+    "brand": "Saffron Road",
+    "name": "Chaat Masala",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "1195e0a0e8da53db4ea3158d390fbcdfba013e6c9ffbbbe937a7a093ac00266e",
+      "location": "catalog",
+      "key": "products/2/spices/76/1195e0a0e8da53db4ea3158d390fbcdfba013e6c9ffbbbe937a7a093ac00266e.webp",
+      "bytes": 62092,
+      "credit": {
+        "title": "Chaatmasala.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AChaatmasala.jpg",
+        "author": "Khurram Shehzad / Flickr user: Lekum's ( https://www.flickr.com/photos/29072273@N00/ )",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "78": {
+    "id": 78,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-073",
+    "brand": "Saffron Road",
+    "name": "Kasuri Methi",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "e0a5faf71849e1dd4c4ff6ff8da474b2a6b78a692f464d7a3fe122d0183e6df3",
+      "location": "catalog",
+      "key": "products/2/spices/78/e0a5faf71849e1dd4c4ff6ff8da474b2a6b78a692f464d7a3fe122d0183e6df3.webp",
+      "bytes": 126252,
+      "credit": {
+        "title": "Dried leaves of Fenugreek-Kasuri Methi.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ADried_leaves_of_Fenugreek-Kasuri_Methi.jpg",
+        "author": "Thamizhpparithi Maari",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "79": {
+    "id": 79,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-074",
+    "brand": "Saffron Road",
+    "name": "Fenugreek Seeds",
+    "unit": "100 g pack",
+    "category": "Spices",
+    "photo": {
+      "id": "c33e3c1d3b6f713e9c3d9036fc54bc7f491a5b8d7b6c88f1601b11b0f7c8672f",
+      "location": "catalog",
+      "key": "products/2/spices/79/c33e3c1d3b6f713e9c3d9036fc54bc7f491a5b8d7b6c88f1601b11b0f7c8672f.webp",
+      "bytes": 134682,
+      "credit": {
+        "title": "2017 0102 fenugreek seeds.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3A2017_0102_fenugreek_seeds.jpg",
+        "author": "Takeaway",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "81": {
+    "id": 81,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-076",
+    "brand": "Neighbourhood Bakes",
+    "name": "Whole Wheat Bread",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "947396f7584ae5c9099ec81239c9329e7a0c4d104971a15a090b01a760f32d0e",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/81/947396f7584ae5c9099ec81239c9329e7a0c4d104971a15a090b01a760f32d0e.webp",
+      "bytes": 132018,
+      "credit": {
+        "title": "Whole Wheat Bread 01.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AWhole_Wheat_Bread_01.jpg",
+        "author": "Rebecca Siegel",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "82": {
+    "id": 82,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-077",
+    "brand": "Neighbourhood Bakes",
+    "name": "Pav Buns",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "de96253cc6a74ba7fbebe3b24cec155617871a25f19b8eb6339dd81cd6f63b40",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/82/de96253cc6a74ba7fbebe3b24cec155617871a25f19b8eb6339dd81cd6f63b40.webp",
+      "bytes": 44516,
+      "credit": {
+        "title": "Pav Bread.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3APav_Bread.jpg",
+        "author": "Shraddha.kacha",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "83": {
+    "id": 83,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-078",
+    "brand": "Neighbourhood Bakes",
+    "name": "Butter Cookies",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "38ce53fd8121b6c1523799736591cff2711b7a464208bd59bb6f6e40922aea8e",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/83/38ce53fd8121b6c1523799736591cff2711b7a464208bd59bb6f6e40922aea8e.webp",
+      "bytes": 85144,
+      "credit": {
+        "title": "Butter cookies.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AButter_cookies.jpg",
+        "author": "Stu Spivack",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+      }
+    }
+  },
+  "85": {
+    "id": 85,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-080",
+    "brand": "Neighbourhood Bakes",
+    "name": "Cream Crackers",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "ec5807212ff2b8dda4f6c5c0851a88321d57347dca9f59472278432e3f113588",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/85/ec5807212ff2b8dda4f6c5c0851a88321d57347dca9f59472278432e3f113588.webp",
+      "bytes": 63610,
+      "credit": {
+        "title": "Jacob's cream crackers.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AJacob%27s_cream_crackers.jpg",
+        "author": "Mx. Granger",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "86": {
+    "id": 86,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-081",
+    "brand": "Neighbourhood Bakes",
+    "name": "Roasted Makhana",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "9be143120f3b8010d0239c07704c63784b68f21e0eae606136847be436873642",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/86/9be143120f3b8010d0239c07704c63784b68f21e0eae606136847be436873642.webp",
+      "bytes": 103796,
+      "credit": {
+        "title": "Roasted Makhana (Foxnut).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARoasted_Makhana_%28Foxnut%29.jpg",
+        "author": "Salil Kumar Mukherjee",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "87": {
+    "id": 87,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-082",
+    "brand": "Neighbourhood Bakes",
+    "name": "Banana Chips",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "570ee9bae291a92876415d8e4bd9be522263621417e22c7cb20e3deee5a06951",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/87/570ee9bae291a92876415d8e4bd9be522263621417e22c7cb20e3deee5a06951.webp",
+      "bytes": 12706,
+      "credit": {
+        "title": "Banana chips.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABanana_chips.jpg",
+        "author": "Users Jiy, Flyingbird on en.wikipedia",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "88": {
+    "id": 88,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-083",
+    "brand": "Neighbourhood Bakes",
+    "name": "Masala Peanuts",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "fc7630d5bd057ff874a357607f0ab9a8945bb6659b66ca2b51280b3b8a406327",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/88/fc7630d5bd057ff874a357607f0ab9a8945bb6659b66ca2b51280b3b8a406327.webp",
+      "bytes": 126650,
+      "credit": {
+        "title": "Spicy peanut1.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASpicy_peanut1.jpg",
+        "author": "Rocky231293",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "91": {
+    "id": 91,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-086",
+    "brand": "Neighbourhood Bakes",
+    "name": "Breadsticks",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "e1fba0394e7195cc2197cfc5f1021492a6b831c10ef3782377e19aa91bb3751a",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/91/e1fba0394e7195cc2197cfc5f1021492a6b831c10ef3782377e19aa91bb3751a.webp",
+      "bytes": 41374,
+      "credit": {
+        "title": "Breadsticks.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABreadsticks.jpg",
+        "author": "SarKaLay",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "92": {
+    "id": 92,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-087",
+    "brand": "Neighbourhood Bakes",
+    "name": "Oat Cookies",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "ff8d682af864752a47e34754bf82c72eafcb4da3bb796292d664fe6b27ac35b5",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/92/ff8d682af864752a47e34754bf82c72eafcb4da3bb796292d664fe6b27ac35b5.webp",
+      "bytes": 49616,
+      "credit": {
+        "title": "Oatmeal Cookies.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AOatmeal_Cookies.jpg",
+        "author": "Cookbook2015",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "93": {
+    "id": 93,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-088",
+    "brand": "Neighbourhood Bakes",
+    "name": "Corn Chips",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "d4724c9c9e7c25e8eeefb24a691b7be372971db8b50555072b72a26a33a4eb4c",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/93/d4724c9c9e7c25e8eeefb24a691b7be372971db8b50555072b72a26a33a4eb4c.webp",
+      "bytes": 124878,
+      "credit": {
+        "title": "Corn chips.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3ACorn_chips.JPG",
+        "author": "Glane23",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "94": {
+    "id": 94,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-089",
+    "brand": "Neighbourhood Bakes",
+    "name": "Tea Rusk",
+    "unit": "1 pack",
+    "category": "Bakery & Snacks",
+    "photo": {
+      "id": "6b1a6ec1d5de64b25ee6531f3bee0183b3fcdf8a23264a912bf5701d5d8cf76a",
+      "location": "catalog",
+      "key": "products/2/bakery-snacks/94/6b1a6ec1d5de64b25ee6531f3bee0183b3fcdf8a23264a912bf5701d5d8cf76a.webp",
+      "bytes": 82676,
+      "credit": {
+        "title": "Rusk eats with tea.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARusk_eats_with_tea.jpg",
+        "author": "Baap8969",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "96": {
+    "id": 96,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-091",
+    "brand": "Daybreak",
+    "name": "Ginger Chai",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "db782d94b7edf3bfd6a707b377af5122c3b697fbd7d1d3f2f7728760429550b3",
+      "location": "catalog",
+      "key": "products/2/drinks/96/db782d94b7edf3bfd6a707b377af5122c3b697fbd7d1d3f2f7728760429550b3.webp",
+      "bytes": 32688,
+      "credit": {
+        "title": "Ginger tea in mug.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGinger_tea_in_mug.jpg",
+        "author": "MaxixKatana",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "97": {
+    "id": 97,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-092",
+    "brand": "Daybreak",
+    "name": "Assam Tea",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "90667604611ccbbd1c8e5cc59a1bfb6ffce7beff0de4a022aa0c2a0b4645f368",
+      "location": "catalog",
+      "key": "products/2/drinks/97/90667604611ccbbd1c8e5cc59a1bfb6ffce7beff0de4a022aa0c2a0b4645f368.webp",
+      "bytes": 129416,
+      "credit": {
+        "title": "Assam tea (1).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AAssam_tea_%281%29.jpg",
+        "author": "Gogerr",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "98": {
+    "id": 98,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-093",
+    "brand": "Daybreak",
+    "name": "Green Tea",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "7ca8f408c23eb34cd5d10d65e0d0331cbdc7ea725ad60142143a102a70f6d0f9",
+      "location": "catalog",
+      "key": "products/2/drinks/98/7ca8f408c23eb34cd5d10d65e0d0331cbdc7ea725ad60142143a102a70f6d0f9.webp",
+      "bytes": 46242,
+      "credit": {
+        "title": "Green tea.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGreen_tea.jpg",
+        "author": "User:Anarkia777",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AGreen_tea.jpg"
+      }
+    }
+  },
+  "99": {
+    "id": 99,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-094",
+    "brand": "Daybreak",
+    "name": "Instant Coffee",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "75ce85b8a0abdfb39e49a1067e42fa1bba8f442fe2a1eb4aab20c8ca32c788b9",
+      "location": "catalog",
+      "key": "products/2/drinks/99/75ce85b8a0abdfb39e49a1067e42fa1bba8f442fe2a1eb4aab20c8ca32c788b9.webp",
+      "bytes": 134932,
+      "credit": {
+        "title": "Instant coffee.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AInstant_coffee.jpg",
+        "author": "Editor at Large",
+        "license": "CC BY-SA 2.5",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.5/"
+      }
+    }
+  },
+  "100": {
+    "id": 100,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-095",
+    "brand": "Daybreak",
+    "name": "Lemonade",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "68eeeff05fb8faeb193cd463c9c07e63d1f1af9f0c55d90c31748f1b8e71e908",
+      "location": "catalog",
+      "key": "products/2/drinks/100/68eeeff05fb8faeb193cd463c9c07e63d1f1af9f0c55d90c31748f1b8e71e908.webp",
+      "bytes": 29262,
+      "credit": {
+        "title": "Homemade Lemonade.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AHomemade_Lemonade.jpg",
+        "author": "JJ Harrison (https://www.jjharrison.com.au/)",
+        "license": "CC BY-SA 2.5",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.5/"
+      }
+    }
+  },
+  "101": {
+    "id": 101,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-096",
+    "brand": "Daybreak",
+    "name": "Coconut Water",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "8cb47240bce4cbb3382ebdcd9cc3bdda2fcd478a17c2337c3d6421f376bf02b1",
+      "location": "catalog",
+      "key": "products/2/drinks/101/8cb47240bce4cbb3382ebdcd9cc3bdda2fcd478a17c2337c3d6421f376bf02b1.webp",
+      "bytes": 82786,
+      "credit": {
+        "title": "Fresh Coconut with Coconut Water.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AFresh_Coconut_with_Coconut_Water.JPG",
+        "author": "Miansari66",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "102": {
+    "id": 102,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-097",
+    "brand": "Daybreak",
+    "name": "Mango Drink",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "f1e0f4c8704e90cae75a62e31c2f6f81de0e85bdf07f98042239de138f8a2265",
+      "location": "catalog",
+      "key": "products/2/drinks/102/f1e0f4c8704e90cae75a62e31c2f6f81de0e85bdf07f98042239de138f8a2265.webp",
+      "bytes": 38264,
+      "credit": {
+        "title": "Mango juice.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMango_juice.JPG",
+        "author": "Vyom25",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "103": {
+    "id": 103,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-098",
+    "brand": "Daybreak",
+    "name": "Apple Juice",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "ba9ba6378f0dc37046ab9e39d35e079cdf55e256fd3365282ff4dfea2cd3f266",
+      "location": "catalog",
+      "key": "products/2/drinks/103/ba9ba6378f0dc37046ab9e39d35e079cdf55e256fd3365282ff4dfea2cd3f266.webp",
+      "bytes": 23824,
+      "credit": {
+        "title": "Apple juice.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AApple_juice.jpg",
+        "author": "Rmhermen, cropped by Yareite",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "105": {
+    "id": 105,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-100",
+    "brand": "Daybreak",
+    "name": "Sparkling Water",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "f2086c27c49cf6f6bdc4b097093013287f5cfe8c564f529553f4d4b691587d22",
+      "location": "catalog",
+      "key": "products/2/drinks/105/f2086c27c49cf6f6bdc4b097093013287f5cfe8c564f529553f4d4b691587d22.webp",
+      "bytes": 55694,
+      "credit": {
+        "title": "Sparkling Water (4675945072).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ASparkling_Water_%284675945072%29.jpg",
+        "author": "Vancouver Bites! from Vancouver, Canada",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+      }
+    }
+  },
+  "106": {
+    "id": 106,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-101",
+    "brand": "Daybreak",
+    "name": "Mineral Water",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "131575b9593c73f76c69bbc795f4f28e17f4fa09310a6110931c1169daa9266b",
+      "location": "catalog",
+      "key": "products/2/drinks/106/131575b9593c73f76c69bbc795f4f28e17f4fa09310a6110931c1169daa9266b.webp",
+      "bytes": 58726,
+      "credit": {
+        "title": "Glass of cold mineral water.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AGlass_of_cold_mineral_water.jpg",
+        "author": "Arria Belli (Arria Belli)",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+      }
+    }
+  },
+  "107": {
+    "id": 107,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-102",
+    "brand": "Daybreak",
+    "name": "Badam Drink",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "26e8c6f0d4a7c926bb3ffbd5af8696551c4cfdb56324f46853358070728bdd5a",
+      "location": "catalog",
+      "key": "products/2/drinks/107/26e8c6f0d4a7c926bb3ffbd5af8696551c4cfdb56324f46853358070728bdd5a.webp",
+      "bytes": 39798,
+      "credit": {
+        "title": "BadamMilk.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABadamMilk.JPG",
+        "author": "Prakrutim",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "109": {
+    "id": 109,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-104",
+    "brand": "Daybreak",
+    "name": "Black Tea",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "ac4bce548ed26eb45c277ffb971f28f255ae4eed0ce9f2ad0b18de06037a2c92",
+      "location": "catalog",
+      "key": "products/2/drinks/109/ac4bce548ed26eb45c277ffb971f28f255ae4eed0ce9f2ad0b18de06037a2c92.webp",
+      "bytes": 26516,
+      "credit": {
+        "title": "Black-tea.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABlack-tea.jpg",
+        "author": "Ultratomio",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3ABlack-tea.jpg"
+      }
+    }
+  },
+  "110": {
+    "id": 110,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-105",
+    "brand": "Daybreak",
+    "name": "Lemon Iced Tea",
+    "unit": "1 bottle or pack",
+    "category": "Drinks",
+    "photo": {
+      "id": "228c4d64f28d63bcfdba019fcfb886b8d4881f65ba24a96f5ccdd8de7df16636",
+      "location": "catalog",
+      "key": "products/2/drinks/110/228c4d64f28d63bcfdba019fcfb886b8d4881f65ba24a96f5ccdd8de7df16636.webp",
+      "bytes": 44814,
+      "credit": {
+        "title": "Iced lemon tea (2015-08-20).JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AIced_lemon_tea_%282015-08-20%29.JPG",
+        "author": "Lombroso",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "114": {
+    "id": 114,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-109",
+    "brand": "Everyday Home",
+    "name": "Kitchen Towels",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "633316d3e7d18b258d86ebb95cbbc8234f950b6db6720ffcabff4a6309ce0676",
+      "location": "catalog",
+      "key": "products/2/household/114/633316d3e7d18b258d86ebb95cbbc8234f950b6db6720ffcabff4a6309ce0676.webp",
+      "bytes": 13500,
+      "credit": {
+        "title": "Roll of paper towels.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ARoll_of_paper_towels.jpg",
+        "author": "Wilfredor",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "115": {
+    "id": 115,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-110",
+    "brand": "Everyday Home",
+    "name": "Paper Napkins",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "179a7a847ccd9132f2457cede62b0214ba754bd479018630253191115d1b3d3b",
+      "location": "catalog",
+      "key": "products/2/household/115/179a7a847ccd9132f2457cede62b0214ba754bd479018630253191115d1b3d3b.webp",
+      "bytes": 19692,
+      "credit": {
+        "title": "Napkins - isolated.png",
+        "source": "https://commons.wikimedia.org/wiki/File%3ANapkins_-_isolated.png",
+        "author": "Alanthebox",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    }
+  },
+  "116": {
+    "id": 116,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-111",
+    "brand": "Everyday Home",
+    "name": "Hand Wash",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "60ab6f262960d9b9040feb098f30220a4181149ca18068372973642f3b526a8b",
+      "location": "catalog",
+      "key": "products/2/household/116/60ab6f262960d9b9040feb098f30220a4181149ca18068372973642f3b526a8b.webp",
+      "bytes": 22870,
+      "credit": {
+        "title": "Liquid Soap (48008067931).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ALiquid_Soap_%2848008067931%29.jpg",
+        "author": "Brett Jordan",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/"
+      }
+    }
+  },
+  "117": {
+    "id": 117,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-112",
+    "brand": "Everyday Home",
+    "name": "Bath Soap",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "8e3a7506691fd0e5053b177f8fb3f1272d7de77858cf6f4b063f1b73c500b0b7",
+      "location": "catalog",
+      "key": "products/2/household/117/8e3a7506691fd0e5053b177f8fb3f1272d7de77858cf6f4b063f1b73c500b0b7.webp",
+      "bytes": 52986,
+      "credit": {
+        "title": "A bar of soap.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AA_bar_of_soap.jpg",
+        "author": "Lacrimosus (attributed)",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AA_bar_of_soap.jpg"
+      }
+    }
+  },
+  "118": {
+    "id": 118,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-113",
+    "brand": "Everyday Home",
+    "name": "Scrub Pads",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "40b4f7a5e298277f6ceb42017c41abe31293ac2c461f1057851c3facb55a27e7",
+      "location": "catalog",
+      "key": "products/2/household/118/40b4f7a5e298277f6ceb42017c41abe31293ac2c461f1057851c3facb55a27e7.webp",
+      "bytes": 137762,
+      "credit": {
+        "title": "S.O.S Soap Pad.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3AS.O.S_Soap_Pad.JPG",
+        "author": "Patrick Pelletier",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    }
+  },
+  "120": {
+    "id": 120,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-115",
+    "brand": "Everyday Home",
+    "name": "Aluminium Foil",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "0afe68698218a047c0fb3e94c00b2a5f982e9221841beac8ddd0525102c3e133",
+      "location": "catalog",
+      "key": "products/2/household/120/0afe68698218a047c0fb3e94c00b2a5f982e9221841beac8ddd0525102c3e133.webp",
+      "bytes": 40074,
+      "credit": {
+        "title": "A roll of aluminum foil.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AA_roll_of_aluminum_foil.jpg",
+        "author": "ShriniwasGajare",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "121": {
+    "id": 121,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-116",
+    "brand": "Everyday Home",
+    "name": "Food Wrap",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "76dc046a4f2c683a900bad8c8af885097982a0f65980b214eef6aaeac3c1577a",
+      "location": "catalog",
+      "key": "products/2/household/121/76dc046a4f2c683a900bad8c8af885097982a0f65980b214eef6aaeac3c1577a.webp",
+      "bytes": 83970,
+      "credit": {
+        "title": "Plastfolie.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File%3APlastfolie.JPG",
+        "author": "Dnor",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3APlastfolie.JPG"
+      }
+    }
+  },
+  "122": {
+    "id": 122,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-117",
+    "brand": "Everyday Home",
+    "name": "Cleaning Cloths",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "6035f53b30c8a6613137512b68b9918a18c7e8786c40a43fbaf7041fa8d29cd7",
+      "location": "catalog",
+      "key": "products/2/household/122/6035f53b30c8a6613137512b68b9918a18c7e8786c40a43fbaf7041fa8d29cd7.webp",
+      "bytes": 112152,
+      "credit": {
+        "title": "Microfibre cloth.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AMicrofibre_cloth.jpg",
+        "author": "Polyesterchen",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3AMicrofibre_cloth.jpg"
+      }
+    }
+  },
+  "123": {
+    "id": 123,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-118",
+    "brand": "Everyday Home",
+    "name": "Incense Sticks",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "894c0263c9ab0f90b9a394a0b982e31e8e2e494ea9d09c2043bf5b3401a3f9a6",
+      "location": "catalog",
+      "key": "products/2/household/123/894c0263c9ab0f90b9a394a0b982e31e8e2e494ea9d09c2043bf5b3401a3f9a6.webp",
+      "bytes": 107652,
+      "credit": {
+        "title": "Insence Sticks.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3AInsence_Sticks.jpg",
+        "author": "FroyR",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "124": {
+    "id": 124,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-119",
+    "brand": "Everyday Home",
+    "name": "Matchboxes",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "6935425c82c530f897c9155382340b072d20de46566335e667a30cedbb59d470",
+      "location": "catalog",
+      "key": "products/2/household/124/6935425c82c530f897c9155382340b072d20de46566335e667a30cedbb59d470.webp",
+      "bytes": 37124,
+      "credit": {
+        "title": "Box of matches.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABox_of_matches.jpg",
+        "author": "Quadissimus",
+        "license": "Public domain",
+        "license_url": "https://commons.wikimedia.org/wiki/File%3ABox_of_matches.jpg"
+      }
+    }
+  },
+  "125": {
+    "id": 125,
+    "shop_id": 2,
+    "barcode": "VY-DEMO-120",
+    "brand": "Everyday Home",
+    "name": "Reusable Grocery Bag",
+    "unit": "1 pack",
+    "category": "Household",
+    "photo": {
+      "id": "838e9625c30d3ebf4286bd1023b797d9780b4a58c2bbc5b3aec2835766d9c201",
+      "location": "catalog",
+      "key": "products/2/household/125/838e9625c30d3ebf4286bd1023b797d9780b4a58c2bbc5b3aec2835766d9c201.webp",
+      "bytes": 57096,
+      "credit": {
+        "title": "Black reusable shopping bag.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ABlack_reusable_shopping_bag.jpg",
+        "author": "Corn cheese",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  },
+  "126": {
+    "id": 126,
+    "shop_id": 2,
+    "barcode": "",
+    "brand": "Fresh Market",
+    "name": "Vine Tomatoes",
+    "unit": "500 g",
+    "category": "Produce",
+    "photo": {
+      "id": "156c22f337fd87b2da65b352db8934d1a14a9795bde2ffa1f33a35ddeea831e8",
+      "location": "catalog",
+      "key": "products/2/produce/126/156c22f337fd87b2da65b352db8934d1a14a9795bde2ffa1f33a35ddeea831e8.webp",
+      "bytes": 98938,
+      "credit": {
+        "title": "Liat Portal for Foodie Disorder - Tomatoes on the Vine.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File%3ALiat_Portal_for_Foodie_Disorder_-_Tomatoes_on_the_Vine.jpg",
+        "author": "Liat Portal (HaJunkiyada)",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    }
+  }
+}
