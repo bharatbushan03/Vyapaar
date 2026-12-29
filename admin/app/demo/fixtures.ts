@@ -28,6 +28,11 @@ const catalog = [
   ['Jeera biscuits', 'Baker Street', 'Bakery & Snacks', '200 g', 55],
 ] as const;
 
+const examplePhotos:Record<string,string> = {
+  'Basmati rice':'cooked_rice', 'Toor dal':'dal', 'Whole wheat atta':'atta', 'Farm eggs':'eggs',
+  'Cow ghee':'ghee','Rolled oats':'oats','Assam tea':'tea','Baby spinach':'spinach',
+};
+
 const firstNames = ['Aditi', 'Kabir', 'Riya', 'Ishaan', 'Ananya', 'Rohan', 'Diya', 'Vikram', 'Sana', 'Nikhil'];
 const lastNames = ['Patel', 'Menon', 'Joshi', 'Reddy', 'Kapoor', 'Nair', 'Saxena', 'Iyer'];
 const paymentMethods = ['upi', 'cash', 'card', 'upi'];
@@ -51,6 +56,7 @@ export function seedShops(today: number): DemoShop[] {
       const [name, brand, category, unit, price] = catalog[(shopIndex * 4 + index) % catalog.length];
       return {
         id: id * 100 + index + 1, name, brand, category, unit, price,
+        image_url: examplePhotos[name] ? '/examples/'+examplePhotos[name]+'.webp' : null,
         quantity: index < 2 ? index * 4 : 12 + ((index * 13 + id) % 82),
         expiry_date: index % 3 === 0 ? dateFor(today + 4 + index * 4) : null,
         verified: true,
@@ -87,7 +93,7 @@ export function seedShops(today: number): DemoShop[] {
     }).flat();
     const orders: Order[] = Array.from({ length: 10 + shopIndex }, (_, index) => {
       const items = products.slice(index % 4, index % 4 + 2).map((product, itemIndex) => ({
-        product_id: product.id, name: product.name, quantity: 1 + ((index + itemIndex) % 3),
+        product_id: product.id, image_url:product.image_url, name: product.name, quantity: 1 + ((index + itemIndex) % 3),
         unit_price: product.price ?? 0,
       }));
       const orderId = `demo-${id}-${index + 1}`;
