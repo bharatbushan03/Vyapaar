@@ -12,9 +12,8 @@ from sqlalchemy.orm import Session
 
 from ..access import require_customer, require_seller, require_shop_access, require_staff
 from ..database import get_db
-from ..models.entities import Customer, PickupItem, PickupLanguage, PickupOrder, Product, ProductPhoto, Shop, Transaction
+from ..models.entities import Customer, PickupItem, PickupLanguage, PickupOrder, Product, Shop, Transaction
 from ..services.gnani import Language
-from ..services import object_storage
 from ..models.identity import Account, CustomerOrder, PickupLocation, ShopCustomer, ShopSettings
 from ..models.payments import PickupPayment, ShopPaymentAccount
 from ..models.whatsapp import WhatsAppChannel, WhatsAppOrderDraft
@@ -88,6 +87,7 @@ def order_dict(order: PickupOrder, items: list[PickupItem], payment: PickupPayme
         "total": float(order.total),
         "created_at": order.created_at.isoformat(),
         "items": [{"product_id": item.product_id, "name": item.name, "quantity": float(item.quantity),
+                   "image_url": item.product.image_url if item.product and item.product.shop_id == order.shop_id else None,
                    "unit_price": float(item.unit_price)} for item in items],
     }
 
@@ -124,16 +124,14 @@ def get_storefront_by_slug(slug: str, db: Session = Depends(get_db)):
 def list_catalog(shop_id: int, db: Session = Depends(get_db)):
     public_shop(db, shop_id)
     products = db.scalars(catalog_products(shop_id).order_by(Product.category, Product.name)).all()
-    photos = dict(db.execute(select(ProductPhoto.product_id, ProductPhoto.object_key).where(
-        ProductPhoto.product_id.in_([product.id for product in products]))).all())
-    return [catalog_item(product, photos.get(product.id)) for product in products]
+    return [catalog_item(product) for product in products]
 
 
-def catalog_item(product: Product, photo: str | None = None):
+def catalog_item(product: Product):
     return {
         "id": product.id, "name": product.name, "brand": product.brand, "category": product.category,
         "unit": product.unit, "price": float(Decimal(str(product.price)).quantize(PENNY, rounding=ROUND_HALF_UP)),
-        "image_url": object_storage.public_url(photo),
+        "image_url": product.image_url, "photos": product.photos,
         "available": (product.quantity or 0) >= quantity_step(product.unit),
     }
 
@@ -216,7 +214,7 @@ def checkout(db: Session, account: Account, shop_id: int, payload: PlaceOrder,
         if line_total > Decimal(str(MAX_PRICE)):
             raise HTTPException(422, "An order line exceeds the supported amount.")
         order.total += line_total
-        items.append(PickupItem(order_id=order.id, product_id=product.id, name=f"{product.name} ({product.unit})" if bulk else product.name,
+        items.append(PickupItem(order_id=order.id, product_id=product.id, product=product, name=f"{product.name} ({product.unit})" if bulk else product.name,
                                 quantity=line.quantity, unit_price=price))
     if order.total >= Decimal("10000000000"):
         raise HTTPException(422, "The order exceeds the supported total.")
