@@ -153,7 +153,7 @@ export function PickupPreview() {
             <p>{steps[stage][1]}</p>
           </div>
           <div className="sample-line">
-            <img src="/market/bread.png" alt="" />
+            <img src="/examples/bread.webp" alt="" />
             <div>
               Bread<small>{stage ? qty + ' × ₹40' : '₹40 per loaf'}</small>
             </div>
@@ -171,7 +171,7 @@ export function PickupPreview() {
             <b>₹{40 * qty}</b>
           </div>
           <div className="sample-line">
-            <img src="/market/potato.png" alt="" />
+            <img src="/examples/potato.webp" alt="" />
             <div>
               Potatoes<small>1 kg</small>
             </div>
