@@ -118,6 +118,7 @@ class CatalogProductResponse(BaseModel):
     price: float = Field(ge=0)
     unit: str = Field(min_length=1)
     image_url: str | None
+    photos: list[dict] = Field(default_factory=list)
     available: bool
 
 
