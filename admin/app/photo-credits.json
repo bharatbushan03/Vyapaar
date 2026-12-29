@@ -1,0 +1,842 @@
+[
+  {
+    "name": "Vine Tomatoes",
+    "title": "Campari Tomatoes on the Vine.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACampari_Tomatoes_on_the_Vine.JPG",
+    "author": "Dwight Burdette",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+    "name": "Baby Spinach",
+    "title": "Spinach leaves.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASpinach_leaves.jpg",
+    "author": "Nillerdk",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+    "name": "Red Onions",
+    "title": "Red Onions.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARed_Onions.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "English Cucumber",
+    "title": "English cucumber straight from the farm.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AEnglish_cucumber_straight_from_the_farm.jpg",
+    "author": "MaiDenzel",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Carrots",
+    "title": "Carrots (2008).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACarrots_%282008%29.jpg",
+    "author": "M.arunprasad (attributed)",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3ACarrots_%282008%29.jpg"
+  },
+  {
+    "name": "Sweet Corn",
+    "title": "Sweet corn.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASweet_corn.jpg",
+    "author": "Challiyil Eswaramangalath Vipin from Chalakudy, India",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "name": "Green Beans",
+    "title": "Green Beans.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGreen_Beans.jpg",
+    "author": "Thamizhpparithi Maari",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Cauliflower",
+    "title": "Cauliflowers.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACauliflowers.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Green Capsicum",
+    "title": "Green bell pepper 2017 A.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGreen_bell_pepper_2017_A.jpg",
+    "author": "Fructibus",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Baby Potatoes",
+    "title": "Three small potatoes 2017 A.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AThree_small_potatoes_2017_A.jpg",
+    "author": "Fructibus",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Beetroot",
+    "title": "Beetroot(1).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABeetroot%281%29.jpg",
+    "author": "Kiwima",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Fresh Ginger",
+    "title": "Ginger Root.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGinger_Root.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Green Chillies",
+    "title": "Green-chillies.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGreen-chillies.jpg",
+    "author": "Ravi Dwivedi",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Fresh Coriander",
+    "title": "Bunches of coriander leaves.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABunches_of_coriander_leaves.jpg",
+    "author": "Kpsudeep",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Button Mushrooms",
+    "title": "1 - button mushrooms.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3A1_-_button_mushrooms.jpg",
+    "author": "Susan Slater",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Kashmiri Apples",
+    "title": "Kashmiri apples.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKashmiri_apples.jpg",
+    "author": "Darshan darshu",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Nagpur Oranges",
+    "title": "NAGPUR ORANGE.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ANAGPUR_ORANGE.jpg",
+    "author": "Ranjithkumar Murugesan",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Robusta Bananas",
+    "title": "Robusta banana.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARobusta_banana.jpg",
+    "author": "Varghesepunnamada",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Red Grapes",
+    "title": "Red grapes1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARed_grapes1.jpg",
+    "author": "Esset V",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Guava",
+    "title": "ARS guava.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AARS_guava.jpg",
+    "author": "Penny Greb",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AARS_guava.jpg"
+  },
+  {
+    "name": "Papaya",
+    "title": "A papaya.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AA_papaya.jpg",
+    "author": "Zenyrgarden",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Sweet Lime",
+    "title": "Stacked green sweet limes (mosambi) on Lucknow fruit vendor cart.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AStacked_green_sweet_limes_%28mosambi%29_on_Lucknow_fruit_vendor_cart.jpg",
+    "author": "Gkm563",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Pomegranate",
+    "title": "Pomegranate On The Wood.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APomegranate_On_The_Wood.jpg",
+    "author": "Konstantine Gagua",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Pear",
+    "title": "Pear fruits.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APear_fruits.jpg",
+    "author": "Sridhar Rao",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Pineapple",
+    "title": "Pineapple -.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APineapple_-.jpg",
+    "author": "Noor nasim khan",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Mosambi",
+    "title": "Sweet limes of Salem.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASweet_limes_of_Salem.jpg",
+    "author": "Thamizhpparithi Maari",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Watermelon",
+    "title": "Watermelon (1).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWatermelon_%281%29.jpg",
+    "author": "Renee Comet (Photographer)",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AWatermelon_%281%29.jpg"
+  },
+  {
+    "name": "Kiwi",
+    "title": "Kiwi fruit.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKiwi_fruit.jpg",
+    "author": "Samoborac",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Dragon Fruit",
+    "title": "Dragon Fruit.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ADragon_Fruit.jpg",
+    "author": "ProjectManhattan",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Strawberries",
+    "title": "Strawberries in market.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AStrawberries_in_market.jpg",
+    "author": "Tomascastelazo",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Basmati Rice",
+    "title": "Basmati Rice India, raw.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABasmati_Rice_India%2C_raw.jpg",
+    "author": "cookbookman17",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Whole Wheat Atta",
+    "title": "Atta flour.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AAtta_flour.jpg",
+    "author": "Nga Ahorangi",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Toor Dal",
+    "title": "Split pigeon peas.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASplit_pigeon_peas.jpg",
+    "author": "BaluBFA12",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Masoor Dal",
+    "title": "Split Red Lentil.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASplit_Red_Lentil.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Chana Dal",
+    "title": "Channa dall.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChanna_dall.JPG",
+    "author": "Miansari66",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AChanna_dall.JPG"
+  },
+  {
+    "name": "Moong Dal",
+    "title": "Moong Dal.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMoong_Dal.jpg",
+    "author": "Sudeshna Banerjee",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Rajma",
+    "title": "DarkRedKidney.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ADarkRedKidney.jpg",
+    "author": "USDA Grain Inspection, Packers and Stockyards Administration",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3ADarkRedKidney.jpg"
+  },
+  {
+    "name": "Black Chana",
+    "title": "Black chickpeas in Village Market.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlack_chickpeas_in_Village_Market.jpg",
+    "author": "S.Elaiyaraja",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "White Chana",
+    "title": "Liat Portal for Foodie Disorder - Chickpeas.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ALiat_Portal_for_Foodie_Disorder_-_Chickpeas.jpg",
+    "author": "Liat Portal (HaJunkiyada)",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Poha",
+    "title": "Flattened Rice (Poha) (49684434042).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFlattened_Rice_%28Poha%29_%2849684434042%29.jpg",
+    "author": "Ajay Suresh from New York, NY, USA",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Dalia",
+    "title": "Cracked wheat.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACracked_wheat.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Semolina",
+    "title": "Semolina grains.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASemolina_grains.jpg",
+    "author": "PilotChicago",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Besan",
+    "title": "Basan flour.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABasan_flour.jpg",
+    "author": "Donna Alvita",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Rolled Oats",
+    "title": "Rolled Oats.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARolled_Oats.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Whole Milk",
+    "title": "Milk in a glass.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMilk_in_a_glass.JPG",
+    "author": "Meganbeckett27",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Farm Eggs",
+    "title": "Chicken eggs in tray.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChicken_eggs_in_tray.jpg",
+    "author": "Maksym Kozlenko",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Greek Yogurt",
+    "title": "Fresh greek yoghurt.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFresh_greek_yoghurt.jpg",
+    "author": "ProjectManhattan",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Set Curd",
+    "title": "Curd in steel bowl.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACurd_in_steel_bowl.jpg",
+    "author": "Netha Hussain",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Fresh Paneer",
+    "title": "Homemade Paneer cut into pieces for cooking Cheese Fromage India.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHomemade_Paneer_cut_into_pieces_for_cooking_Cheese_Fromage_India.jpg",
+    "author": "Ian Brown",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Buttermilk",
+    "title": "Buttermilk.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AButtermilk.jpg",
+    "author": "Darshandkt",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Fresh Cream",
+    "title": "Milk heavy cream.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMilk_heavy_cream.jpg",
+    "author": "Aleksey Pogrebnoj-Alexandroff",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Lassi",
+    "title": "Salt lassi.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASalt_lassi.jpg",
+    "author": "Raksanand",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Cheddar Slices",
+    "title": "White cheddar cheese sliced CNE.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWhite_cheddar_cheese_sliced_CNE.jpg",
+    "author": "CNEcija12345",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Mozzarella",
+    "title": "Mozzarella.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMozzarella.jpg",
+    "author": "Luigi Versaggi",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "name": "Hung Curd",
+    "title": "Thick Hung Curd after Whey Separation.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AThick_Hung_Curd_after_Whey_Separation.jpg",
+    "author": "AnsLibFan",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Cow Ghee",
+    "title": "Home made Ghee.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHome_made_Ghee.jpg",
+    "author": "Neha Sonal",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Flavoured Milk",
+    "title": "Strawberry Milk in a glass cup..jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AStrawberry_Milk_in_a_glass_cup..jpg",
+    "author": "Swarde11",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Turmeric Powder",
+    "title": "Kurkuma pulver.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKurkuma_pulver.jpg",
+    "author": "Elke Wetzig (Elya)",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Coriander Powder",
+    "title": "Coriander Powder.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACoriander_Powder.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Cumin Seeds",
+    "title": "Whole Cumin Seeds.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWhole_Cumin_Seeds.jpg",
+    "author": "Misterneedlemouse",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Garam Masala",
+    "title": "Garam Masala 1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGaram_Masala_1.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Black Pepper",
+    "title": "Black Pepper.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlack_Pepper.jpg",
+    "author": "Prosthetic Head",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Mustard Seeds",
+    "title": "Black-mustard-seeds.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlack-mustard-seeds.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Fennel Seeds",
+    "title": "Fennel-seeds.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFennel-seeds.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Carom Seeds",
+    "title": "Carom.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACarom.jpg",
+    "author": "Sanjay Acharya",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Dalchini",
+    "title": "Pile of cinnamon sticks.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APile_of_cinnamon_sticks.jpg",
+    "author": "Gnu-Bricoleur",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "name": "Chaat Masala",
+    "title": "Chaatmasala.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChaatmasala.jpg",
+    "author": "Khurram Shehzad / Flickr user: Lekum's ( https://www.flickr.com/photos/29072273@N00/ )",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Kasuri Methi",
+    "title": "Dried leaves of Fenugreek-Kasuri Methi.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ADried_leaves_of_Fenugreek-Kasuri_Methi.jpg",
+    "author": "Thamizhpparithi Maari",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Fenugreek Seeds",
+    "title": "2017 0102 fenugreek seeds.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3A2017_0102_fenugreek_seeds.jpg",
+    "author": "Takeaway",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Whole Wheat Bread",
+    "title": "Whole Wheat Bread 01.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWhole_Wheat_Bread_01.jpg",
+    "author": "Rebecca Siegel",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Pav Buns",
+    "title": "Pav Bread.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APav_Bread.jpg",
+    "author": "Shraddha.kacha",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Butter Cookies",
+    "title": "Butter cookies.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AButter_cookies.jpg",
+    "author": "Stu Spivack",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "name": "Cream Crackers",
+    "title": "Jacob's cream crackers.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AJacob%27s_cream_crackers.jpg",
+    "author": "Mx. Granger",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Roasted Makhana",
+    "title": "Roasted Makhana (Foxnut).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARoasted_Makhana_%28Foxnut%29.jpg",
+    "author": "Salil Kumar Mukherjee",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Banana Chips",
+    "title": "Banana chips.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABanana_chips.jpg",
+    "author": "Users Jiy, Flyingbird on en.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Masala Peanuts",
+    "title": "Spicy peanut1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASpicy_peanut1.jpg",
+    "author": "Rocky231293",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Breadsticks",
+    "title": "Breadsticks.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABreadsticks.jpg",
+    "author": "SarKaLay",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Oat Cookies",
+    "title": "Oatmeal Cookies.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AOatmeal_Cookies.jpg",
+    "author": "Cookbook2015",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Corn Chips",
+    "title": "Corn chips.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACorn_chips.JPG",
+    "author": "Glane23",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Tea Rusk",
+    "title": "Rusk eats with tea.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARusk_eats_with_tea.jpg",
+    "author": "Baap8969",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Ginger Chai",
+    "title": "Ginger tea in mug.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGinger_tea_in_mug.jpg",
+    "author": "MaxixKatana",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Assam Tea",
+    "title": "Assam tea (1).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AAssam_tea_%281%29.jpg",
+    "author": "Gogerr",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Green Tea",
+    "title": "Green tea.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGreen_tea.jpg",
+    "author": "User:Anarkia777",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AGreen_tea.jpg"
+  },
+  {
+    "name": "Instant Coffee",
+    "title": "Instant coffee.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AInstant_coffee.jpg",
+    "author": "Editor at Large",
+    "license": "CC BY-SA 2.5",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/"
+  },
+  {
+    "name": "Lemonade",
+    "title": "Homemade Lemonade.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHomemade_Lemonade.jpg",
+    "author": "JJ Harrison (https://www.jjharrison.com.au/)",
+    "license": "CC BY-SA 2.5",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.5/"
+  },
+  {
+    "name": "Coconut Water",
+    "title": "Fresh Coconut with Coconut Water.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFresh_Coconut_with_Coconut_Water.JPG",
+    "author": "Miansari66",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Mango Drink",
+    "title": "Mango juice.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMango_juice.JPG",
+    "author": "Vyom25",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Apple Juice",
+    "title": "Apple juice.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AApple_juice.jpg",
+    "author": "Rmhermen, cropped by Yareite",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Sparkling Water",
+    "title": "Sparkling Water (4675945072).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASparkling_Water_%284675945072%29.jpg",
+    "author": "Vancouver Bites! from Vancouver, Canada",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "name": "Mineral Water",
+    "title": "Glass of cold mineral water.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGlass_of_cold_mineral_water.jpg",
+    "author": "Arria Belli (Arria Belli)",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  {
+    "name": "Badam Drink",
+    "title": "BadamMilk.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABadamMilk.JPG",
+    "author": "Prakrutim",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Black Tea",
+    "title": "Black-tea.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlack-tea.jpg",
+    "author": "Ultratomio",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3ABlack-tea.jpg"
+  },
+  {
+    "name": "Lemon Iced Tea",
+    "title": "Iced lemon tea (2015-08-20).JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AIced_lemon_tea_%282015-08-20%29.JPG",
+    "author": "Lombroso",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Kitchen Towels",
+    "title": "Roll of paper towels.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARoll_of_paper_towels.jpg",
+    "author": "Wilfredor",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Paper Napkins",
+    "title": "Napkins - isolated.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3ANapkins_-_isolated.png",
+    "author": "Alanthebox",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "name": "Hand Wash",
+    "title": "Liquid Soap (48008067931).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ALiquid_Soap_%2848008067931%29.jpg",
+    "author": "Brett Jordan",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Bath Soap",
+    "title": "A bar of soap.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AA_bar_of_soap.jpg",
+    "author": "Lacrimosus (attributed)",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AA_bar_of_soap.jpg"
+  },
+  {
+    "name": "Scrub Pads",
+    "title": "S.O.S Soap Pad.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3AS.O.S_Soap_Pad.JPG",
+    "author": "Patrick Pelletier",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Aluminium Foil",
+    "title": "A roll of aluminum foil.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AA_roll_of_aluminum_foil.jpg",
+    "author": "ShriniwasGajare",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Food Wrap",
+    "title": "Plastfolie.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File%3APlastfolie.JPG",
+    "author": "Dnor",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3APlastfolie.JPG"
+  },
+  {
+    "name": "Cleaning Cloths",
+    "title": "Microfibre cloth.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMicrofibre_cloth.jpg",
+    "author": "Polyesterchen",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3AMicrofibre_cloth.jpg"
+  },
+  {
+    "name": "Incense Sticks",
+    "title": "Insence Sticks.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AInsence_Sticks.jpg",
+    "author": "FroyR",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Matchboxes",
+    "title": "Box of matches.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABox_of_matches.jpg",
+    "author": "Quadissimus",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File%3ABox_of_matches.jpg"
+  },
+  {
+    "name": "Reusable Grocery Bag",
+    "title": "Black reusable shopping bag.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlack_reusable_shopping_bag.jpg",
+    "author": "Corn cheese",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Vine Tomatoes",
+    "title": "Liat Portal for Foodie Disorder - Tomatoes on the Vine.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ALiat_Portal_for_Foodie_Disorder_-_Tomatoes_on_the_Vine.jpg",
+    "author": "Liat Portal (HaJunkiyada)",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+]
