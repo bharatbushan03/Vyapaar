@@ -3,7 +3,11 @@
 **/*.pyc
 .env
 .env.*
-storage
+storage/*
+!storage/catalog
+storage/catalog/*
+!storage/catalog/products
+!storage/catalog/manifest.json
 *.db
 *.db-shm
 *.db-wal
