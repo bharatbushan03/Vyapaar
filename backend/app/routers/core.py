@@ -1,29 +1,28 @@
-from io import BytesIO
+import json
 import logging
 from pathlib import Path
 from uuid import uuid4
 from datetime import datetime, time, timedelta, timezone
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query
 from sqlalchemy.orm import Session
-from PIL import Image
+from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from sqlalchemy import func, update
 from ..database import get_db
 from ..access import require_shop_access, require_staff
 from ..models.identity import Account
 from ..config import settings
-from ..models.entities import Shop, Product, ProductPhoto, AIAnalysis, Customer, PickupOrder, Transaction
+from ..models.entities import Shop, Product, ProductGallery, AIAnalysis, Customer, PickupOrder, Transaction
 from ..schemas import VerifyProductRequest, ProductOut, StockBatch
 from ..services.vision import analyze_images
-from ..services import object_storage
+from ..services import object_storage, product_images
 from .activity import INDIA, sales_date
 
 router = APIRouter(prefix="/api/v1")
 
 logger = logging.getLogger(__name__)
-IMAGE_TYPES = {"image/jpeg": ("JPEG", ".jpg"), "image/png": ("PNG", ".png"), "image/webp": ("WEBP", ".webp")}
 # Leave room for base64 expansion and the JSON prompt in an inline Gemini request.
 MAX_TOTAL_IMAGE_BYTES = 14 * 1024 * 1024
-MAX_IMAGE_PIXELS = 40_000_000
 PRODUCT_FIELDS = ("name", "brand", "category", "quantity", "unit", "quality_note", "expiry_date", "batch_number", "barcode", "price")
 
 
@@ -44,29 +43,13 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
     uploaded_key = None
     try:
         for image in images:
-            image_type = IMAGE_TYPES.get(image.content_type)
-            if image_type is None:
-                raise HTTPException(415, "Upload a JPEG, PNG, or WebP image.")
-            expected_format, suffix = image_type
             limit = min(settings.max_upload_mb * 1024 * 1024, MAX_TOTAL_IMAGE_BYTES - total_bytes)
             data = image.file.read(limit + 1)
             if len(data) > limit:
                 raise HTTPException(413, "Images exceed the per-file or combined upload limit.")
             total_bytes += len(data)
-            try:
-                with Image.open(BytesIO(data), formats=[expected_format]) as photo:
-                    if photo.width * photo.height > MAX_IMAGE_PIXELS:
-                        raise HTTPException(413, "Image dimensions exceed the upload limit.")
-                    photo.verify()
-                    # Decode the image as well. JPEG verify() alone accepts truncated files.
-                with Image.open(BytesIO(data), formats=[expected_format]) as photo:
-                    photo.load()
-            except Image.DecompressionBombError:
-                raise HTTPException(413, "Image dimensions exceed the upload limit.") from None
-            except (OSError, SyntaxError, ValueError):
-                raise HTTPException(415, "Image is corrupt or does not match its declared type.") from None
-
-            path = upload_dir / f"{uuid4().hex}{suffix}"
+            data = product_images.optimize(data, image.content_type)
+            path = upload_dir / f"{uuid4().hex}.webp"
             paths.append(path)
             path.write_bytes(data)
 
@@ -75,9 +58,9 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
         except (RuntimeError, OSError):
             logger.warning("AI image analysis failed", exc_info=True)
             raise HTTPException(502, "The AI vision provider could not analyze the images.") from None
-        image_paths = [path.name for path in paths]
+        image_paths = [paths[0].name]
         if object_storage.configured():
-            uploaded_key = f"products/{shop_id}/{uuid4().hex}{paths[0].suffix}"
+            uploaded_key = f"drafts/{shop_id}/{uuid4().hex}{paths[0].suffix}"
             content_type = {".jpg":"image/jpeg", ".png":"image/png", ".webp":"image/webp"}[paths[0].suffix]
             try:
                 object_storage.upload(uploaded_key, paths[0], content_type)
@@ -98,15 +81,28 @@ def analyze_product(images: list[UploadFile] = File(...), shop_id: int = Form(1)
                 object_storage.delete(uploaded_key)
             except Exception:
                 logger.warning("Could not remove uncommitted product photo", exc_info=True)
-        if not committed or uploaded_key:
-            for path in paths:
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError:
-                    logger.warning("Could not remove failed upload %s", path.name, exc_info=True)
+        for path in paths if not committed or uploaded_key else paths[1:]:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("Could not remove failed upload %s", path.name, exc_info=True)
 
 @router.post("/products/verify", response_model=ProductOut)
 def verify_product(payload: VerifyProductRequest, db: Session = Depends(get_db), account: Account = Depends(require_staff)):
+    return create_product(payload, db, account)
+
+
+@router.post("/products/with-photos", response_model=ProductOut)
+def create_with_photos(fields: str = Form(...), files: list[UploadFile] = File(...),
+                       db: Session = Depends(get_db), account: Account = Depends(require_staff)):
+    try:
+        payload = VerifyProductRequest.model_validate_json(fields)
+    except ValidationError:
+        raise HTTPException(422, "Check the product details before saving.") from None
+    return create_product(payload, db, account, files)
+
+
+def create_product(payload, db, account, files=None):
     require_shop_access(db, account, payload.shop_id)
     if not payload.name.strip():
         raise HTTPException(422, "Product name is required before verification.")
@@ -132,17 +128,59 @@ def verify_product(payload: VerifyProductRequest, db: Session = Depends(get_db),
     )
     db.add(product)
     db.flush()
+    if files:
+        uploads = product_images.read_uploads(files)
+        return product_images.replace(db, product, [], [f"new:{i}" for i in range(len(uploads))], uploads)
     if payload.analysis_id is not None:
         analysis = db.get(AIAnalysis, payload.analysis_id)
-        if analysis and analysis.image_paths and analysis.image_paths[0].startswith(f"products/{payload.shop_id}/"):
-            db.add(ProductPhoto(product_id=product.id, object_key=analysis.image_paths[0]))
+        if analysis and analysis.image_paths:
+            source = analysis.image_paths[0]
+            photo = product_images.from_analysis(product, source)
+            if photo:
+                product.gallery = ProductGallery(images=[photo])
+                analysis.image_paths = [photo["key"]]
     db.commit(); db.refresh(product)
+    if payload.analysis_id is not None and analysis and analysis.image_paths and photo:
+        product_images.discard_draft(source, product.shop_id)
     return product
 
 @router.get("/products", response_model=list[ProductOut])
 def list_products(shop_id: int = 1, db: Session = Depends(get_db), account: Account = Depends(require_staff)):
     require_shop_access(db, account, shop_id)
     return db.query(Product).filter(Product.shop_id == shop_id, Product.status != "archived").order_by(Product.created_at.desc()).all()
+
+
+@router.put("/products/{product_id}/photos", response_model=ProductOut)
+def update_photos(product_id: int, shop_id: int = Form(...), order: str = Form(...),
+                  expected: str = Form(...), files: list[UploadFile] | None = File(None),
+                  db: Session = Depends(get_db), account: Account = Depends(require_staff)):
+    require_shop_access(db, account, shop_id)
+    try:
+        selection, previous = json.loads(order), json.loads(expected)
+        if not all(isinstance(value, list) and len(value) <= product_images.LIMIT
+                   and all(isinstance(k, str) for k in value) for value in (selection, previous)):
+            raise ValueError
+    except (ValueError, RecursionError):
+        raise HTTPException(422, "Invalid photo list.") from None
+    uploads = product_images.read_uploads(files or [])
+    product = db.query(Product).filter(Product.id == product_id, Product.shop_id == shop_id,
+                                       Product.status != "archived").with_for_update().first()
+    if not product:
+        raise HTTPException(404, "Product not found.")
+    return product_images.replace(db, product, previous, selection, uploads)
+
+
+@router.get("/product-images/{product_id}/{digest}.webp")
+def serve_photo(product_id: int, digest: str, db: Session = Depends(get_db)):
+    gallery = db.get(ProductGallery, product_id)
+    for ref in gallery.images if gallery else []:
+        if ref["id"] == digest and ref["location"] in ("local", "catalog"):
+            path = product_images.local_path(ref["location"], ref["key"])
+            if path.is_file():
+                return FileResponse(path, media_type="image/webp", headers={
+                    "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff",
+                })
+    raise HTTPException(404, "Photo not found.")
 
 @router.get("/products/{product_id}", response_model=ProductOut)
 def get_product(product_id: int, shop_id: int = 1, db: Session = Depends(get_db), account: Account = Depends(require_staff)):
