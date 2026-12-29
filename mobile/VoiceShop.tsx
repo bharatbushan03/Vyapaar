@@ -1,8 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {api, ApiError, CatalogProduct, errorMessage, rupees, Shop} from './api';
 import {assistant, useVoice} from './Assistant';
-import {productPicture} from './catalog';
+import {ProductPhoto} from './ProductPhoto';
 import {catalogBatch, isPreparedSubstitute, missingSearchRoute, splitShoppingRequest, validateOfferBatch,
   type BatchSearchResult, type Offer, type OfferBatch} from './productSearch';
 import {RowsSkeleton} from './Skeleton';
@@ -273,7 +273,7 @@ export function VoiceShop({token, shop, basket, onChangeBasket, onCheckout, onCl
         <Text style={s.muted}>Item {index + 1} · {result.requested}</Text>
         {offer ? <>
           <View style={s.row}>
-            <Image style={v.product} source={productPicture(offer.product)} />
+            <ProductPhoto product={offer.product} size={58}/>
             <View style={s.fill}>
               <Text style={s.label}>{offer.product.brand} {offer.product.name}</Text>
               <Text style={s.muted}>{offer.quantity === 1 ? offer.product.unit : `${offer.quantity} × ${offer.product.unit}`} · {rupees(offer.product.price)} each</Text>

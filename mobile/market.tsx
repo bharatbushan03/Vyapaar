@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, BackHandler, Image, Keyboard, Linking, Pressable,
+import { Alert, Animated, AppState, BackHandler, Keyboard, Linking, Pressable,
   RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { v4 as randomUUID } from 'uuid';
 import { api, ApiError, CatalogProduct, errorMessage, Order, orderStatus, paymentLabel, rupees, Session, Shop } from './api';
@@ -9,7 +9,8 @@ import { Account, ProfileEditor, type Profile } from './Account';
 import { CatalogSkeleton, MapSkeleton, RowsSkeleton } from './Skeleton';
 import { useBottomBar } from './motion';
 import { Basket, ListBuilder, Quantity, Shelves } from './Products';
-import { productPicture, shopOrder } from './catalog';
+import { shopOrder } from './catalog';
+import {ProductPhoto, OrderPhotos} from './ProductPhoto';
 import { ShopMap } from './ShopMap';
 import { shopLocation } from './shopLocations';
 import { assistant, clearStoredSession, enableNotifications, loadStoredSession, saveStoredSession, speak, usePickupAlerts } from './Assistant';
@@ -628,7 +629,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
         {pin && <Button label="Get directions" icon="directions" secondary onPress={() => void Linking.openURL(
           `https://www.google.com/maps/dir/?api=1&destination=${pin.latitude},${pin.longitude}`)} />}
       </>}
-      <Text style={s.muted}>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</Text>
+      <OrderPhotos items={order.items}/>
       <Text style={s.label}>{rupees(order.total)} · {paymentLabel(order)}</Text>
       {order.source==='whatsapp' && <Text style={s.muted}>WhatsApp · {order.pickup_at && when(order.pickup_at)}</Text>}
       {paymentControls(order)}
@@ -677,7 +678,7 @@ export default function CustomerMarket({ active, onSeller }: { active: boolean; 
       </View>}
       {lines.map(product => <View style={s.panel} key={product.id}>
         <View style={s.row}>
-        <Image source={productPicture(product)} style={m.thumbnail} />
+        <ProductPhoto product={product} size={54}/>
         <View style={s.fill}>
           <Text style={s.label}>{product.name}</Text>
           <Text style={s.muted}>{product.unit} · {rupees(product.price)}</Text>
