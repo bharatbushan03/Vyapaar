@@ -6,7 +6,8 @@ export type Shop = {
   id: number; name: string; city: string; online_payments?: boolean;
   latitude?: number | null; longitude?: number | null; address?: string;
 };
-export type CatalogProduct = { id: number; name: string; brand: string; category: string; price: number; unit: string; available: boolean; image_url?: string | null };
+export type Photo = {id:string; url:string; credit?:{title:string;source:string;author:string;license:string;license_url:string}|null};
+export type CatalogProduct = { photos?:Photo[]; id: number; name: string; brand: string; category: string; price: number; unit: string; available: boolean; image_url?: string | null };
 export type Product = Omit<CatalogProduct, 'available' | 'price'> & {
   price: number | null; quantity: number | null; quality_note: string; expiry_date: string | null;
   batch_number: string; barcode: string;
@@ -17,7 +18,7 @@ export type Order = {
   id: string; shop_id: number; code: string; status: string; customer_name: string; total: number;
   payment_mode?: 'pickup' | 'online';
   payment_status?: 'at_pickup' | 'pending' | 'paid' | 'cancelled' | 'expired';
-  items: { product_id: number; name: string; quantity: number }[];
+  items: { image_url?:string|null; product_id: number; name: string; quantity: number }[];
 };
 export type ShopPaymentAccount = { online_payments: boolean; vendor_id: string | null };
 export type Session = { access_token: string; account: { id: number; full_name: string; role: 'shopkeeper' | 'customer' } };

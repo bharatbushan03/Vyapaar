@@ -3,7 +3,8 @@ import { Alert, Animated, AppState, BackHandler, Image, Keyboard, Linking, Press
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { api, ApiError, errorMessage, Order, orderStatus, paymentLabel, Product, rupees, Session, Shop, ShopPaymentAccount } from './api';
 import { Brand, Button, Field, Icon, IconButton, Options, StorePicker, green, styles as s } from './ui';
-import { productPicture } from './catalog';
+import {GalleryEditor, galleryBody} from './GalleryEditor';
+import {ProductPhoto, OrderPhotos} from './ProductPhoto';
 import {inventoryReport, quantityStep, stockFilters, suggestCategory, type Command, type Proposal, type StockFilter} from './sellerStock';
 import {ActionRow, SellerHeader, SellerHome, SellerNav, h, navHeight, type Page, type Summary} from './SellerHome';
 import {RestockList, StockAssistant} from './StockAssistant';
@@ -376,11 +377,15 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
     }
     setBusy(true); setError('');
     try {
-      const saved = await api<Product>(editing ? `/products/${editing.id}` : '/products/verify', { method:editing ? 'PATCH' : 'POST', body:JSON.stringify({
+      const fieldsJson = JSON.stringify({
         ...draft, category:draft.category.trim() || 'Uncategorised', shop_id:shopId, analysis_id:analysis?.analysis_id,
         quantity, price, expiry_date:draft.expiry_date.trim() || null,
         ...(editing ? { expected_quantity:editing.quantity,expected_unit:editing.unit,expected_price:editing.price } : {}),
-      }) }, key);
+      });
+      const gallery = !editing && !analysis && images.length ? galleryBody(images.map(file=>({file})),shopId,[]) : null;
+      if (gallery) gallery.append('fields',fieldsJson);
+      const saved = await api<Product>(editing ? '/products/'+editing.id : gallery ? '/products/with-photos' : '/products/verify',
+        {method:editing ? 'PATCH' : 'POST',body:gallery ?? fieldsJson},key);
       setProducts(items=>[saved,...items.filter(item=>item.id!==saved.id)]);
       setPending(items=>items.filter(item=>item.id!==analysis?.analysis_id));
       setStockFilter('All'); setQuery(''); setShown(25); setMessage(saved.name+' saved.');
@@ -550,7 +555,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
         {!!filtered.length && <View style={h.group}>{filtered.slice(0,shown).map(({product:p,flags})=>
           <Pressable key={p.id} disabled={busy || loading} accessibilityRole="button" accessibilityLabel={'Edit '+p.name}
             onPress={()=>replaceDraft(()=>editProduct(p))} style={({pressed})=>[s.row,h.action,pressed && s.pressed]}>
-            <Image style={{width:45,height:45}} source={productPicture(p)}/>
+            <ProductPhoto product={p} size={46}/>
             <View style={[s.fill,{gap:3}]}><Text style={s.label}>{p.name}</Text>
               <Text style={h.detail}>{p.quantity ?? 'Unknown'} {p.unit} · {p.category}</Text>
               {!!flags.length && <Text style={[h.detail,{color:'#9E4713'}]}>{flags.join(' · ')}{p.expiry_date?' · '+p.expiry_date:''}</Text>}
@@ -563,14 +568,25 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
       <Button secondary label="Refresh inventory" onPress={() => setRefresh(value => value + 1)} />
     </>}
     {tab === 'Add product' && <>
+      {editing && shopId && <GalleryEditor product={editing} key={editing.id} token={key} shop={shopId}
+        busy={busy} setBusy={setBusy} onSave={updated=>{
+          setEditing(previous=>previous && {...previous,photos:updated.photos,image_url:updated.image_url});
+          setProducts(list=>list.map(item=>item.id===updated.id?updated:item));
+        }}/>}
       {!editing && (!analysis || !!images.length) && <View style={h.assistant}>
         <View style={s.inline}><Icon name="sparkles"/><Text style={s.subtitle}>Fill from a label</Text></View>
-        <Text style={h.hint}>Use up to three photos of one product. Include the front, barcode and expiry date.</Text>
+        <Text style={h.hint}>Add up to three photos you can publish. The first is primary. If you analyse a label, only the first photo is published.</Text>
         <View style={s.wrapRow}>
           <Button secondary icon="camera" label="Camera" disabled={busy || images.length >= 3} onPress={() => void capture()} />
           <Button secondary icon="image" label="Gallery" disabled={busy || images.length >= 3} onPress={() => void capture(true)} />
         </View>
-        {images.length > 0 && <View style={s.wrapRow}>{images.map((image, index) => <Image key={`${index}-${image.uri}`} source={{ uri:image.uri }} style={s.photo} />)}</View>}
+        {images.length > 0 && <View style={s.wrapRow}>{images.map((image, index) => <View key={`${index}-${image.uri}`}>
+          <Image source={{ uri:image.uri }} style={s.photo} resizeMode="contain" />
+          {index===0 ? <Text style={s.label}>Primary</Text> : <Button secondary label="Make primary" disabled={busy}
+            onPress={()=>{setImages([image,...images.filter(i=>i!==image)]);setAnalysis(undefined);}}/>}
+          <Button secondary label="Remove" disabled={busy}
+            onPress={()=>{setImages(images.filter(i=>i!==image));setAnalysis(undefined);}}/>
+        </View>)}</View>}
         {images.length > 0 && <View style={s.wrapRow}><Button label={busy ? 'Working…' : 'Analyze photos'} disabled={busy} onPress={() => void analyze()} />
           <Button secondary label="Clear photos" disabled={busy} onPress={() => { setImages([]); setAnalysis(undefined); }} /></View>}
       </View>}
@@ -633,7 +649,7 @@ export default function Shopkeeper({active, onCustomer}: {active: boolean; onCus
           <OrderShare token={key} id={order.id}/>
         </>}
         <Text style={s.muted}>{paymentLabel(order)}</Text>
-        <Text style={s.muted}>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</Text>
+        <OrderPhotos items={order.items}/>
         {order.status === 'awaiting_payment' && <View style={s.wrapRow}>
           <Button secondary disabled={busy || loading} label="Check payment" onPress={() => void updateOrder(order, 'refresh')} />
           <Button secondary disabled={busy || loading} label="Cancel unpaid order" onPress={()=>Alert.alert('Cancel unpaid order?',order.code,[
