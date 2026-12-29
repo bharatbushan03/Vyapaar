@@ -26,7 +26,7 @@ def run(directory: Path):
         ELASTICSEARCH_URL="",
         REQUIRE_POSTGRES="false", CASHFREE_MODE="sandbox", CASHFREE_CLIENT_ID="mock",
         CASHFREE_CLIENT_SECRET=SECRET, CASHFREE_WEBHOOK_URL="",
-        UPLOAD_DIR=str(directory / "uploads"), GEMINI_API_KEY="",
+        UPLOAD_DIR=str(directory / "uploads"), GEMINI_API_KEY="", R2_ENDPOINT="",
     )
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from app.database import SessionLocal
@@ -98,7 +98,7 @@ def run(directory: Path):
         assert any(shop["id"] == storefront and shop["online_payments"] for shop in call("GET", "/storefront/shops"))
 
         image = BytesIO()
-        Image.new("RGB", (32, 32), "white").save(image, format="JPEG")
+        Image.new("RGB", (256, 256), "white").save(image, format="JPEG")
         image_fields = {"images": ("test.jpg", image.getvalue(), "image/jpeg")}
         call("POST", "/ai/analyze-product", 404, outsider, files=image_fields, data={"shop_id": storefront})
         with patch("app.routers.core.analyze_images", return_value={"name": "Reviewed rice"}):
