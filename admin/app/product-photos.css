@@ -1,0 +1,29 @@
+.product-photo { display:block; object-fit:contain; border-radius:10px; flex-shrink:0; background:#f6f6f4; max-width:100%; }
+.photo-empty { display:grid; place-items:center; text-align:center; font:500 11px/1.25 system-ui; color:#646963; }
+.wa-store .wa-products .wa-product button.wa-image { padding:5px; border:0; background:#f6f6f4; cursor:zoom-in; height:clamp(124px,17vw,184px); }
+.wa-store .wa-products .wa-product button.wa-image .product-photo { width:100% !important; height:100% !important; min-height:0; }
+.wa-store .wa-image { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); }
+.wa-product { min-width:0; overflow-wrap:anywhere; }
+.photo-detail { width:min(440px,94vw); padding:20px; color:#193f35; border-radius:20px; }
+.photo-detail > .product-photo { width:100%; height:min(46vh,380px); margin:12px auto; }
+.photo-detail h2 { font-size:22px; }
+.photo-strip { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.photo-strip button { border:2px solid transparent; border-radius:12px; padding:0; background:none; }
+.photo-strip [aria-pressed=true] { border-color:#16614c; }
+.photo-credit { padding-top:10px; display:block; overflow-wrap:anywhere; line-height:1.45; }
+.photo-credit a { text-decoration:underline; }
+.photo-editor { margin:0; border:1px solid #dadfdb; border-radius:14px; padding:12px; min-width:0; }
+.photo-editor legend { padding:0 6px; font-weight:650; }
+.photo-editor small { display:block; line-height:1.5; color:#57655f; margin-bottom:6px; }
+.photo-choice, .purchase-item { display:flex; align-items:center; gap:10px; margin:6px 0; }
+.photo-choice div { flex:1; display:flex; flex-wrap:wrap; align-items:center; column-gap:14px; }
+.photo-choice button, .photo-choice strong { font:600 13px/1.3 system-ui; color:#185a48; background:none; border:0; padding:9px 0; }
+.photo-choice button:last-child { color:#a43f2e; }
+.photo-editor > button { margin-top:6px; }
+.product-dialog { max-height:90dvh; overflow:auto; }
+.product-dialog .editor-grid > * { min-width:0; }
+.wa-line .product-photo + div { flex:1; min-width:100px; }
+@media(max-width:420px) {
+  .product-dialog .editor-grid { grid-template-columns:minmax(0,1fr); }
+  .photo-detail { padding:14px; }
+}
