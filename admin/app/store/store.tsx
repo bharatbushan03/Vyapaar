@@ -4,9 +4,11 @@ import { Brand, PublicFooter, PublicNav } from '../public-nav';
 import { Icon } from '../icons';
 import { readSession } from '../../lib/management-session';
 import { FormEvent, useEffect, useState } from 'react';
-import { api, categoryLook, message, rupees, type Session } from '../../lib/api';
+import { api, type Photo, message, rupees, type Session } from '../../lib/api';
 import type { Created } from '../../lib/whatsapp';
 import { Inbox, Prepared, Review } from '../whatsapp';
+
+import { DetailPhoto, ProductPhoto } from '../product-photos';
 
 type CustomerSession = {
   access_token: string;
@@ -28,31 +30,12 @@ type Item = {
   category: string;
   price: number;
   available: boolean;
-  image_url?: string;
+  image_url?: string | null;
+  photos?: Photo[];
 };
 type Route = { shop: number; slug: string; seller: boolean; fragment?: string };
 const step = (p: Item) =>
   ['kg', 'l', 'liter', 'litre', 'ltr'].includes(p.unit.trim().toLowerCase()) ? 0.25 : 1;
-const icons: [RegExp, string][] = [
-  [/chips|bhujia|snacks/i, '🛍️'],
-  [/potato/i, '🥔'],
-  [/tomato/i, '🍅'],
-  [/bread|bun/i, '🍞'],
-  [/banana/i, '🍌'],
-  [/apple/i, '🍎'],
-  [/carrot/i, '🥕'],
-  [/cucumber/i, '🥒'],
-  [/rice/i, '🍚'],
-  [/onion/i, '🧅'],
-  [/egg/i, '🥚'],
-  [/milk/i, '🥛'],
-  [/butter/i, '🧈'],
-  [/lemon/i, '🍋'],
-  [/coconut/i, '🥥'],
-  [/tea/i, '🫖'],
-  [/coffee/i, '☕'],
-];
-
 function Login({ seller, done }: { seller: boolean; done: (session: CustomerSession) => void }) {
   const [register, toggle] = useState(false);
   const [error, fail] = useState('');
@@ -129,6 +112,7 @@ export default function Store() {
   const [directory, setDirectory] = useState<PublicShop[]>();
   const [shop, setShop] = useState<PublicShop>();
   const [products, setProducts] = useState<Item[]>([]);
+  const [category, choose] = useState('');
   const [search, query] = useState('');
   const [cart, update] = useState<Record<number, number>>({});
   const [created, setCreated] = useState<Created>();
@@ -153,7 +137,7 @@ export default function Store() {
       setDirectory(undefined);
       setShop(undefined);
       setProducts([]);
-      query('');
+      query(''); choose('');
       fail('');
       sign(undefined);
       update({});
@@ -200,7 +184,7 @@ export default function Store() {
             unit: 'loaf',
             price: 40,
             available: true,
-            image_url: '/market/bread.png',
+            image_url: '/examples/bread.webp',
           },
           {
             id: 2,
@@ -210,7 +194,7 @@ export default function Store() {
             unit: 'kg',
             price: 30,
             available: true,
-            image_url: '/market/potato.png',
+            image_url: '/examples/potato.webp',
           },
           {
             id: 3,
@@ -220,7 +204,7 @@ export default function Store() {
             unit: 'kg',
             price: 140,
             available: true,
-            image_url: '/market/red_apple.png',
+            image_url: '/examples/red_apple.webp',
           },
           {
             id: 4,
@@ -230,7 +214,7 @@ export default function Store() {
             unit: 'litre',
             price: 55,
             available: true,
-            image_url: '/market/glass_of_milk.png',
+            image_url: '/examples/glass_of_milk.webp',
           },
           {
             id: 5,
@@ -240,7 +224,7 @@ export default function Store() {
             unit: 'kg',
             price: 65,
             available: true,
-            image_url: '/market/cooked_rice.png',
+            image_url: '/examples/cooked_rice.webp',
           },
           {
             id: 6,
@@ -250,7 +234,7 @@ export default function Store() {
             unit: 'kg',
             price: 45,
             available: false,
-            image_url: '/market/tomato.png',
+            image_url: '/examples/tomato.webp',
           },
         ]);
         return;
@@ -290,7 +274,7 @@ export default function Store() {
   const selected = products.filter((p) => cart[p.id] > 0);
   const sum = selected.reduce((n, p) => n + Math.round(p.price * cart[p.id] * 100) / 100, 0);
   const visible = products.filter((p) =>
-    [p.name, p.brand, p.category].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+    (!category || p.category === category) && [p.name, p.brand, p.category].join(' ').toLowerCase().includes(search.trim().toLowerCase())
   );
   function change(p: Item, delta: number) {
     const n = Math.min(99, Math.max(0, (cart[p.id] || 0) + delta));
@@ -496,17 +480,15 @@ export default function Store() {
                   onChange={(e) => query(e.target.value)}
                 />
               </label>
+              <select aria-label="Filter by category" value={category} onChange={event=>choose(event.target.value)}>
+                <option value="">All categories</option>
+                {[...new Set(products.map(p=>p.category).filter(Boolean))].map(name=><option key={name}>{name}</option>)}
+              </select>
               <div className="wa-products">
                 {!visible.length && <p>No products found.</p>}
                 {visible.map((p) => (
                   <article className="wa-product" key={p.id}>
-                    <div className="wa-image">
-                      {p.image_url ? (
-                        <img src={p.image_url} alt="" loading="lazy" />
-                      ) : (
-                        (icons.find(([pattern]) => pattern.test(p.name))?.[1] ?? categoryLook(p.category).icon)
-                      )}
-                    </div>
+                    <DetailPhoto product={p} />
                     <small>{[p.category, p.brand].filter(Boolean).join(' · ')}</small>
                     <h3>{p.name}</h3>
                     <p>
@@ -555,6 +537,7 @@ export default function Store() {
                 {!selected.length && <p>Choose products to get started.</p>}
                 {selected.map((p) => (
                   <div className="wa-row wa-line" key={p.id}>
+                    <ProductPhoto name={p.name} url={p.image_url} />
                     <div>
                       <strong>{p.name}</strong>
                       <small>
