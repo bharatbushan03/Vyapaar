@@ -18,5 +18,22 @@ def upload(key, path, content_type):
 def delete(key):
     client().delete_object(Bucket=settings.r2_bucket, Key=key)
 
+
+def put_webp(key, data):
+    """An immutable content-addressed object can be retried without overwriting it."""
+    from botocore.exceptions import ClientError
+    try:
+        client().put_object(Bucket=settings.r2_bucket, Key=key, Body=data, ContentType="image/webp",
+                            CacheControl="public, max-age=86400", IfNoneMatch="*")
+    except ClientError as exc:
+        if exc.response["ResponseMetadata"]["HTTPStatusCode"] != 412:
+            raise
+
+
+def read(key):
+    response = client().get_object(Bucket=settings.r2_bucket, Key=key)
+    with response["Body"] as stream:
+        return stream.read(settings.max_upload_mb * 1024**2 + 1)
+
 def public_url(key):
     return settings.r2_public_url.rstrip("/") + "/" + key if configured() and key else None
