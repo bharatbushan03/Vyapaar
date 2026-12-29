@@ -56,7 +56,7 @@ export default function FeatureStudio() {
           <h3>{view.summary}</h3>
           {view.rows.map(([name, unit, value], i) => (
             <div className="studio-item" key={name}>
-              {active !== 2 ? <img src={'/market/' + items[i] + '.png'} alt="" /> : <span>{name[0]}</span>}
+              {active !== 2 ? <img src={'/examples/' + items[i] + '.webp'} alt="" /> : <span>{name[0]}</span>}
               <b>{name}</b>
               <small>{unit}</small>
               <strong>{value}</strong>
