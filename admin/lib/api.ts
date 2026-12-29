@@ -10,11 +10,13 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 }
-export type Product = { id: number; name: string; brand: string; category: string; unit: string; price: number | null; quantity: number | null; expiry_date: string | null; verified: boolean };
+export type Credit = {title:string; source:string; author:string; license:string; license_url:string};
+export type Photo = {id:string; url:string; credit?:Credit|null};
+export type Product = { image_url?:string|null; photos?:Photo[]; id: number; name: string; brand: string; category: string; unit: string; price: number | null; quantity: number | null; expiry_date: string | null; verified: boolean };
 export type Order = {
   source?:'app'|'whatsapp'; pickup_at?:string|null; payment_status?:string;
   id: string; code: string; customer_name: string; status: string; total: number; created_at: string;
-  items: { product_id: number; name: string; quantity: number; unit_price: number }[];
+  items: { image_url?:string|null; product_id: number; name: string; quantity: number; unit_price: number }[];
 };
 
 export type Summary = {
@@ -29,6 +31,12 @@ export type Sale = {
 export type Draft = { id: number; status: string; draft: Partial<Product> & { review_notes?: string[] } };
 
 const base = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+export function imageSource(url?:string|null) {
+  if (!url) return undefined;
+  if (url.startsWith('/api/v1/product-images/')) return base + url;
+  if (url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('/examples/')) return url;
+  return undefined;
+}
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 export const rupees = (amount: number) => money.format(amount);
 export const shortDate = (value: string) => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -48,17 +56,3 @@ export async function api<T>(path: string, options: RequestInit = {}, key?: stri
   }
   return data as T;
 }
-
-export const categoryStyle: Record<string, { icon: string; tone: string }> = {
-  Produce: { icon: '🥬', tone: 'sage' },
-  Fruit: { icon: '🍊', tone: 'peach' },
-  Pantry: { icon: '🌾', tone: 'sand' },
-  'Dairy & Eggs': { icon: '🥛', tone: 'sky' },
-  Spices: { icon: '🌶️', tone: 'rose' },
-  'Bakery & Snacks': { icon: '🥨', tone: 'sand' },
-  Drinks: { icon: '🍵', tone: 'sage' },
-  Household: { icon: '🧺', tone: 'sky' },
-};
-
-export const categoryLook = (category: string) => categoryStyle[category] || { icon: '🛍️', tone: 'sand' };
-
